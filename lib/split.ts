@@ -10,7 +10,10 @@ export type BillItem = {
   people: string[];
 };
 
+export type SplitMode = "even" | "perItem";
+
 export type SplitState = {
+  mode: SplitMode;
   total: number;
   taxPct: number;
   servicePct: number;
@@ -42,6 +45,7 @@ export const currency = new Intl.NumberFormat("id-ID", {
 });
 
 export const initialState: SplitState = {
+  mode: "perItem",
   total: 286000,
   taxPct: 10,
   servicePct: 5,
@@ -66,14 +70,15 @@ export function createId(label: string) {
 
 export function calculateSplit(state: SplitState): SplitResult {
   const people = state.people.length ? state.people : [{ id: "payer", name: "Payer" }];
-  const base = state.items.length
+  const mode = state.mode ?? "perItem";
+  const base = mode === "perItem" && state.items.length
     ? state.items.reduce((sum, item) => sum + cleanAmount(item.amount), 0)
     : cleanAmount(state.total);
   const multiplier = 1 + cleanAmount(state.taxPct) / 100 + cleanAmount(state.servicePct) / 100;
   const grandTotal = base * multiplier;
   const weights = new Map(people.map((person) => [person.id, 0]));
 
-  if (state.items.length) {
+  if (mode === "perItem" && state.items.length) {
     for (const item of state.items) {
       const assigned = item.people.filter((id) => weights.has(id));
       const receivers = assigned.length ? assigned : people.map((person) => person.id);
@@ -114,6 +119,7 @@ export function decodeState(value: string | null): SplitState | null {
     const parsed = JSON.parse(decodeURIComponent(value)) as Partial<SplitState>;
     if (!Array.isArray(parsed.people) || !parsed.people.length) return null;
     return {
+      mode: parsed.mode === "even" || parsed.mode === "perItem" ? parsed.mode : Array.isArray(parsed.items) && parsed.items.length ? "perItem" : "even",
       total: cleanAmount(parsed.total),
       taxPct: cleanAmount(parsed.taxPct),
       servicePct: cleanAmount(parsed.servicePct),
