@@ -1,0 +1,9 @@
+{
+  "name": "Patungan",
+  "short_name": "Patungan",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf7ee",
+  "theme_color": "#faf7ee",
+  "icons": []
+}
