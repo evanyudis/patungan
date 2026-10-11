@@ -13,3 +13,4 @@ run-codex.sh
 .codex-instruction-2.md
 codex-run*.log
 run-dev.sh
+.codex-instruction-3.md
