@@ -79,3 +79,25 @@ test("legacy URL state decodes without mode", () => {
 
   assert.equal(decodeState(legacy)?.mode, "even");
 });
+
+test("legacy complete bill links still decode enough to show a receipt", () => {
+  const legacy = encodeURIComponent(
+    JSON.stringify({
+      total: 0,
+      taxPct: 10,
+      servicePct: 5,
+      payerId: "a",
+      people: [
+        { id: "a", name: "A" },
+        { id: "b", name: "B" },
+      ],
+      items: [{ id: "makan", label: "Makan", amount: 80000, people: ["a", "b"] }],
+      paid: { b: true },
+    }),
+  );
+
+  const decoded = decodeState(legacy);
+  assert.equal(decoded?.mode, "perItem");
+  assert.equal(decoded?.items[0].amount, 80000);
+  assert.equal(decoded?.paid.b, true);
+});

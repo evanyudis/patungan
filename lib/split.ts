@@ -45,21 +45,13 @@ export const currency = new Intl.NumberFormat("id-ID", {
 });
 
 export const initialState: SplitState = {
-  mode: "perItem",
-  total: 286000,
+  mode: "even",
+  total: 0,
   taxPct: 10,
   servicePct: 5,
-  payerId: "evan",
-  people: [
-    { id: "evan", name: "Evan" },
-    { id: "dita", name: "Dita" },
-    { id: "rio", name: "Rio" },
-  ],
-  items: [
-    { id: "nasi", label: "Nasi campur", amount: 78000, people: ["evan"] },
-    { id: "sate", label: "Sate ayam", amount: 94000, people: ["dita", "rio"] },
-    { id: "es", label: "Es teh", amount: 36000, people: ["evan", "dita", "rio"] },
-  ],
+  payerId: "aku",
+  people: [{ id: "aku", name: "Aku" }],
+  items: [{ id: "item-1", label: "", amount: 0, people: ["aku"] }],
   paid: {},
 };
 
