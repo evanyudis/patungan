@@ -1,0 +1,19 @@
+# Audit
+
+## `/`
+
+- `components/app/patungan-app.tsx:123-163` shows mode, total, tax, and service before the app knows who is splitting. This violates HIG simplicity/familiarity and forms guidance: data entry should be staged with required data before progression. Fix: split the app into four steps with one primary action per step.
+- `components/app/patungan-app.tsx:125-350` uses a wide two-column editor plus sticky receipt, so the phone flow has no clear start or end. This violates iOS reachability and wayfinding: people need to know where they are, what comes next, and how to get back. Fix: a single centered phone-width stack, iOS-like step header, back chevron, and URL-backed `step`.
+- `components/app/patungan-app.tsx:140-163`, `165-244`, and `246-303` stack unrelated rounded cards with shadows. This reads generic/AI-made per emil-unslop-design: too many card surfaces and decorative depth cues. Fix: grouped inset lists with separators and restrained surfaces.
+- `components/app/patungan-app.tsx:140-150` uses a segmented control visually, but it sits inside a larger settings card and is not the obvious decision point. HIG segmented controls should switch closely related choices that affect the current view. Fix: make it the first control in "Pesan apa aja?" and default to `Bagi rata`.
+- `components/app/patungan-app.tsx:152-162` exposes tax and service immediately. HIG layout and entering-data prefer progressive disclosure for less-common options. Fix: put tax/service on their own step with enabled rows and editable defaults.
+- `components/app/patungan-app.tsx:181-190`, `256-267`, and `372-390` mostly label inputs, but the flow relies on scattered fields instead of form submission. emil-forms says Enter should submit and progression should be disabled until required data exists. Fix: wrap name/item entry in forms, use `enterKeyHint`, and show a disabled primary reason.
+- `components/app/patungan-app.tsx:352-367` mobile bottom bar always copies the link, even while the user is still editing. This violates one-primary-action-per-view. Fix: sticky bottom action advances the current step, then becomes `Bagikan` on the receipt.
+- `app/globals.css:37-39` uses radial/linear background decoration. emil-unslop-design flags ornamental gradients/orbs as a generated UI tell. Fix: flat grouped-system background, one accent color, no glow/gradient.
+
+## `/craft`
+
+- `app/craft/page.tsx:7-18` uses a marketing-like headline/card grid for five small interactions. emil-unslop-design flags symmetric card grids chosen before content. Fix: numbered grouped list where each item is a row with a live demo, story, and date.
+- `app/craft/page.tsx:18-28` wraps large demo cards in links, causing all demos to become pointer-disabled previews. This weakens the "working craft" promise. Fix: keep the listing calm and link rows; detail pages keep the live demos.
+- `app/craft/[slug]/page.tsx:18-35` has a loose header, demo, and dark code block with little hierarchy. HIG layout/toolbars prefer concise navigation and grouped content. Fix: phone-width detail layout, compact back link, one-line story, live demo section, and Copy code near the title.
+- Craft component wrappers like `components/craft/assigning-chips.tsx:17-18` and `components/craft/paid-button.tsx:10` repeat large rounded cards and shadows. This is the same generic depth cue issue. Fix: keep components self-contained, but tune surfaces to the shared grouped style.
