@@ -1,6 +1,5 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
@@ -31,12 +30,26 @@ export function PaidButton({ paid, onChange }: { paid: boolean; onChange: (paid:
       className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-medium text-[var(--paper)] shadow-[var(--surface-shadow)] active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
     >
       <span className="grid size-5 place-items-center rounded-full bg-[var(--paper)] text-[var(--ink)]">
-        <motion.span
+        <motion.svg
+          viewBox="0 0 16 16"
+          className="size-3.5"
+          aria-hidden="true"
           initial={false}
-          animate={paid ? { pathLength: 1, opacity: 1 } : { pathLength: reduceMotion ? 1 : 0, opacity: paid ? 1 : 0 }}
+          animate={{ opacity: paid ? 1 : 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.12 }}
         >
-          <Check className="size-3.5" aria-hidden="true" />
-        </motion.span>
+          <motion.path
+            d="M3.2 8.4 6.4 11.4 12.8 4.6"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2.2"
+            initial={false}
+            animate={{ pathLength: paid || reduceMotion ? 1 : 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.32, 0.72, 0, 1] }}
+          />
+        </motion.svg>
       </span>
       {paid ? "Lunas" : "Tandai lunas"}
     </button>

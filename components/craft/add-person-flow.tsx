@@ -2,7 +2,7 @@
 
 import { Undo2, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const starter = ["Evan", "Dita"];
 const queue = ["Rio", "Naya", "Ayu"];
@@ -28,6 +28,12 @@ export function AddPersonFlow() {
     setDeleted(null);
   }
 
+  useEffect(() => {
+    if (!deleted) return;
+    const timeout = window.setTimeout(() => setDeleted(null), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [deleted]);
+
   return (
     <div className="relative grid min-h-80 content-start gap-4 overflow-hidden rounded-[1.75rem] bg-[var(--paper-soft)] p-5 shadow-[var(--surface-shadow)]">
       <div className="flex items-center justify-between gap-3">
@@ -45,8 +51,8 @@ export function AddPersonFlow() {
           {people.map((name) => (
             <motion.div
               key={name}
-              initial={reduceMotion ? false : { opacity: 0, transform: "translateY(-8px)" }}
-              animate={{ opacity: 1, transform: "translateY(0)" }}
+              initial={reduceMotion ? false : { opacity: 0, height: 0, transform: "translateY(-8px)" }}
+              animate={{ opacity: 1, transform: "translateY(0)", height: "auto" }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: "translateX(40px)" }}
               transition={{ type: "spring", duration: 0.38, bounce: 0 }}
               drag={reduceMotion ? false : "x"}

@@ -26,7 +26,7 @@ export function RollingNumberDemo() {
   );
 }
 
-export function RollingNumber({ value }: { value: number }) {
+export function RollingNumber({ value, className = "text-4xl md:text-5xl" }: { value: number; className?: string }) {
   const reduceMotion = useReducedMotion();
   const text = useMemo(
     () =>
@@ -39,7 +39,7 @@ export function RollingNumber({ value }: { value: number }) {
   );
 
   return (
-    <div className="font-monoish flex justify-center text-4xl font-semibold leading-none md:text-5xl" aria-label={text}>
+    <div className={`font-monoish flex justify-center font-semibold leading-none ${className}`} aria-label={text}>
       {text.split("").map((char, position) => (
         <span key={`${position}-${char}`} className="relative inline-block h-[1em] min-w-[0.58em] overflow-hidden">
           <motion.span
