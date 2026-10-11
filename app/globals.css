@@ -75,6 +75,12 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
+.font-pixel {
+  font-family: var(--font-geist-pixel), var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
 .receipt-edge {
   --tooth: 12px;
   mask-image:

@@ -21,7 +21,7 @@ export default async function CraftEntryPage({ params }: { params: Promise<{ slu
       </Link>
       <header className="mt-5 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="font-monoish text-sm text-[var(--muted)]">{entry.number} / {entry.date}</p>
+          <p className="font-pixel text-sm text-[var(--muted)]">{entry.number} / {entry.date}</p>
           <h1 className="mt-2 text-5xl font-semibold leading-none text-balance">{entry.title}</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted)] text-pretty">{entry.story}</p>
         </div>

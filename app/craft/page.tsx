@@ -17,8 +17,8 @@ export default function CraftPage() {
         {craftEntries.map((entry) => (
           <Link key={entry.slug} href={`/craft/${entry.slug}`} className="hover-lift rounded-[1.75rem] bg-[var(--paper)] p-4 shadow-[var(--surface-shadow)] motion-safe:transition-[transform,box-shadow] motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]">
             <div className="mb-4 flex items-center justify-between">
-              <span className="font-monoish text-sm text-[var(--muted)]">{entry.number}</span>
-              <span className="font-monoish text-xs text-[var(--muted)]">{entry.date}</span>
+              <span className="font-pixel text-sm text-[var(--muted)]">{entry.number}</span>
+              <span className="font-pixel text-xs text-[var(--muted)]">{entry.date}</span>
             </div>
             <div className="pointer-events-none">
               <entry.Component />
