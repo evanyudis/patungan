@@ -9,6 +9,12 @@ npm install
 npm run dev
 ```
 
+Custom port:
+
+```bash
+npm run dev -- -p 3100
+```
+
 In this sandbox, file watching can hit `EMFILE`; `npm run build && npm start` is the verified local path.
 
 Build:
@@ -19,7 +25,7 @@ npm run build
 
 ## State format
 
-The whole bill is encoded in the `s` query parameter as `encodeURIComponent(JSON.stringify(state))`. Paid status is part of that same state and is also stored in `localStorage` as `patungan:last-state`, so the last bill comes back if the URL has no state.
+The whole bill is encoded in the `s` query parameter as `encodeURIComponent(JSON.stringify(state))`. Split mode (`even` or `perItem`) and paid status are part of that same state and are also stored in `localStorage` as `patungan:last-state`, so the last bill comes back if the URL has no state.
 
 ## Craft
 
@@ -27,7 +33,7 @@ The whole bill is encoded in the `s` query parameter as `encodeURIComponent(JSON
 
 ## Fonts
 
-Cabinet Grotesk and Ioskeley Mono are not fetched because they are not reliably free/public from a package source. The app uses free Google-hosted Geist Sans and Geist Mono via `next/font/google`; Geist Pixel is skipped for the same "no paid/unclear font fetch" rule.
+Cabinet Grotesk and Ioskeley Mono are not fetched because they are not reliably free/public from a package source. The app uses the installed OFL-licensed `geist` package via `next/font/local`: Geist Sans as the Cabinet-style fallback, Geist Mono as the numeric/Ioskeley-style fallback, and Geist Pixel for small accents and craft numbers.
 
 ## Offline
 

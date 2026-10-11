@@ -10,3 +10,5 @@ next-env.d.ts
 codex-attempt*.log
 .codex-instruction.md
 run-codex.sh
+.codex-instruction-2.md
+codex-run*.log
