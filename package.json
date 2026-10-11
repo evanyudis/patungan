@@ -1,0 +1,30 @@
+{
+  "name": "patungan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "node scripts/generate-craft-source.mjs",
+    "predev": "node scripts/generate-craft-source.mjs",
+    "dev": "next dev --webpack",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.1.16",
+    "geist": "^1.5.1",
+    "lucide-react": "^0.548.0",
+    "motion": "^12.23.24",
+    "next": "^16.2.9",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.8.1",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "tailwindcss": "^4.1.16",
+    "typescript": "^5.9.3"
+  }
+}

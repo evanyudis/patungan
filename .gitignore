@@ -1,0 +1,12 @@
+node_modules
+.next
+.npm-cache
+codex.log
+codex-last.md
+dev.log
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+codex-attempt*.log
+.codex-instruction.md
+run-codex.sh
