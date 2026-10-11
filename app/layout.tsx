@@ -25,6 +25,15 @@ export const metadata: Metadata = {
   title: "Patungan",
   description: "Split bill kecil, cepat, dan bisa dibagi lewat link.",
   manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Patungan",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: "/icon.svg",
+    apple: "/apple-touch-icon.svg",
+  },
 };
 
 export const viewport: Viewport = {
