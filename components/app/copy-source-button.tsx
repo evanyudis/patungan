@@ -8,6 +8,7 @@ export function CopySourceButton({ source }: { source: string }) {
 
   async function copy() {
     await navigator.clipboard.writeText(source);
+    if ("vibrate" in navigator) navigator.vibrate?.(12);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   }

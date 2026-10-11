@@ -15,6 +15,10 @@ type DeletedPerson = {
   previous: SplitState;
 };
 
+function pulse(ms = 18) {
+  if ("vibrate" in navigator) navigator.vibrate?.(ms);
+}
+
 export function PatunganApp() {
   const [state, setState] = useState(initialState);
   const [personName, setPersonName] = useState("");
@@ -62,6 +66,7 @@ export function PatunganApp() {
     setState((current) => {
       const removed = current.people.find((person) => person.id === id);
       if (!removed) return current;
+      pulse();
       const people = current.people.filter((person) => person.id !== id);
       setDeletedPerson({ person: removed, previous: current });
       return {
@@ -101,6 +106,7 @@ export function PatunganApp() {
   }
 
   function removeItem(id: string) {
+    pulse();
     setState((current) => ({ ...current, items: current.items.filter((item) => item.id !== id) }));
   }
 
@@ -115,7 +121,8 @@ export function PatunganApp() {
   }
 
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-6xl gap-6 px-4 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:grid-cols-[minmax(0,1fr)_380px] md:px-6 md:py-8">
+    <>
+      <main className="safe-page safe-page-bottom mx-auto grid min-h-dvh w-full max-w-6xl gap-6 md:grid-cols-[minmax(0,1fr)_380px]">
       <section className="space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -176,6 +183,9 @@ export function PatunganApp() {
                 value={personName}
                 onChange={(event) => setPersonName(event.target.value)}
                 placeholder="Nama"
+                autoCapitalize="words"
+                autoComplete="off"
+                enterKeyHint="done"
                 className="min-h-11 w-32 rounded-full border border-[var(--line)] bg-transparent px-4 text-base outline-offset-4 placeholder:text-[var(--muted)]"
               />
               <button type="submit" className="grid min-h-11 min-w-11 place-items-center rounded-full bg-[var(--ink)] text-[var(--paper)] active:scale-[0.96] motion-safe:transition-transform" aria-label="Tambah orang">
@@ -197,18 +207,18 @@ export function PatunganApp() {
                   onDragEnd={(_, info) => {
                     if (info.offset.x > 64) removePerson(person.id);
                   }}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-full bg-[var(--paper-soft)] pl-3 pr-1 text-sm font-medium"
+                  className="drag-x inline-flex min-h-11 items-center gap-1 rounded-full bg-[var(--paper-soft)] pl-3 pr-1 text-sm font-medium"
                 >
                   <button
                     type="button"
                     aria-pressed={state.payerId === person.id}
                     onClick={() => setState((current) => ({ ...current, payerId: person.id }))}
-                    className={`min-h-9 rounded-full px-2 ${state.payerId === person.id ? "bg-[var(--ink)] text-[var(--paper)]" : ""}`}
+                    className={`min-h-11 rounded-full px-3 ${state.payerId === person.id ? "bg-[var(--ink)] text-[var(--paper)]" : ""}`}
                   >
                     {person.name}
                     {state.payerId === person.id ? <span className="font-pixel ml-1 text-[10px] uppercase">bayar</span> : null}
                   </button>
-                  <button type="button" aria-label={`Hapus ${person.name}`} onClick={() => removePerson(person.id)} className="grid min-h-9 min-w-9 place-items-center rounded-full text-[var(--muted)]">
+                  <button type="button" aria-label={`Hapus ${person.name}`} onClick={() => removePerson(person.id)} className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--muted)]">
                     <Trash2 className="size-3.5" aria-hidden="true" />
                   </button>
                 </motion.div>
@@ -224,7 +234,7 @@ export function PatunganApp() {
                 className="mt-3 flex items-center justify-between gap-3 rounded-full bg-[var(--ink)] py-2 pl-4 pr-2 text-sm text-[var(--paper)]"
               >
                 <span>{deletedPerson.person.name} dihapus</span>
-                <button type="button" onClick={undoRemovePerson} className="inline-flex min-h-10 items-center gap-1 rounded-full px-3 font-medium">
+                <button type="button" onClick={undoRemovePerson} className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 font-medium">
                   <Undo2 className="size-4" aria-hidden="true" />
                   Undo
                 </button>
@@ -245,7 +255,14 @@ export function PatunganApp() {
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_44px]">
                 <label className="grid gap-1 text-sm font-medium">
                   Nama item
-                  <input value={item.label} onChange={(event) => updateItem(item.id, { label: event.target.value })} className="min-h-11 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 text-base" />
+                  <input
+                    value={item.label}
+                    onChange={(event) => updateItem(item.id, { label: event.target.value })}
+                    autoCapitalize="words"
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    className="min-h-11 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 text-base"
+                  />
                 </label>
                 <NumberField label="Harga" value={item.amount} onChange={(amount) => updateItem(item.id, { amount })} />
                 <button type="button" aria-label={`Hapus ${item.label}`} onClick={() => removeItem(item.id)} className="self-end grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--danger)]">
@@ -260,7 +277,7 @@ export function PatunganApp() {
                       key={person.id}
                       layoutId={reduceMotion ? undefined : `item-${item.id}-person-${person.id}`}
                       transition={{ type: "spring", duration: 0.42, bounce: 0 }}
-                      className="inline-flex min-h-9 items-center rounded-full bg-[var(--mint)] px-3 text-sm font-medium text-[var(--ink)]"
+                      className="chip inline-flex min-h-11 items-center rounded-full bg-[var(--mint)] px-3 text-sm font-medium text-[var(--ink)]"
                     >
                       {person.name}
                     </motion.span>
@@ -273,7 +290,7 @@ export function PatunganApp() {
                     key={person.id}
                     aria-pressed={item.people.includes(person.id)}
                     onClick={() => toggleItemPerson(item.id, person.id)}
-                    className={`min-h-10 rounded-full px-3 text-sm font-medium active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${
+                    className={`min-h-11 rounded-full px-3 text-sm font-medium active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${
                       item.people.includes(person.id) ? "bg-[var(--mint)] text-[var(--ink)]" : "bg-[var(--paper)] text-[var(--muted)]"
                     }`}
                   >
@@ -302,7 +319,7 @@ export function PatunganApp() {
                 </div>
                 <div className="text-right">
                   <RollingNumber value={share.rounded} className="justify-end text-lg" />
-                  <div className="mt-2 scale-[0.82] origin-right">
+                  <div className="mt-2">
                     <PaidButton
                       paid={share.paid}
                       onChange={(paid) =>
@@ -331,20 +348,41 @@ export function PatunganApp() {
           </button>
         </TearReceipt>
       </aside>
-    </main>
+      </main>
+      <div className="safe-bottom-bar fixed z-20 md:hidden">
+        <div className="flex items-center justify-between gap-3 rounded-full bg-[var(--ink)] p-2 pl-4 text-[var(--paper)] shadow-[var(--surface-shadow)]">
+          <div className="min-w-0">
+            <p className="text-xs text-[var(--paper)] opacity-70">Total</p>
+            <RollingNumber value={result.roundedTotal} className="justify-start text-lg" />
+          </div>
+          <button
+            type="button"
+            onClick={copyLink}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--paper)] px-4 text-sm font-medium text-[var(--ink)] active:scale-[0.96] motion-safe:transition-transform"
+          >
+            {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+            {copied ? "Tersalin" : "Copy link"}
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
 
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   const reactId = useId();
   const id = `${reactId}-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const isPercent = label.includes("%");
 
   return (
     <label htmlFor={id} className="grid gap-1 text-sm font-medium">
       {label}
       <input
         id={id}
-        inputMode="decimal"
+        inputMode={isPercent ? "decimal" : "numeric"}
+        pattern={isPercent ? "[0-9]*[.,]?[0-9]*" : "[0-9]*"}
+        enterKeyHint="done"
+        autoComplete="off"
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
         className="font-monoish min-h-11 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 text-base"
@@ -359,7 +397,7 @@ function ModeButton({ active, children, onClick }: { active: boolean; children: 
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-10 rounded-full px-4 text-sm font-medium active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${
+      className={`min-h-11 rounded-full px-4 text-sm font-medium active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 ${
         active ? "bg-[var(--ink)] text-[var(--paper)]" : "text-[var(--muted)]"
       }`}
     >
