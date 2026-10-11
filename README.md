@@ -25,7 +25,14 @@ npm run build
 
 ## State format
 
-The whole bill is encoded in the `s` query parameter as `encodeURIComponent(JSON.stringify(state))`. Split mode (`even` or `perItem`) and paid status are part of that same state and are also stored in `localStorage` as `patungan:last-state`, so the last bill comes back if the URL has no state.
+The app is a four-step phone flow:
+
+1. `Siapa aja?` — names, payer, swipe/delete with undo.
+2. `Pesan apa aja?` — `Bagi rata` total by default, or `Per item` with assignee chips.
+3. `Pajak & service` — 10% tax and 5% service defaults, each can be turned off.
+4. `Struk` — per-person totals, `Lunas`, rounding note, tear-off receipt, share link.
+
+The whole bill is encoded in the `s` query parameter as `encodeURIComponent(JSON.stringify(state))`. Split mode (`even` or `perItem`) and paid status are part of that same state and are also stored in `localStorage` as `patungan:last-state`, so the last bill comes back if the URL has no state. The current flow position is stored separately as `step=0..3`; old links that only contain `?s=` still decode, and complete old bills open on the receipt.
 
 ## Craft
 
