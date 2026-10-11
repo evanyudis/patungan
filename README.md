@@ -15,7 +15,7 @@ Custom port:
 npm run dev -- -p 3100
 ```
 
-In this sandbox, file watching can hit `EMFILE`; `npm run build && npm start` is the verified local path.
+`npm run dev` (webpack) works on macOS outside the Codex sandbox; inside the sandbox it can hit `EMFILE`, where `npm run build && npm start` works.
 
 Build:
 
