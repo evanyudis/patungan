@@ -23,7 +23,7 @@ export function AssigningChips() {
             <motion.span
               layoutId={reduceMotion ? undefined : `chip-${name}`}
               key={name}
-              className="inline-flex min-h-9 items-center rounded-full bg-[var(--mint)] px-3 text-sm font-medium text-[var(--ink)]"
+              className="chip inline-flex min-h-11 items-center rounded-full bg-[var(--mint)] px-3 text-sm font-medium text-[var(--ink)]"
               transition={{ type: "spring", duration: 0.42, bounce: 0 }}
             >
               {name}

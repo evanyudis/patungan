@@ -15,7 +15,7 @@ export default async function CraftEntryPage({ params }: { params: Promise<{ slu
   const source = craftSource[entry.slug];
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 py-6 md:px-6 md:py-10">
+    <main className="safe-page safe-page-bottom mx-auto min-h-dvh w-full max-w-4xl">
       <Link href="/craft" className="text-sm font-medium text-[var(--accent-dark)]">
         Craft
       </Link>
@@ -30,7 +30,7 @@ export default async function CraftEntryPage({ params }: { params: Promise<{ slu
       <section className="mt-8">
         <entry.Component />
       </section>
-      <pre className="mt-6 max-h-[520px] overflow-auto rounded-[1.25rem] bg-[var(--ink)] p-4 text-sm leading-6 text-[var(--paper)]">
+      <pre className="scroll-contained mt-6 max-h-[520px] overflow-auto rounded-[1.25rem] bg-[var(--ink)] p-4 text-sm leading-6 text-[var(--paper)]">
         <code>{source}</code>
       </pre>
     </main>

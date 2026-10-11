@@ -7,6 +7,10 @@ import { useEffect, useState } from "react";
 const starter = ["Evan", "Dita"];
 const queue = ["Rio", "Naya", "Ayu"];
 
+function pulse(ms = 18) {
+  if ("vibrate" in navigator) navigator.vibrate?.(ms);
+}
+
 export function AddPersonFlow() {
   const [people, setPeople] = useState(starter);
   const [deleted, setDeleted] = useState<string | null>(null);
@@ -18,6 +22,7 @@ export function AddPersonFlow() {
   }
 
   function removePerson(name: string) {
+    pulse();
     setPeople((current) => current.filter((person) => person !== name));
     setDeleted(name);
   }
@@ -60,7 +65,7 @@ export function AddPersonFlow() {
               onDragEnd={(_, info) => {
                 if (info.offset.x > 72) removePerson(name);
               }}
-              className="flex min-h-14 items-center justify-between rounded-[1rem] bg-[var(--paper)] px-4 shadow-[var(--surface-shadow)]"
+              className="drag-x flex min-h-14 items-center justify-between rounded-[1rem] bg-[var(--paper)] px-4 shadow-[var(--surface-shadow)]"
             >
               <span className="font-medium">{name}</span>
               <button
@@ -84,7 +89,7 @@ export function AddPersonFlow() {
             className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-full bg-[var(--ink)] py-2 pl-4 pr-2 text-sm text-[var(--paper)] shadow-[var(--surface-shadow)]"
           >
             <span>{deleted} dihapus</span>
-            <button type="button" onClick={undo} className="inline-flex min-h-10 items-center gap-1 rounded-full px-3 font-medium">
+            <button type="button" onClick={undo} className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 font-medium">
               <Undo2 className="size-4" aria-hidden="true" />
               Undo
             </button>

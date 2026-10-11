@@ -4,6 +4,10 @@ import { RotateCcw } from "lucide-react";
 import { motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { type ReactNode, useState } from "react";
 
+function pulse(ms = 18) {
+  if ("vibrate" in navigator) navigator.vibrate?.(ms);
+}
+
 export function TearReceipt({
   title = "Patungan malam ini",
   total = "Rp128.000",
@@ -58,12 +62,13 @@ export function TearReceipt({
           style={{ y, rotate }}
           onDragEnd={(_, info) => {
             const shouldTear = info.offset.y > 86 || info.velocity.y > 420;
+            if (shouldTear) pulse(24);
             setTorn(shouldTear);
             if (!shouldTear) y.set(0);
           }}
           animate={torn ? { transform: reduceMotion ? "translateY(0)" : "translateY(220px) rotate(14deg)", opacity: reduceMotion ? 0 : 0 } : { opacity: 1 }}
           transition={{ type: "spring", duration: 0.5, bounce: 0 }}
-          className="receipt-edge cursor-grab rounded-b-[1.4rem] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)] active:cursor-grabbing"
+          className="receipt-edge drag-y cursor-grab rounded-b-[1.4rem] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)] active:cursor-grabbing"
         >
           <div className="border-t border-dashed border-[var(--line-strong)] pt-4">{children ?? <DemoStub />}</div>
         </motion.div>

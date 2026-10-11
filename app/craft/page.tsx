@@ -3,7 +3,7 @@ import { craftEntries } from "@/lib/craft";
 
 export default function CraftPage() {
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-6xl px-4 py-6 md:px-6 md:py-10">
+    <main className="safe-page safe-page-bottom mx-auto min-h-dvh w-full max-w-6xl">
       <header className="mb-10 flex flex-wrap items-end justify-between gap-5">
         <div>
           <Link href="/" className="text-sm font-medium text-[var(--accent-dark)]">
@@ -15,7 +15,7 @@ export default function CraftPage() {
       </header>
       <div className="grid gap-4 md:grid-cols-2">
         {craftEntries.map((entry) => (
-          <Link key={entry.slug} href={`/craft/${entry.slug}`} className="hover-lift rounded-[1.75rem] bg-[var(--paper)] p-4 shadow-[var(--surface-shadow)] motion-safe:transition-[transform,box-shadow] motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]">
+          <Link key={entry.slug} href={`/craft/${entry.slug}`} className="hover-lift rounded-[1.75rem] bg-[var(--paper)] p-4 shadow-[var(--surface-shadow)] active:scale-[0.99] motion-safe:transition-[transform,box-shadow] motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]">
             <div className="mb-4 flex items-center justify-between">
               <span className="font-pixel text-sm text-[var(--muted)]">{entry.number}</span>
               <span className="font-pixel text-xs text-[var(--muted)]">{entry.date}</span>
