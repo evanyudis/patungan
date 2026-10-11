@@ -10,7 +10,7 @@ export function RollingNumberDemo() {
   const value = amounts[index];
 
   return (
-    <div className="grid min-h-72 place-items-center rounded-[1.75rem] bg-[var(--paper-soft)] p-6 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-72 place-items-center rounded-[18px] bg-[var(--paper-raised)] p-6 shadow-[var(--surface-shadow)]">
       <div className="text-center">
         <p className="mb-3 text-sm text-[var(--muted)]">Bayar per orang</p>
         <RollingNumber value={value} />

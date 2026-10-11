@@ -33,7 +33,7 @@ export function TearReceipt({
   };
 
   return (
-    <div className="grid min-h-96 place-items-center rounded-[1.75rem] bg-[var(--paper-soft)] p-5 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-96 place-items-center rounded-[18px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
       <div className="w-full max-w-sm">
         <motion.div
           animate={torn && !reduceMotion ? { transform: "translateY(2px) rotate(-0.35deg)" } : { transform: "translateY(0) rotate(0deg)" }}

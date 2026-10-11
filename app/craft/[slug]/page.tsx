@@ -15,22 +15,22 @@ export default async function CraftEntryPage({ params }: { params: Promise<{ slu
   const source = craftSource[entry.slug];
 
   return (
-    <main className="safe-page safe-page-bottom mx-auto min-h-dvh w-full max-w-4xl">
-      <Link href="/craft" className="text-sm font-medium text-[var(--accent-dark)]">
+    <main className="safe-page safe-page-bottom mx-auto min-h-dvh w-full max-w-[760px]">
+      <Link href="/craft" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)]">
         Craft
       </Link>
-      <header className="mt-5 flex flex-wrap items-end justify-between gap-5">
+      <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-pixel text-sm text-[var(--muted)]">{entry.number} / {entry.date}</p>
-          <h1 className="mt-2 text-5xl font-semibold leading-none text-balance">{entry.title}</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted)] text-pretty">{entry.story}</p>
+          <p className="font-monoish text-sm text-[var(--muted)]">{entry.number} / {entry.date}</p>
+          <h1 className="mt-2 text-[34px] font-semibold leading-[40px] text-balance">{entry.title}</h1>
+          <p className="mt-2 max-w-xl text-[17px] leading-6 text-[var(--muted)] text-pretty">{entry.story}</p>
         </div>
         <CopySourceButton source={source} />
       </header>
-      <section className="mt-8">
+      <section className="mt-6">
         <entry.Component />
       </section>
-      <pre className="scroll-contained mt-6 max-h-[520px] overflow-auto rounded-[1.25rem] bg-[var(--ink)] p-4 text-sm leading-6 text-[var(--paper)]">
+      <pre className="scroll-contained mt-5 max-h-[520px] overflow-auto rounded-[18px] bg-[var(--ink)] p-4 text-sm leading-6 text-white">
         <code>{source}</code>
       </pre>
     </main>

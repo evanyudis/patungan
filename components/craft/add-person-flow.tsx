@@ -40,7 +40,7 @@ export function AddPersonFlow() {
   }, [deleted]);
 
   return (
-    <div className="relative grid min-h-80 content-start gap-4 overflow-hidden rounded-[1.75rem] bg-[var(--paper-soft)] p-5 shadow-[var(--surface-shadow)]">
+    <div className="relative grid min-h-80 content-start gap-4 overflow-hidden rounded-[18px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium">Siapa aja?</p>
         <button
@@ -65,7 +65,7 @@ export function AddPersonFlow() {
               onDragEnd={(_, info) => {
                 if (info.offset.x > 72) removePerson(name);
               }}
-              className="drag-x flex min-h-14 items-center justify-between rounded-[1rem] bg-[var(--paper)] px-4 shadow-[var(--surface-shadow)]"
+              className="drag-x flex min-h-14 items-center justify-between rounded-[14px] bg-[var(--fill)] px-4"
             >
               <span className="font-medium">{name}</span>
               <button

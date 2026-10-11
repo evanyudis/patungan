@@ -14,8 +14,8 @@ export function AssigningChips() {
   }
 
   return (
-    <div className="grid min-h-80 gap-4 rounded-[1.75rem] bg-[var(--paper-soft)] p-5 shadow-[var(--surface-shadow)]">
-      <div className="rounded-[1.25rem] bg-[var(--paper)] p-4 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-80 gap-4 rounded-[18px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
+      <div className="rounded-[14px] bg-[var(--fill)] p-4">
         <p className="text-sm font-medium">Sate ayam</p>
         <p className="font-monoish mt-1 text-xl font-semibold">Rp94.000</p>
         <div className="mt-4 flex min-h-11 flex-wrap gap-2">
@@ -38,7 +38,7 @@ export function AssigningChips() {
             key={name}
             onClick={() => toggle(name)}
             aria-pressed={assigned.includes(name)}
-            className="min-h-11 rounded-full bg-[var(--paper)] px-4 text-sm font-medium text-[var(--ink)] shadow-[var(--surface-shadow)] active:scale-[0.96] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
+            className="min-h-11 rounded-full bg-[var(--fill)] px-4 text-sm font-medium text-[var(--ink)] active:scale-[0.96] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
           >
             {!assigned.includes(name) ? (
               <motion.span layoutId={reduceMotion ? undefined : `chip-${name}`}>{name}</motion.span>
