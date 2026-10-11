@@ -1,0 +1,44 @@
+"use client";
+
+import { Check } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
+
+export function PaidButtonDemo() {
+  const [paid, setPaid] = useState(false);
+
+  return (
+    <div className="grid min-h-72 place-items-center rounded-[1.75rem] bg-[var(--paper-soft)] p-6 shadow-[var(--surface-shadow)]">
+      <PaidButton paid={paid} onChange={setPaid} />
+    </div>
+  );
+}
+
+export function PaidButton({ paid, onChange }: { paid: boolean; onChange: (paid: boolean) => void }) {
+  const reduceMotion = useReducedMotion();
+
+  function toggle() {
+    const next = !paid;
+    onChange(next);
+    if (next && "vibrate" in navigator) navigator.vibrate?.(18);
+  }
+
+  return (
+    <button
+      type="button"
+      aria-pressed={paid}
+      onClick={toggle}
+      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-medium text-[var(--paper)] shadow-[var(--surface-shadow)] active:scale-[0.96] motion-safe:transition-[transform,background-color] motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
+    >
+      <span className="grid size-5 place-items-center rounded-full bg-[var(--paper)] text-[var(--ink)]">
+        <motion.span
+          initial={false}
+          animate={paid ? { pathLength: 1, opacity: 1 } : { pathLength: reduceMotion ? 1 : 0, opacity: paid ? 1 : 0 }}
+        >
+          <Check className="size-3.5" aria-hidden="true" />
+        </motion.span>
+      </span>
+      {paid ? "Lunas" : "Tandai lunas"}
+    </button>
+  );
+}
