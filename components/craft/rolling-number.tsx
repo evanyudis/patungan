@@ -28,7 +28,7 @@ export function RollingNumberDemo() {
   );
 }
 
-export function RollingNumber({ value, className = "text-4xl md:text-5xl" }: { value: number; className?: string }) {
+export function RollingNumber({ value, className = "text-4xl md:text-5xl", duration = 0.28, label }: { value: number; className?: string; duration?: number; label?: string }) {
   const reduceMotion = useReducedMotion();
   const text = useMemo(
     () =>
@@ -39,9 +39,10 @@ export function RollingNumber({ value, className = "text-4xl md:text-5xl" }: { v
       }).format(value),
     [value],
   );
+  const motionDuration = reduceMotion || duration === 0 ? 0 : duration;
 
   return (
-    <span role="img" className={`rolling-number flex justify-center font-semibold leading-none ${className}`} aria-label={text}>
+    <span role="img" className={`rolling-number flex justify-center font-semibold leading-none ${className}`} aria-label={label ?? text}>
       {text.split("").map((char, position) => {
         const digit = /^\d$/.test(char);
         return (
@@ -49,9 +50,9 @@ export function RollingNumber({ value, className = "text-4xl md:text-5xl" }: { v
             {digit ? (
               <motion.span
                 initial={false}
-                animate={reduceMotion ? undefined : { transform: `translateY(${-Number(char)}em)` }}
-                style={reduceMotion ? { transform: `translateY(${-Number(char)}em)` } : undefined}
-                transition={{ type: "spring", duration: reduceMotion ? 0 : 0.28, bounce: 0 }}
+                animate={motionDuration === 0 ? undefined : { transform: `translateY(${-Number(char)}em)` }}
+                style={motionDuration === 0 ? { transform: `translateY(${-Number(char)}em)` } : undefined}
+                transition={{ type: "spring", duration: motionDuration, bounce: 0 }}
                 className="flex flex-col"
               >
                 {Array.from({ length: 10 }, (_, number) => <span key={number} className="block h-[1em] shrink-0 text-center">{number}</span>)}

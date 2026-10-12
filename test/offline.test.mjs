@@ -31,3 +31,28 @@ test("offline shell includes scripts, styles and fonts, and shared URLs reuse ca
   handlers.fetch({ request: { method: "GET", mode: "navigate", url: "https://patungan.test/?s=old-bill&step=3" }, respondWith: (promise) => { response = promise; } });
   assert.equal((await response).status, 200);
 });
+
+test("activation deletes older caches and a cached reader works offline", async () => {
+  const handlers = {};
+  const entries = new Map();
+  const deleted = [];
+  const cache = {
+    async addAll() {},
+    async match(key) { return entries.get(key)?.clone(); },
+    async put(key, response) { entries.set(key, response); },
+  };
+  runInNewContext(await readFile(new URL("../public/sw.js", import.meta.url), "utf8"), {
+    self: { location: { origin: "https://patungan.test" }, addEventListener: (name, handler) => { handlers[name] = handler; }, skipWaiting: async () => {}, clients: { claim: async () => {} } },
+    caches: { open: async () => cache, keys: async () => ["patungan-v3-print", "patungan-v7"], delete: async (key) => { deleted.push(key); return true; } },
+    URL, Response,
+    fetch: async () => { throw new Error("Offline"); },
+  });
+  let activate;
+  handlers.activate({ waitUntil: (promise) => { activate = promise; } });
+  await activate;
+  assert.deepEqual(deleted, ["patungan-v3-print"]);
+  entries.set("/tesseract/ind.traineddata.gz", new Response("traineddata"));
+  let response;
+  handlers.fetch({ request: { method: "GET", mode: "cors", url: "https://patungan.test/tesseract/ind.traineddata.gz" }, respondWith: (promise) => { response = promise; }, waitUntil() {} });
+  assert.equal(await (await response).text(), "traineddata");
+});

@@ -1,0 +1,5 @@
+Kopi Kita
+Kopi Susu  28.000
+Roti Bakar  15.000
+Promo -5.000
+Total 38.000

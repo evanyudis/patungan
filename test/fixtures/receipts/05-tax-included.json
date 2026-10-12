@@ -1,0 +1,8 @@
+{
+  "items": [
+    { "label": "Roti Bakar", "qty": 1, "unit": 20000 }
+  ],
+  "taxIncluded": true,
+  "total": 20000,
+  "warnings": []
+}

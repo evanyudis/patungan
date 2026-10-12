@@ -1,0 +1,9 @@
+{
+  "merchant": "Burger Joint",
+  "items": [
+    { "label": "Burger", "qty": 1, "unit": 45000 }
+  ],
+  "tax": { "pct": 10, "amount": 4500 },
+  "total": 49500,
+  "warnings": []
+}
