@@ -39,20 +39,24 @@ export function RollingNumber({ value, className = "text-4xl md:text-5xl" }: { v
   );
 
   return (
-    <div className={`font-numeric flex justify-center font-semibold leading-none ${className}`} aria-label={text}>
-      {text.split("").map((char, position) => (
-        <span key={`${position}-${char}`} className="relative inline-block h-[1em] min-w-[0.58em] overflow-hidden">
-          <motion.span
-            aria-hidden="true"
-            initial={reduceMotion ? false : { transform: "translateY(90%)", opacity: 0 }}
-            animate={{ transform: "translateY(0%)", opacity: 1 }}
-            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-            className="absolute inset-x-0 top-0"
-          >
-            {char}
-          </motion.span>
-        </span>
-      ))}
-    </div>
+    <span role="img" className={`font-numeric flex justify-center font-semibold leading-none ${className}`} aria-label={text}>
+      {text.split("").map((char, position) => {
+        const digit = /^\d$/.test(char);
+        return (
+          <span key={text.length - position} aria-hidden="true" className="relative inline-block h-[1em] overflow-hidden" style={{ width: digit ? "0.64em" : char === "." ? "0.28em" : undefined }}>
+            {digit ? (
+              <motion.span
+                initial={false}
+                animate={{ y: `${-Number(char)}em` }}
+                transition={{ type: "spring", duration: reduceMotion ? 0 : 0.28, bounce: 0 }}
+                className="flex flex-col"
+              >
+                {Array.from({ length: 10 }, (_, number) => <span key={number} className="block h-[1em] shrink-0 text-center">{number}</span>)}
+              </motion.span>
+            ) : char}
+          </span>
+        );
+      })}
+    </span>
   );
 }

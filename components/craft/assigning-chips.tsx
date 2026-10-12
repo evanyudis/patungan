@@ -1,53 +1,65 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { useId, useState } from "react";
 
-const names = ["Evan", "Dita", "Rio"];
+type Person = { id: string; name: string };
+const demoPeople = [{ id: "evan", name: "Evan" }, { id: "dita", name: "Dita" }, { id: "rio", name: "Rio" }];
 
-export function AssigningChips() {
-  const [assigned, setAssigned] = useState<string[]>(["Evan"]);
+export function AssigningChipsDemo() {
+  return (
+    <div className="grid min-h-80 content-start gap-4 rounded-[16px] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
+      <p className="text-sm font-medium">Sate ayam · Rp94.000</p>
+      <AssigningChips people={demoPeople} defaultValue={["evan"]} />
+    </div>
+  );
+}
+
+export function AssigningChips({ people = demoPeople, value, defaultValue = [], onChange }: {
+  people?: Person[];
+  value?: string[];
+  defaultValue?: string[];
+  onChange?: (value: string[]) => void;
+}) {
+  const [internal, setInternal] = useState(defaultValue);
+  const assigned = value ?? internal;
   const reduceMotion = useReducedMotion();
+  const id = useId();
 
-  function toggle(name: string) {
-    setAssigned((current) => (current.includes(name) ? current.filter((item) => item !== name) : [...current, name]));
+  function toggle(personId: string) {
+    const next = assigned.includes(personId) ? assigned.filter((entry) => entry !== personId) : [...assigned, personId];
+    if (value === undefined) setInternal(next);
+    onChange?.(next);
+  }
+
+  function chip(person: Person, selected: boolean) {
+    return (
+      <motion.button
+        key={person.id}
+        type="button"
+        layout={reduceMotion ? false : "position"}
+        layoutId={reduceMotion ? undefined : `${id}-${person.id}`}
+        aria-pressed={selected}
+        onClick={() => toggle(person.id)}
+        transition={{ type: "spring", duration: reduceMotion ? 0 : 0.28, bounce: 0 }}
+        className={`chip inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium active:scale-[0.97] ${selected ? "bg-[var(--accent-soft)] text-[var(--ink)]" : "bg-[var(--fill)] text-[var(--muted)]"}`}
+      >
+        {selected ? <span aria-hidden="true">✓</span> : null}{person.name}
+      </motion.button>
+    );
   }
 
   return (
-    <div className="grid min-h-80 gap-4 rounded-[16px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
-      <div className="rounded-[14px] bg-[var(--fill)] p-4">
-        <p className="text-sm font-medium">Sate ayam</p>
-        <p className="font-numeric mt-1 text-xl font-semibold">Rp94.000</p>
-        <div className="mt-4 flex min-h-11 flex-wrap gap-2">
-          {assigned.map((name) => (
-            <motion.span
-              layoutId={reduceMotion ? undefined : `chip-${name}`}
-              key={name}
-              className="chip inline-flex min-h-11 items-center rounded-full bg-[var(--mint)] px-3 text-sm font-medium text-[var(--ink)]"
-              transition={{ type: "spring", duration: 0.42, bounce: 0 }}
-            >
-              {name}
-            </motion.span>
-          ))}
+    <LayoutGroup id={id}>
+      <div className="space-y-3">
+        <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl border border-dashed border-[var(--line-strong)] p-2" aria-label="Orang untuk pesanan ini">
+          {people.filter((person) => assigned.includes(person.id)).map((person) => chip(person, true))}
+          {!assigned.length ? <span className="px-1 text-sm text-[var(--muted)]">Pilih nama di bawah</span> : null}
+        </div>
+        <div className="flex flex-wrap gap-2" aria-label="Tambah ke pesanan">
+          {people.filter((person) => !assigned.includes(person.id)).map((person) => chip(person, false))}
         </div>
       </div>
-      <div className="flex flex-wrap content-end gap-2">
-        {names.map((name) => (
-          <button
-            type="button"
-            key={name}
-            onClick={() => toggle(name)}
-            aria-pressed={assigned.includes(name)}
-            className="min-h-11 rounded-full bg-[var(--fill)] px-4 text-sm font-medium text-[var(--ink)] active:scale-[0.96] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
-          >
-            {!assigned.includes(name) ? (
-              <motion.span layoutId={reduceMotion ? undefined : `chip-${name}`}>{name}</motion.span>
-            ) : (
-              name
-            )}
-          </button>
-        ))}
-      </div>
-    </div>
+    </LayoutGroup>
   );
 }

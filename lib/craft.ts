@@ -1,5 +1,5 @@
 import { AddPersonFlow } from "@/components/craft/add-person-flow";
-import { AssigningChips } from "@/components/craft/assigning-chips";
+import { AssigningChipsDemo } from "@/components/craft/assigning-chips";
 import { LunasTearRowDemo } from "@/components/craft/lunas-tear-row";
 import { PaidButtonDemo } from "@/components/craft/paid-button";
 import { RollingNumberDemo } from "@/components/craft/rolling-number";
@@ -27,7 +27,7 @@ export const craftEntries = [
     title: "Chip meluncur",
     date: "2026-10-12",
     story: "Tap nama, lalu chip pindah ke item dengan gerak yang menjelaskan kepemilikan.",
-    Component: AssigningChips,
+    Component: AssigningChipsDemo,
   },
   {
     slug: "paid-button",

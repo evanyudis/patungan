@@ -24,3 +24,14 @@
 - Replaced receipt tearing with row-level motion: unpaid rows detach downward through a perforated edge, the receipt closes the gap with layout animation, and the paid stub keeps the same row available for immediate stitch-back.
 - Kept the motion brief and reversible: spring layout/transform/opacity only, haptic on tear and stitch, no input lockout, and `prefers-reduced-motion` falls back to simple fade/collapse.
 - Tightened `/craft` around the new component and redirected the old slug so the gallery stays current without breaking old links.
+
+
+## Master prompt v2 verification
+
+- Fixed the enabled primary action's blank label and the missing-step parser that sent old complete links to step zero.
+- Kept fees off initially; enabling uses 11% tax and 10% service.
+- Reused person chips and assignment chips in the app; removal undo preserves later edits and stays available until used or replaced by another removal.
+- Receipt rows show ordered items, rounded amounts, and the payer; paid stubs remain compact and tappable to undo.
+- Replaced digit entrances with ten-digit reels; reduced motion skips travel.
+- Gallery entries now have working demos on mobile, real source bundles, and companion CSS.
+- Verified production browser flows, legacy receipt links, reduced motion, widths of 320/390/768px, and offline reloads. Native keyboard, safe areas, haptics, 60fps, and the human 30-second goal remain hardware/usability checks.

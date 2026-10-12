@@ -2,14 +2,15 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { PaidButton } from "@/components/craft/paid-button";
-import { RollingNumber } from "@/components/craft/rolling-number";
-import { currency, type PersonShare } from "@/lib/split";
+import { PaidButton } from "./paid-button";
+import { RollingNumber } from "./rolling-number";
+type PersonShare = { id: string; name: string; rounded: number; items?: string[] };
+const currency = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 
 const demoShares: PersonShare[] = [
-  { id: "dita", name: "Dita", raw: 57500, rounded: 57500, paid: false },
-  { id: "rio", name: "Rio", raw: 70500, rounded: 70500, paid: false },
-  { id: "evan", name: "Evan", raw: 42000, rounded: 42000, paid: false },
+  { id: "dita", name: "Dita", rounded: 57500, items: ["Sate ayam", "Es teh"] },
+  { id: "rio", name: "Rio", rounded: 70500, items: ["Nasi goreng", "Kopi"] },
+  { id: "evan", name: "Evan", rounded: 42000, items: ["Mie ayam"] },
 ];
 
 type LunasTearRowProps = {
@@ -35,24 +36,29 @@ export function LunasTearRow({ share, payerId, paid, onPaidChange, compact = fal
 
   return (
     <motion.div
-      layout="position"
+      layout={reduceMotion ? false : "position"}
       layoutId={reduceMotion ? undefined : `lunas-row-${share.id}`}
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: paid ? -10 : 12, rotate: paid ? -0.6 : 0 }}
       animate={{ opacity: 1, y: 0, rotate: 0 }}
       exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: exitDown ? 34 : -18, rotate: exitDown ? 1.8 : -0.6 }}
-      transition={reduceMotion ? { duration: 0.16, ease: "easeOut" } : { type: "spring", duration: 0.28, bounce: exitDown ? 0.18 : 0 }}
-      className={`receipt-tear-row ${compact ? "bg-[var(--paper)] px-3 py-2" : "bg-[var(--fill)] p-3"} flex items-center justify-between gap-3 rounded-[14px]`}
+      transition={reduceMotion ? { duration: 0, ease: "easeOut" } : { type: "spring", duration: 0.28, bounce: exitDown ? 0.18 : 0 }}
+      style={{ borderTop: "1px dashed var(--line-strong)" }}
+      className={`receipt-tear-row ${compact ? "bg-[var(--paper)] px-3 py-2" : "bg-[var(--fill)] p-3"} space-y-2 rounded-[14px]`}
     >
-      <button type="button" onClick={() => setPaid(!paid)} className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-[17px] font-semibold">{share.name}</span>
-        <span className="block text-sm text-[var(--muted)]">{share.id === payerId ? "Pembayar pembulatan" : "Bagian makan"}</span>
+      <button type="button" onClick={() => setPaid(!paid)} aria-label={`${paid ? "Batalkan lunas" : "Tandai lunas"} untuk ${share.name}`} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+        <span className="min-w-0">
+          <span className="block break-words text-[17px] font-semibold">{share.name}</span>
+          {!compact ? <span className="block text-sm text-[var(--muted)]">{share.items?.join(" · ") || "Bagi rata"}</span> : null}
+          {share.id === payerId ? <span className="block text-xs text-[var(--muted)]">Pembayar</span> : null}
+        </span>
+        {compact ? <RollingNumber value={share.rounded} className="shrink-0 justify-end text-base" /> : null}
       </button>
-      <div className="text-right">
-        <RollingNumber value={share.rounded} className={compact ? "justify-end text-lg" : "justify-end text-xl"} />
-        <div className="mt-2">
+      {!compact ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <RollingNumber value={share.rounded} className="justify-start text-lg" />
           <PaidButton paid={paid} onChange={setPaid} vibrate={false} />
         </div>
-      </div>
+      ) : null}
     </motion.div>
   );
 }
@@ -68,7 +74,7 @@ export function LunasTearRowDemo() {
   }
 
   return (
-    <div className="grid min-h-96 place-items-center rounded-[16px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-96 place-items-center rounded-[16px] bg-[var(--paper-raised)] p-3 shadow-[var(--surface-shadow)]">
       <div className="w-full max-w-sm">
         <div className="rounded-[16px] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
           <p className="text-sm text-[var(--muted)]">Total patungan</p>
@@ -84,11 +90,11 @@ export function LunasTearRowDemo() {
         <AnimatePresence initial={false}>
           {paidShares.length ? (
             <motion.div
-              layout
+              layout={reduceMotion ? false : "position"}
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              transition={reduceMotion ? { duration: 0.16, ease: "easeOut" } : { type: "spring", duration: 0.26, bounce: 0 }}
+              transition={reduceMotion ? { duration: 0, ease: "easeOut" } : { type: "spring", duration: 0.26, bounce: 0 }}
               className="receipt-paid-stub mt-3 rounded-b-[16px] bg-[var(--paper-soft)] p-3 shadow-[var(--surface-shadow)]"
             >
               <p className="mb-2 px-1 text-xs font-semibold uppercase text-[var(--muted)]">Lunas</p>

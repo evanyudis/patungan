@@ -1,36 +1,48 @@
-const CACHE = "patungan-v1";
-const SHELL = ["/", "/craft", "/manifest.webmanifest"];
+const CACHE = "patungan-v2";
+const SHELL = ["/", "/craft", "/manifest.webmanifest", "/craft/lunas-tear-row", "/craft/rolling-number", "/craft/assigning-chips", "/craft/paid-button", "/craft/add-person-flow"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL);
+    const assets = new Set();
+    for (const path of SHELL.filter((path) => !path.endsWith(".webmanifest"))) {
+      const response = await cache.match(path);
+      const html = await response.text();
+      for (const match of html.matchAll(/(?:src|href)="(\/_next\/static\/[^"\s]+)"/g)) assets.add(match[1]);
+    }
+    await cache.addAll([...assets]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
-    ),
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith("patungan-") && key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET") return;
-
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(request, copy));
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") return caches.match("/");
-        throw new Error("Offline");
-      }),
-  );
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  const key = request.mode === "navigate" ? url.pathname : request;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(request);
+      if (response.ok) await cache.put(key, response.clone());
+      return response;
+    } catch {
+      const cached = await cache.match(key);
+      if (cached) return cached;
+      if (request.mode === "navigate") {
+        const shell = await cache.match("/");
+        if (shell) return shell;
+      }
+      return Response.error();
+    }
+  })());
 });

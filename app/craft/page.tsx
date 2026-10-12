@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CopySourceButton } from "@/components/app/copy-source-button";
+import { craftSource } from "@/lib/generated/craft-source";
 import { craftEntries } from "@/lib/craft";
 
 export default function CraftPage() {
@@ -11,21 +13,21 @@ export default function CraftPage() {
         <h1 className="mt-3 text-[34px] font-semibold leading-[40px] text-balance">Craft</h1>
         <p className="mt-2 max-w-md text-[17px] leading-6 text-[var(--muted)] text-pretty">Lima interaksi dari app, dipisah jadi komponen kecil dengan demo hidup dan source asli.</p>
       </header>
-      <div className="group-list divide-y divide-[var(--line)] overflow-hidden">
+      <div className="space-y-10">
         {craftEntries.map((entry) => (
-          <Link key={entry.slug} href={`/craft/${entry.slug}`} className="grid gap-4 p-4 active:bg-[var(--fill)] motion-safe:transition-colors sm:grid-cols-[88px_1fr_180px]">
-            <div className="font-numeric text-sm text-[var(--muted)]">{entry.number}</div>
-            <div className="min-w-0">
-              <h2 className="text-[19px] font-semibold leading-6">{entry.title}</h2>
-              <p className="mt-1 text-sm leading-5 text-[var(--muted)] text-pretty">{entry.story}</p>
-              <p className="mt-2 font-numeric text-xs text-[var(--muted)]">{entry.date}</p>
-            </div>
-            <div className="pointer-events-none relative hidden h-24 overflow-hidden rounded-[14px] bg-[var(--fill)] sm:block">
-              <div className="absolute left-0 top-0 origin-top-left scale-[0.32]">
-                <entry.Component />
+          <article key={entry.slug} className="border-t border-[var(--line)] pt-5">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-numeric text-xs text-[var(--muted)]">{entry.number} / <time dateTime={entry.date}>{entry.date}</time></p>
+                <Link href={`/craft/${entry.slug}`} className="inline-flex min-h-11 items-center">
+                  <h2 className="text-[19px] font-semibold leading-6">{entry.title}</h2>
+                </Link>
               </div>
+              <CopySourceButton source={craftSource[entry.slug]} />
             </div>
-          </Link>
+            <p className="mb-4 text-sm leading-5 text-[var(--muted)]">{entry.story}</p>
+            <entry.Component />
+          </article>
         ))}
       </div>
     </main>
