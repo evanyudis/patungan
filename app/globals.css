@@ -11,7 +11,12 @@
   --accent: oklch(0.52 0.17 254);
   --accent-soft: color-mix(in oklab, var(--accent) 10%, var(--paper));
   --danger: oklch(0.577 0.245 27.325);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --z-header: 10;
+  --z-cta: 20;
+  --z-toast: 30;
 }
 
 * {
@@ -107,7 +112,7 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -140,7 +145,7 @@ select {
   color: var(--ink);
   font-size: 17px;
   font-weight: 400;
-  line-height: 24px;
+  line-height: 1.4;
 }
 
 .row-input {
@@ -150,7 +155,7 @@ select {
   background: transparent;
   color: var(--ink);
   font-size: 17px;
-  line-height: 24px;
+  line-height: 1.4;
 
 }
 
@@ -179,14 +184,12 @@ select {
   }
 }
 
-.row-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.row-input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media (prefers-reduced-transparency: reduce) {
   header { background: #fff !important; backdrop-filter: none !important; }
 }
 
-.print-page { height: 100dvh; overflow: hidden; }
 .receipt-printer { position: relative; height: min(70dvh, 580px); min-height: 240px; isolation: isolate; }
-.receipt-printer-app { flex: 1; min-height: 0; height: auto; }
 .printer-slot { position: absolute; top: 0; left: 0; right: 0; height: 26px; border-radius: 9px; background: #25282c; z-index: 2; padding: 10px 16px; border: 1px solid #141619; box-shadow: inset 0 1px 2px #00000050; }
 .printer-slot span { display: block; height: 5px; border-radius: 3px; background: #08090a; }
 .printer-viewport { position: absolute; inset: 13px 0 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding: 0 16px 36px; scrollbar-width: thin; scroll-padding-top: 20px; background: var(--fill); }
@@ -197,7 +200,7 @@ select {
   border-inline: 1px solid #e8e9eb;
   color: #2b2b2b;
   font-family: var(--font-receipt, "Courier New"), monospace;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
   line-height: 1.6;
   font-variant-numeric: tabular-nums;
@@ -211,7 +214,7 @@ select {
 .thermal-divider { overflow: hidden; white-space: nowrap; margin: 18px 0; line-height: 1; width: 100%; }
 .thermal-divider::before { content: "----------------------------------------------------------------"; }
 .thermal-divider-double::before { content: "================================================================"; }
-.thermal-person h2, .thermal-person h4 { font-size: 14px; font-weight: 400; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thermal-person h2, .thermal-person h4 { font-size: 16px; font-weight: 400; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thermal-column-labels, .thermal-item { display: grid; grid-template-columns: minmax(0, 1fr) 3ch 15ch; gap: 1ch; align-items: baseline; }
 .thermal-column-labels { margin: 12px 0 6px; font-size: inherit; text-transform: uppercase; }
 .thermal-column-labels span:not(:first-child), .thermal-item span:not(:first-child) { text-align: right; white-space: nowrap; }
@@ -224,13 +227,13 @@ select {
 .thermal-line i { flex: 1; min-width: 1ch; overflow: hidden; font-style: normal; white-space: nowrap; line-height: inherit; }
 .thermal-line i::before { content: "........................................................"; }
 .thermal-amount { display: inline-flex; justify-content: flex-end; flex-shrink: 0; width: 15ch; font-size: inherit; }
-.thermal-total { font-synthesis: weight; font-weight: 600; font-size: 14px; }
-.thermal-note { font-size: 12px; line-height: 1.6; margin-top: 8px; text-transform: uppercase; overflow-wrap: anywhere; }
+.thermal-total { font-synthesis: none; font-weight: 400; font-size: 20px; }
+.thermal-note { font-size: 13px; line-height: 1.6; margin-top: 8px; text-transform: uppercase; overflow-wrap: anywhere; }
 .thermal-footer { padding-top: 2px; }
-.thermal-grand-total { font-synthesis: weight; font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+.thermal-grand-total { font-synthesis: none; font-weight: 400; font-size: 20px; margin: 20px 0; }
 .thermal-payer { max-width: 15ch; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 .thermal-digital-link { display: flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 12px; font-size: 12px; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
-.thermal-receipt-id, .thermal-thanks { text-align: center; font-size: 12px; margin-top: 12px; overflow-wrap: anywhere; }
+.thermal-receipt-id, .thermal-thanks { text-align: center; font-size: 13px; margin-top: 12px; overflow-wrap: anywhere; text-transform: uppercase; }
 .printer-skip { position: absolute; top: 34px; right: 20px; min-height: 44px; padding: 0 12px; background: #fff; border: 1px solid var(--line); border-radius: 22px; font-size: 12px; z-index: 3; }
 @media (max-width: 360px) { .thermal-paper { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .printer-feed-mask, .thermal-paper { will-change: auto; } }
@@ -264,7 +267,7 @@ select {
 .inset-divider { height: 1px; margin-left: 16px; background: var(--line); transform: scaleY(0.5); }
 .primary-action { transition: background-color 150ms ease-out; }
 @media (prefers-reduced-motion: no-preference) {
-  .primary-action { transition: transform 150ms ease-out, background-color 150ms ease-out; }
+  .primary-action { transition: transform 150ms var(--ease-out), background-color 150ms ease-out; }
   .primary-action:not(:disabled):active { transform: scale(0.96); }
 }
 .primary-action:disabled { cursor: default; }
@@ -279,3 +282,61 @@ input { caret-color: var(--accent); }
   .receipt-printer[data-printing="true"] .printer-feed-mask,
   .receipt-printer[data-printing="true"] .thermal-paper { will-change: transform; }
 }
+
+html, body { overscroll-behavior: none; }
+.app-header { z-index: var(--z-header); }
+.app-bottom-bar { z-index: var(--z-cta); background: var(--paper); }
+.patungan-shell { padding-bottom: calc(var(--cta-height, 110px) + 32px + env(safe-area-inset-bottom, 0px)); }
+.flow-stage { position: relative; overflow-x: clip; }
+.flow-body { position: relative; min-height: calc(100dvh - var(--header-height, 80px) - var(--cta-height, 110px) - 48px); }
+.step-progress { transition: opacity 150ms ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .step-progress > div { transition: transform 250ms var(--ease-out); }
+}
+.running-total-container { height: 38px; position: relative; }
+.running-total { display: flex; justify-content: center; align-items: baseline; gap: 6px; padding: 6px 0; font-size: 13px; white-space: nowrap; }
+.price-field { position: relative; flex: 1; min-width: 9ch; }
+.price-prefix { position: absolute; left: 0; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 17px; }
+.price-input { width: 100%; padding-left: 2.5ch; text-align: right; font-size: 17px; font-variant-numeric: tabular-nums; }
+.payer-toggle { display: grid; gap: 3px; min-height: 64px; min-width: 44px; padding: 8px 0 8px 14px; text-align: left; color: inherit; }
+.payer-caption { display: flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; }
+.payer-check { display: grid; place-items: center; width: 14px; height: 14px; border: 1px solid var(--ink); border-radius: 50%; }
+.person-chip { color: var(--ink); }
+.assignment-chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); min-width: 44px; min-height: 44px; }
+.assignment-chip.is-selected { border-color: transparent; background: var(--accent); color: var(--paper); }
+@media (prefers-reduced-motion: no-preference) {
+  .assignment-chip { transition: transform 150ms var(--ease-out); }
+  .assignment-chip:active { transform: scale(0.96); }
+}
+.printer-slot { pointer-events: none; user-select: none; transform-origin: left top; }
+.receipt-printer-document { height: auto; min-height: 0; }
+.receipt-printer-document .printer-viewport { position: relative; inset: auto; overflow: visible; overscroll-behavior: auto; padding: 18px 10px 20px; }
+.receipt-printer-document .printer-feed-mask { overflow: visible; padding-bottom: 0; }
+.receipt-printer-document .thermal-paper { transform-origin: top center; }
+.thermal-paper { font-synthesis: none; }
+.thermal-paper :is(.thermal-item > span:not(:first-child), .thermal-line > :last-child) { font-variant-numeric: tabular-nums; }
+.thermal-person-amount { font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.thermal-grand-total .thermal-amount { font-size: 20px; width: 14ch; }
+.thermal-group-summary > .thermal-line { min-height: 36px; }
+.thermal-person { border-bottom: 1px dotted #b4b4b4; }
+.thermal-person summary { min-height: 56px; cursor: pointer; list-style: none; align-items: center; }
+.thermal-person summary::-webkit-details-marker { display: none; }
+.thermal-person-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
+.thermal-detail-content { padding-bottom: 12px; }
+.thermal-full-name { text-transform: uppercase; overflow-wrap: break-word; }
+.thermal-details-toggle { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.thermal-footer { padding-top: 20px; }
+.thermal-receipt-id { overflow-wrap: break-word; }
+.thermal-digital-link { font-size: 13px; }
+@media print {
+  .app-header, .app-bottom-bar, .receipt-step > nav, .printer-slot, .printer-skip, .thermal-details-toggle { display: none !important; }
+  .patungan-shell { padding: 0; max-width: none; }
+  .flow-body { min-height: 0; padding: 0; transform: none !important; }
+  .receipt-printer-document .printer-feed-mask { clip-path: none !important; transform: none !important; }
+  .thermal-paper { mask-image: none; border: 0; }
+  .thermal-person { break-inside: avoid; }
+}
+
+.undo-toast { position: relative; z-index: var(--z-toast); }
+.detail-chevron { transform: rotate(-90deg); }
+.thermal-person[open] .detail-chevron { transform: none; }

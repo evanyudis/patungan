@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test",
-    "pretest": "node scripts/generate-craft-source.mjs"
+    "pretest": "node scripts/generate-craft-source.mjs",
+    "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.1.16",

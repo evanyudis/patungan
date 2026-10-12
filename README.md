@@ -27,10 +27,10 @@ npm run build
 
 The app is a four-step phone flow:
 
-1. `Siapa aja?` — name chips, payer, swipe/delete with undo.
+1. `Siapa aja?` — explicit participants, payer selection, and removal with undo.
 2. `Pesan apa aja?` — menu names, unit prices, quantities, and shared assignee chips. `Bagi rata` remains available for old bills.
 3. `Pajak & service` — both off initially; enabling uses 10% tax/PB1 and 5% service. Each fee can be included in menu prices or added on top.
-4. `Cetak struk` — a thermal receipt feeds out of a stationary slot. Tap or use `Lewati cetak` to finish immediately, then scroll the paper. Each person keeps their ordered items, totals. Editing and printing again uses a short reprint.
+4. `Cetak struk` — a thermal receipt feeds out of a stationary slot. Tap or use `Lewati cetak` to finish immediately, then scroll the full-length document. A compact group summary leads to expandable per-person items and totals. Editing and printing again uses a short reprint.
 
 New bills use a `v3.` prefix and UTF-8 base64url JSON in `s`, reducing the URL length for QR sharing. The decoder still accepts legacy percent-encoded JSON. Split mode (`even` or `perItem`) are part of that same state and are also stored in `localStorage` as `patungan:last-state`, so the last bill comes back if the URL has no state. The current flow position is stored separately as `step=0..3`; old links that only contain `?s=` still decode, and complete old bills open on the receipt.
 
@@ -61,8 +61,17 @@ Each final person total is rounded down, and the payer receives the remainder so
 
 ## Receipt typography (v4)
 
-App chrome uses Inter 400/600. Receipt paper uses **DotGothic16**, loaded and self-hosted by `next/font/google` under the SIL Open Font License. Its compact raster-shaped Latin glyphs resemble Indonesian POS output more closely than VT323's terminal letters, Courier Prime's typewriter serifs, or the smoother Space Mono and IBM Plex Mono. No blur or image font is used.
+App chrome uses Inter 400/600. New bills start with no participants; the first person added is the payer, and item assignment is always explicit. Receipt paper uses **DotGothic16**, loaded and self-hosted by `next/font/google` under the SIL Open Font License. Its compact raster-shaped Latin glyphs resemble Indonesian POS output more closely than VT323's terminal letters, Courier Prime's typewriter serifs, or the smoother Space Mono and IBM Plex Mono. No blur or image font is used.
 
-Compare the same receipt in all five candidates at `/lab/receipt-font`. All use 14px text, the same columns, and the same bill. To switch the app and craft default, change the font import and loader in `lib/receipt-font.ts`, keeping `variable: "--font-receipt"` and `preload: false`. Font rules apply only to `.thermal-paper`; it is not preloaded for steps 1–3. The other four candidates belong only to the lab route. Copyable printer code accepts the host's `--font-receipt` variable and falls back to Courier New; supply your own licensed monospace font when embedding it.
+Compare the same receipt in all five candidates at `/lab/receipt-font`. All use at least 16px amounts and 20px totals, the same columns, and the same bill. To switch the app and craft default, change the font import and loader in `lib/receipt-font.ts`, keeping `variable: "--font-receipt"`, `preload: true`, `display: "block"`, and `adjustFontFallback: false`. The persistent root shell preloads the font. App receipt rendering waits until DotGothic16 is loaded, including on fresh shared links. Font rules apply only to `.thermal-paper`. The other four candidates belong only to the lab route. Copyable printer code accepts the host's `--font-receipt` variable and falls back to Courier New; supply your own licensed monospace font when embedding it.
 
-The print feed uses browser-native transform animations with steady advances and brief holds, clamped to 1.2–2 seconds. Tap, focus, or scroll finishes it immediately; reduced motion uses a 150ms fade. The edge uses repeating 8px SVG mask segments; no paper texture or blurred ink is added. Totals use native synthesized weight for DotGothic16's single available weight.
+The print feed uses browser-native transform animations with steady advances and brief holds, clamped to 1.2–2 seconds. Tap, focus, or scroll finishes it immediately; reduced motion uses a 200ms fade. The edge uses repeating 8px SVG mask segments; no paper texture or blurred ink is added. Receipt emphasis uses size and uppercase, with font synthesis disabled.
+
+
+## Step continuity (v5)
+
+The header and CTA remain mounted. Step bodies use direction-aware 24px spring transitions (350ms enter, 250ms exit), focus the new heading, and make exiting content inert. Person chips share layout identities with the first item for groups of up to six; larger groups use only the body transition. The running total crossfades into the receipt instead of travelling, because the full-paper reveal masks the destination. The printer slot and paper begin at the CTA's measured top edge while the CTA stays available for sharing. Reduced motion uses only fades and static numeric values.
+
+The app printer uses document layout with no inner scrollbar; the shared component's default contained layout preserves the craft demo API. Native details are collapsed initially, support an expand-all control, and open temporarily for browser printing. Rounding still reconciles to the payer, with no rounding rows on the receipt.
+
+`npm run lint` uses the existing TypeScript compiler to check types and unused imports/parameters; no lint dependency is added. `npm test` also covers empty participants, legacy links, unassigned items, rounding combinations, receipt structure, and accessible totals.

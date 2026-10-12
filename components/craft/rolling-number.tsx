@@ -47,7 +47,8 @@ export function RollingNumber({ value, className = "text-4xl md:text-5xl" }: { v
             {digit ? (
               <motion.span
                 initial={false}
-                animate={{ transform: `translateY(${-Number(char)}em)` }}
+                animate={reduceMotion ? undefined : { transform: `translateY(${-Number(char)}em)` }}
+                style={reduceMotion ? { transform: `translateY(${-Number(char)}em)` } : undefined}
                 transition={{ type: "spring", duration: reduceMotion ? 0 : 0.28, bounce: 0 }}
                 className="flex flex-col"
               >
