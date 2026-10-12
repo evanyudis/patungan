@@ -1,3 +1,5 @@
+import { readDestinations, type Destination } from "#transfer";
+
 export type Person = {
   id: string;
   name: string;
@@ -35,6 +37,8 @@ export type SplitState = {
   serviceDetected?: boolean;
   taxAmount?: number;
   serviceAmount?: number;
+  collectorName?: string;
+  destinations?: Destination[];
 };
 
 export type ShareLine = { id: string; label: string; quantity: number; divisor: number; amount: number };
@@ -144,7 +148,7 @@ export function calculateSplit(state: SplitState): SplitResult {
 
 export function encodeState(state: SplitState) {
   const bytes = new TextEncoder().encode(JSON.stringify(state));
-  return `v4.${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
+  return `v5.${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
     .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
 }
 
@@ -156,7 +160,7 @@ export function assignEveryone(state: SplitState): SplitState {
 export function decodeState(value: string | null): SplitState | null {
   if (!value) return null;
   try {
-    const versioned = value.startsWith("v4.") || value.startsWith("v3.");
+    const versioned = value.startsWith("v5.") || value.startsWith("v4.") || value.startsWith("v3.");
     const json = versioned
       ? new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(value.slice(3).replaceAll("-", "+").replaceAll("_", "/")), (char) => char.charCodeAt(0)))
       : decodeURIComponent(value);
@@ -165,6 +169,8 @@ export function decodeState(value: string | null): SplitState | null {
     const ids = parsed.people.map((person, index) => String(person?.id || `p${index}`));
     if (new Set(ids).size !== ids.length) return null;
     const requestedPayer = String(parsed.payerId ?? "");
+    const destinations = readDestinations(parsed.destinations);
+    const collectorName = typeof parsed.collectorName === "string" ? parsed.collectorName.trim() : "";
     return {
       ...(typeof parsed.taxIncluded === "boolean" ? { taxIncluded: parsed.taxIncluded } : {}),
       ...(typeof parsed.serviceIncluded === "boolean" ? { serviceIncluded: parsed.serviceIncluded } : {}),
@@ -178,6 +184,8 @@ export function decodeState(value: string | null): SplitState | null {
       ...(typeof parsed.serviceDetected === "boolean" ? { serviceDetected: parsed.serviceDetected } : {}),
       ...(cleanAmount(parsed.taxAmount) ? { taxAmount: cleanAmount(parsed.taxAmount) } : {}),
       ...(cleanAmount(parsed.serviceAmount) ? { serviceAmount: cleanAmount(parsed.serviceAmount) } : {}),
+      ...(collectorName ? { collectorName } : {}),
+      ...(destinations ? { destinations } : {}),
       mode: parsed.mode === "even" || parsed.mode === "perItem" ? parsed.mode : Array.isArray(parsed.items) && parsed.items.length ? "perItem" : "even",
       total: cleanAmount(parsed.total),
       taxPct: cleanAmount(parsed.taxPct),

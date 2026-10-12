@@ -57,7 +57,7 @@ Share links are snapshots: edits on another phone stay there until it shares an 
 
 An optional event name, print timestamp, and receipt number travel with the shared state. Quantity multiplies the unit price; assigned people split that item evenly. Tax and service use the same pre-fee menu base. When fees are included, that base is extracted from the menu price and those fees are itemized without being added twice.
 
-Each final person total is rounded down, and the payer receives the remainder so the person totals reconcile to the rounded grand total. QR codes are generated locally with `qrcode.react`; very large bills fall back to the share link. No external QR service receives bill data. PNG export is omitted.
+Each final person total is rounded down, and the payer receives the remainder so the person totals reconcile to the rounded grand total. Transfer destinations travel with the bill and can be copied from the shared receipt. PNG export is omitted.
 
 ## Receipt typography (v4)
 

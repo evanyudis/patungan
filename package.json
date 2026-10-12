@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#transfer": "./lib/transfer.ts"
+  },
   "scripts": {
     "prebuild": "node scripts/generate-craft-source.mjs",
     "predev": "node scripts/generate-craft-source.mjs",
@@ -22,7 +25,6 @@
     "lucide-react": "^0.548.0",
     "motion": "^12.23.24",
     "next": "^16.2.9",
-    "qrcode.react": "^4.2.0",
     "radix-ui": "^1.8.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

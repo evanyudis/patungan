@@ -3,12 +3,13 @@
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { flushSync } from "react-dom";
-import { QRCodeSVG } from "qrcode.react";
 import { motion, useReducedMotion } from "motion/react";
+import { toast } from "sonner";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { RollingNumber } from "@/components/craft/rolling-number";
 import { avatarPair } from "@/lib/avatar";
 import { currency, type PersonShare, type SplitResult, type SplitState } from "@/lib/split";
+import { groupAccount, isWallet, normalizePhone, payMethod, rekeningDigits, type Destination } from "@/lib/transfer";
 
 type ReceiptContextValue = {
   state: SplitState;
@@ -125,18 +126,38 @@ function ReceiptPersonDetail({ share }: { share: PersonShare }) {
   </AccordionItem>;
 }
 
+function copyAccount(account: string) {
+  navigator.clipboard.writeText(account.replace(/\D/g, "") || account).then(() => {
+    toast("Nomor disalin", { duration: 2500 });
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(8);
+  }).catch(() => { /* The number stays on the paper if the browser blocks the clipboard. */ });
+}
+
 function ReceiptFooter() {
   const { state, result, href } = useReceipt();
+  const destinations = state.destinations ?? [];
   return <footer className="thermal-footer">
+    {state.collectorName ? <ReceiptLine label="Ditagih oleh"><span className="thermal-payer" title={state.collectorName}>{state.collectorName}</span></ReceiptLine> : null}
     {result.payer ? <ReceiptLine label="Dibayar oleh"><span className="thermal-payer" title={result.payer.name}>{result.payer.name}</span></ReceiptLine> : null}
-    {href ? <>
-      {href.length <= 2900 ? <QRCodeSVG value={href} level="L" size={220} marginSize={4} title="Pindai untuk membuka struk Patungan" className="thermal-qr" /> : <p className="thermal-note">Struk panjang. Gunakan Bagikan struk untuk mengirim link.</p>}
-      <a className="thermal-digital-link" href={href}>Buka struk digital</a>
-    </> : null}
+    {destinations.length ? <div className="thermal-transfer">
+      <p>Transfer ke</p>
+      {destinations.map((destination) => <DestinationLine key={destination.id} destination={destination} copy={Boolean(href)} />)}
+    </div> : null}
+    {href ? <a className="thermal-digital-link" href={href}>Buka struk digital</a> : null}
     <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
     <p className="thermal-receipt-id">#{state.receiptId}</p>
     <p className="thermal-thanks">Terima kasih<br />Sampai makan berikutnya.</p>
   </footer>;
+}
+
+function DestinationLine({ destination, copy }: { destination: Destination; copy: boolean }) {
+  const method = payMethod(destination.method);
+  return <div className="thermal-destination">
+    <p>{method.name}</p>
+    <p>{groupAccount(destination)}</p>
+    {destination.holder ? <p>a.n. {destination.holder}</p> : null}
+    {copy ? <button type="button" className="thermal-copy" onClick={() => copyAccount(isWallet(destination.method) ? normalizePhone(destination.account) : rekeningDigits(destination.account))}>Salin</button> : null}
+  </div>;
 }
 
 function GrandTotal({ value }: { value: number }) {

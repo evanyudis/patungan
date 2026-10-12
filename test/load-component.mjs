@@ -9,9 +9,9 @@ export async function loadComponent(file, directory, loaded = new Map()) {
   const url = pathToFileURL(target).href;
   loaded.set(file, url);
   let source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
-  const aliases = [...source.matchAll(/from "(@\/[^\"]+)"/g)];
+  const aliases = [...source.matchAll(/from "(@\/[^"]+|#transfer)"/g)];
   for (const [, alias] of aliases) {
-    const stem = alias.slice(2);
+    const stem = alias === "#transfer" ? "lib/transfer" : alias.slice(2);
     const dependency = stem.startsWith("lib/") ? `${stem}.ts` : `${stem}.tsx`;
     const child = await loadComponent(dependency, directory, loaded);
     source = source.replaceAll(`"${alias}"`, JSON.stringify(child));

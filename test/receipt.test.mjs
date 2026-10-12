@@ -26,8 +26,30 @@ test("receipt puts the group summary before collapsed details and names the real
     assert.equal((html.match(/data-slot="accordion-trigger"/g) ?? []).length, 3);
     assert.equal((html.match(/aria-expanded="false"/g) ?? []).length, 4);
     assert(!html.includes("<details"));
+    assert(!html.includes("thermal-qr"));
+    assert(!html.includes("Struk panjang"));
     assert(html.includes(`aria-label="${currency.format(result.roundedTotal)}"`));
     assert(html.includes('aria-hidden="true" class="rolling-char'));
     assert.doesNotThrow(() => renderToStaticMarkup(createElement(PrintedReceipt, { state: initialState, result: calculateSplit(initialState), href: "" })));
+    const withTransfer = {
+      ...state,
+      collectorName: "Raka",
+      destinations: [
+        { id: "bca", method: "bca", account: "1234567890", holder: "Raka Putra" },
+        { id: "gp", method: "gopay", account: "081234567890" },
+      ],
+    };
+    const shared = renderToStaticMarkup(createElement(PrintedReceipt, { state: withTransfer, result: calculateSplit(withTransfer), href: "https://patungan.test/?s=bill&step=6" }));
+    assert(shared.includes("Ditagih oleh"));
+    assert(shared.includes("Raka"));
+    assert(shared.includes("Transfer ke"));
+    assert(shared.includes("123 456 7890"));
+    assert(shared.includes("a.n. Raka Putra"));
+    assert(shared.includes("0812 3456 7890"));
+    assert.equal((shared.match(/thermal-copy/g) ?? []).length, 2);
+    const local = renderToStaticMarkup(createElement(PrintedReceipt, { state: withTransfer, result: calculateSplit(withTransfer), href: "" }));
+    assert(local.includes("Transfer ke"));
+    assert.equal((local.match(/thermal-copy/g) ?? []).length, 0);
+    assert(!local.includes("thermal-qr"));
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

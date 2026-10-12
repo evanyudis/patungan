@@ -143,7 +143,11 @@ html:not([data-modality="keyboard"]) [data-row]:focus-within { background: color
 .thermal-payer { max-width: 15ch; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 .thermal-digital-link { display: flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 12px; font-size: 16px; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
 .thermal-receipt-id, .thermal-thanks { text-align: center; font-size: 14px; margin-top: 12px; overflow-wrap: anywhere; text-transform: uppercase; }
-.thermal-qr { display: block; width: min(100%, 220px); height: auto; margin: 24px auto 0; }
+.thermal-transfer { margin-top: 18px; text-align: center; text-transform: uppercase; }
+.thermal-transfer > p { margin-bottom: 8px; }
+.thermal-destination { margin-top: 12px; }
+.thermal-destination p { overflow-wrap: anywhere; }
+.thermal-copy { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 4px; font-family: inherit; font-size: 16px; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
 .thermal-paper .rolling-char { width: 1ch !important; flex: 0 0 1ch; }
 .thermal-paper .rolling-number { font-family: inherit; font-weight: inherit; }
 .thermal-paper :is(.thermal-item > span:not(:first-child), .thermal-line > :last-child) { font-variant-numeric: tabular-nums; }
@@ -160,7 +164,7 @@ html:not([data-modality="keyboard"]) [data-row]:focus-within { background: color
 .thermal-trigger { min-width: 0; width: 100%; font-family: inherit; font-size: 16px; font-weight: 400; min-height: 56px; margin: 0; padding: 12px 0; align-items: center; gap: .5ch; text-decoration: none; border-radius: 0; }
 
 @media print {
-  .app-header, .app-bottom-bar, .receipt-step > nav, .printer-body, .printer-screen, .printer-slot, .printer-mouth, .printer-skip, .printer-status, .thermal-details-toggle { display: none !important; }
+  .app-header, .app-bottom-bar, .receipt-step > nav, .printer-body, .printer-screen, .printer-slot, .printer-mouth, .printer-skip, .printer-status, .thermal-details-toggle, .thermal-copy { display: none !important; }
   .patungan-shell { padding: 0; max-width: none; }
   .flow-body { min-height: 0; padding: 0; transform: none !important; }
   .paper-window { overflow: visible; margin-top: 0; }

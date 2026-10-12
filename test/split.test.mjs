@@ -188,7 +188,7 @@ test("v3 receipt metadata, included fees, and quantities survive URL sharing", (
 test("v3 share URLs are compact and malformed base64 is rejected", () => {
   const state = { ...initialState, eventName: "Makan bersama keluarga 👪", items: [{ id: "teh", label: "Es teh", amount: 30000, quantity: 3, people: [] }] };
   const encoded = encodeState(state);
-  assert(encoded.startsWith("v4."));
+  assert(encoded.startsWith("v5."));
   assert.deepEqual(decodeState(encoded), state);
   assert(encoded.length < encodeURIComponent(JSON.stringify(state)).length);
   assert.equal(decodeState("v3.%broken"), null);
@@ -273,8 +273,9 @@ test("discount combined with included tax stays inside the menu price", () => {
 test("v3 links still decode after the v4 codec bump", () => {
   const state = { ...initialState, merchant: "Windy's", date: "10/01/2020", discount: 5000, eventName: "Makan" };
   const encoded = encodeState(state);
-  assert.equal(encoded.slice(0, 3), "v4.");
+  assert.equal(encoded.slice(0, 3), "v5.");
   assert.deepEqual(decodeState(`v3.${encoded.slice(3)}`), state);
+  assert.deepEqual(decodeState(`v4.${encoded.slice(3)}`), state);
   assert.deepEqual(decodeState(encoded), state);
 });
 

@@ -6,9 +6,10 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
-import { billStatus, billsKey, hasBillContent, legacyBillKey, loadBills, ongoingBill, recentBills, stepLabel, upsertBill, type BillRecord } from "@/lib/bills";
+import { billStatus, billsKey, flowVersion, hasBillContent, legacyBillKey, loadBills, ongoingBill, recentBills, stepLabel, upsertBill, type BillRecord } from "@/lib/bills";
 import { withoutRow } from "@/lib/entry";
 import { ItemEditor, ItemTotals } from "./item-editor";
+import { PenagihStep } from "./penagih-step";
 import { OcrMeter } from "./ocr-meter";
 import { PriceInput } from "./price-input";
 import { Toaster } from "@/components/ui/sonner";
@@ -25,11 +26,12 @@ import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { prefetchReader } from "@/lib/ocr/prefetch";
 import { avatarPair, initials } from "@/lib/avatar";
-import { getInvalidReason, type StepIndex } from "@/lib/flow";
+import { codecOf, getInvalidReason, readStep, type StepIndex } from "@/lib/flow";
 import type { ParsedReceipt } from "@/lib/ocr/parse";
 import { receiptFont } from "@/lib/receipt-font";
 import { waitForReceiptFont } from "@/lib/receipt-font-gate";
 import { assignEveryone, calculateSplit, createId, currency, decodeState, encodeState, initialState, restorePerson, type BillItem, type Person, type SplitState } from "@/lib/split";
+import { commitDestination, destinationError, lastDestinationsKey } from "@/lib/transfer";
 
 const ReceiptStep = dynamic(() => import("./receipt-step").then((mod) => mod.ReceiptStep), { ssr: false });
 
@@ -42,14 +44,6 @@ function buzz() {
 
 type OcrStatus = { status: "idle" | "reading" | "failed" | "offline" | "done"; progress: number };
 type Flight = { id: string; personId: string; itemId: string; phase: "from" | "to"; top: number; left: number };
-
-function readStep(value: string | null, legacy: boolean): StepIndex | null {
-  if (value === null) return null;
-  const step = Number(value);
-  if (!Number.isInteger(step) || step < 0) return null;
-  if (legacy && step <= 3) return ([2, 3, 4, 5] as const)[step];
-  return step <= 5 ? (step as StepIndex) : null;
-}
 
 function isCompleteBill(state: SplitState) {
   return state.people.length > 1 && state.items.some((item) => item.amount > 0 && item.people.length > 0);
@@ -72,7 +66,8 @@ export function PatunganApp() {
   const bottomBar = useRef<HTMLDivElement>(null);
   const currentStep = useRef<StepIndex>(0);
   const navigated = useRef(false);
-  const scrollPositions = useRef([0, 0, 0, 0, 0, 0]);
+  const scrollPositions = useRef([0, 0, 0, 0, 0, 0, 0]);
+  const [review, setReview] = useState(false);
   const restoreScroll = useRef(0);
   const [printing, setPrinting] = useState(false);
   const finishPrint = useRef<(() => void) | null>(null);
@@ -104,7 +99,7 @@ export function PatunganApp() {
     if (!ready) return "";
     const url = new URL(window.location.href);
     url.searchParams.set("s", encodeState(state));
-    url.searchParams.set(stepParam, "5");
+    url.searchParams.set(stepParam, "6");
     if (billId) url.searchParams.set("bill", billId);
     url.searchParams.delete("start");
     return url.toString();
@@ -146,7 +141,11 @@ export function PatunganApp() {
       writeBills(kept, null);
       return;
     }
-    const record: BillRecord = { id, status: billStatus(current), step: atStep, updatedAt: new Date().toISOString(), state: current };
+    const readyDestinations = (current.destinations ?? []).map(commitDestination).filter((destination) => !destinationError(destination));
+    if (readyDestinations.length) {
+      try { window.localStorage.setItem(lastDestinationsKey, JSON.stringify(readyDestinations)); } catch { /* The bill itself still keeps the numbers. */ }
+    }
+    const record: BillRecord = { id, status: billStatus(current), step: atStep, flow: flowVersion, updatedAt: new Date().toISOString(), state: current };
     writeBills(upsertBill(billsRef.current, record), surface === "edit" ? { id, step: atStep, state: current } : null);
   }, [writeBills]);
 
@@ -161,29 +160,29 @@ export function PatunganApp() {
     } catch { /* Storage can be blocked. */ }
     const fromUrl = decodeState(encoded);
     if (encoded && fromUrl) {
-      const legacy = !encoded.startsWith("v4.");
-      const requested = readStep(params.get(stepParam), legacy) ?? (isCompleteBill(fromUrl) ? 5 : 1);
-      const restored = requested === 0 ? 1 : requested;
+      const codec = codecOf(encoded);
+      const requested = readStep(params.get(stepParam), codec) ?? (isCompleteBill(fromUrl) ? 6 : codec === "v5" ? 1 : 2);
+      const restored = requested === 0 ? (codec === "v5" ? 1 : 2) : requested;
       const firstPrint = !fromUrl.printedAt;
       const nextState = isCompleteBill(fromUrl) && firstPrint
         ? { ...fromUrl, printedAt: new Date().toISOString(), receiptId: createId("struk").toUpperCase() }
         : fromUrl;
       const id = params.get("bill") || createId("bill");
-      const record: BillRecord = { id, status: billStatus(nextState), step: restored, updatedAt: new Date().toISOString(), state: nextState };
+      const record: BillRecord = { id, status: billStatus(nextState), step: restored, flow: flowVersion, updatedAt: new Date().toISOString(), state: nextState };
       setBills(upsertBill(stored, record));
       setBillId(id);
       setState(nextState);
       setPrintDuration(firstPrint ? 1.6 : 0.45);
       currentStep.current = restored;
       setStep(restored);
-      setPrinting(restored === 5);
+      setPrinting(restored === 6);
     } else if (params.get("start") === "scan") {
       const id = createId("bill");
       setBills(stored);
       setBillId(id);
       setState(initialState);
-      currentStep.current = 1;
-      setStep(1);
+      currentStep.current = 2;
+      setStep(2);
     } else {
       setBills(stored);
       setState(initialState);
@@ -223,11 +222,12 @@ export function PatunganApp() {
   }, [ready, step]);
 
   const invalidReason = getInvalidReason(state, step);
-  const ctaLabel = invalidReason || (step === 5 ? "Bagikan struk" : step === 4 ? "Cetak struk" : step === 1 ? "Lanjut ke teman" : "Lanjut");
+  const ctaLabel = invalidReason || (step === 6 ? "Bagikan struk" : step === 5 ? "Cetak struk" : step === 2 ? "Lanjut ke teman" : "Lanjut");
 
   function goTo(next: StepIndex) {
-    if (next < 0 || next > 5 || next === currentStep.current) return;
-    if (currentStep.current === 1 && next !== 1) revokePhoto();
+    if (next < 0 || next > 6 || next === currentStep.current) return;
+    if (currentStep.current === 2 && next !== 2) revokePhoto();
+    setReview(false);
     if (next === 0) persistActive(currentStep.current, "home");
     scrollPositions.current[currentStep.current] = window.scrollY;
     restoreScroll.current = next > currentStep.current ? 0 : scrollPositions.current[next];
@@ -242,15 +242,32 @@ export function PatunganApp() {
     setShareError("");
   }
 
+  function skipPenagih() {
+    setReview(false);
+    setState((current) => {
+      const destinations = (current.destinations ?? []).map(commitDestination).filter((destination) => !destinationError(destination));
+      return { ...current, collectorName: current.collectorName?.trim() || undefined, destinations: destinations.length ? destinations : undefined };
+    });
+    if (currentStep.current === 1) goTo(2);
+  }
+
   function nextStep() {
-    if (invalidReason) return;
-    if (step === 5) {
+    if (invalidReason) { setReview(true); return; }
+    setReview(false);
+    if (step === 1) {
+      setState((current) => ({
+        ...current,
+        collectorName: current.collectorName?.trim() || undefined,
+        ...(current.destinations ? { destinations: current.destinations.map(commitDestination) } : {}),
+      }));
+    }
+    if (step === 6) {
       if (printing) finishPrint.current?.();
       else void copyLink();
       return;
     }
-    const destination = (step === 3 ? 5 : step + 1) as StepIndex;
-    if (destination === 5) {
+    const destination = (step === 4 ? 6 : step + 1) as StepIndex;
+    if (destination === 6) {
       const edge = cta.current?.getBoundingClientRect();
       setPrintOrigin(edge ? { top: edge.top, left: edge.left, width: edge.width } : undefined);
       setPrintDuration(state.printedAt ? 0.45 : 1.6);
@@ -301,7 +318,7 @@ export function PatunganApp() {
     toast("Item dihapus", { duration: 4000, action: { label: "Urungkan", onClick: () => setItems(snapshot) } });
   }
 
-  function beginBill() {
+  function beginBill(next: StepIndex) {
     const id = createId("bill");
     flushSync(() => {
       setBillId(id);
@@ -309,29 +326,30 @@ export function PatunganApp() {
       setPrintDuration(1.6);
       setPrinting(false);
       setOcr({ status: "idle", progress: 0 });
+      setReview(false);
     });
-    if (currentStep.current !== 1) goTo(1);
+    if (currentStep.current !== next) goTo(next);
   }
 
   function openBill(record: BillRecord) {
-    const destination = (record.step >= 1 && record.step <= 5 ? record.step : 1) as StepIndex;
+    const destination = (record.step >= 1 && record.step <= 6 ? record.step : 1) as StepIndex;
     flushSync(() => {
       setBillId(record.id);
       setState(record.state);
       setPrintDuration(record.state.printedAt ? 0.45 : 1.6);
-      setPrinting(destination === 5);
+      setPrinting(destination === 6);
     });
     goTo(destination);
   }
 
   function startManual() {
-    if (currentStep.current === 0) beginBill();
+    if (currentStep.current === 0) beginBill(1);
     else cancelScan();
   }
 
   async function onPhoto(file: File | undefined) {
     if (!file) return;
-    if (currentStep.current === 0) beginBill();
+    if (currentStep.current === 0) beginBill(2);
     revokePhoto();
     const url = URL.createObjectURL(file);
     photoUrlRef.current = url;
@@ -466,10 +484,10 @@ export function PatunganApp() {
             <Button variant="ghost" size="icon" type="button" onClick={() => goTo((step - 1) as StepIndex)} disabled={step === 0} aria-label="Kembali">
               <ChevronLeft className="size-6" aria-hidden="true" />
             </Button>
-            <div className="flex justify-center gap-2" role="img" aria-label={`Langkah ${Math.min(step + 1, 5)} dari 5`}>
-              {[0, 1, 2, 3, 4].map((index) => {
-                const filled = step === 5 || index <= step;
-                return <span key={index} className={`rounded-full ${index === step && step < 5 ? "size-2" : "size-1.5"} ${filled ? "bg-primary" : "bg-border"}`} />;
+            <div className="flex justify-center gap-2" role="img" aria-label={step === 0 ? "Belum mulai" : `Langkah ${step} dari 6`}>
+              {[1, 2, 3, 4, 5, 6].map((index) => {
+                const filled = index <= step;
+                return <span key={index} className={`rounded-full ${index === step ? "size-2" : "size-1.5"} ${filled ? "bg-primary" : "bg-border"}`} />;
               })}
             </div>
             <span className="block size-11" aria-hidden="true" />
@@ -480,19 +498,20 @@ export function PatunganApp() {
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             <StepBody scrollTop={restoreScroll.current} key={step} step={step} direction={direction} reduced={Boolean(reduceMotion)}>
               {step === 0 ? <StartStep ongoing={ongoingBill(bills)} recent={recentBills(bills)} onPhoto={(file) => void onPhoto(file)} onManual={startManual} onOpen={openBill} /> : null}
-              {step === 1 ? <ItemsStep state={state} setState={setState} ocr={ocr} progress={ocrProgress} warnings={warnings} photoUrl={photoUrl} onPhoto={(file) => void onPhoto(file)} onCancel={cancelScan} onManual={startManual} onOpenPhoto={() => setPhotoOpen(true)} setItems={setItems} onRemove={removeRow} /> : null}
-              {step === 2 ? <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setPayer={(payerId) => { buzz(); setState((current) => ({ ...current, payerId })); }} reduced={Boolean(reduceMotion)} /> : null}
-              {step === 3 ? <AssignStep state={state} selected={selectedItems} setSelected={setSelectedItems} even={even} onEven={toggleEven} onAvatar={toggleAssignee} onAll={(itemId) => setState((current) => ({ ...current, items: current.items.map((item) => item.id === itemId ? { ...item, people: current.people.map((person) => person.id) } : item) }))} flights={flights} reduced={Boolean(reduceMotion)} /> : null}
-              {step === 4 ? <FeesStep state={state} setState={setState} /> : null}
-              {step === 5 ? <ReceiptStep state={state} result={result} href={shareHref} duration={printDuration} origin={printOrigin} fontStatus={fontStatus} onRetryFont={loadReceiptFont} onPrintingChange={setPrinting} finishRef={finishPrint} goTo={goTo} /> : null}
+              {step === 1 ? <PenagihStep state={state} review={review} onPatch={(patch) => setState((current) => ({ ...current, ...patch }))} onSkip={skipPenagih} /> : null}
+              {step === 2 ? <ItemsStep state={state} setState={setState} ocr={ocr} progress={ocrProgress} warnings={warnings} photoUrl={photoUrl} onPhoto={(file) => void onPhoto(file)} onCancel={cancelScan} onManual={startManual} onOpenPhoto={() => setPhotoOpen(true)} setItems={setItems} onRemove={removeRow} /> : null}
+              {step === 3 ? <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setPayer={(payerId) => { buzz(); setState((current) => ({ ...current, payerId })); }} reduced={Boolean(reduceMotion)} /> : null}
+              {step === 4 ? <AssignStep state={state} selected={selectedItems} setSelected={setSelectedItems} even={even} onEven={toggleEven} onAvatar={toggleAssignee} onAll={(itemId) => setState((current) => ({ ...current, items: current.items.map((item) => item.id === itemId ? { ...item, people: current.people.map((person) => person.id) } : item) }))} flights={flights} reduced={Boolean(reduceMotion)} /> : null}
+              {step === 5 ? <FeesStep state={state} setState={setState} /> : null}
+              {step === 6 ? <ReceiptStep state={state} result={result} href={shareHref} duration={printDuration} origin={printOrigin} fontStatus={fontStatus} onRetryFont={loadReceiptFont} onPrintingChange={setPrinting} finishRef={finishPrint} goTo={goTo} /> : null}
             </StepBody>
           </AnimatePresence>
         </div>
 
-        {step > 0 ? <div ref={bottomBar} data-parked={photoOpen} data-hold={step === 5 && printing} inert={photoOpen || (step === 5 && printing)} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
+        {step > 0 ? <div ref={bottomBar} data-parked={photoOpen} data-hold={step === 6 && printing} inert={photoOpen || (step === 6 && printing)} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
           {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-destructive">{shareError}</p> : null}
-          {step === 1 ? <ItemTotals state={state} onPatch={(patch) => setState((current) => ({ ...current, ...patch }))} /> : null}
-          {step === 3 || step === 4 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[13px] tabular-nums">Total <span className="text-[17px]">{currency.format(result.roundedTotal)}</span> · {state.people.length} orang</p> : null}
+          {step === 2 ? <ItemTotals state={state} onPatch={(patch) => setState((current) => ({ ...current, ...patch }))} /> : null}
+          {step === 4 || step === 5 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[13px] tabular-nums">Total <span className="text-[17px]">{currency.format(result.roundedTotal)}</span> · {state.people.length} orang</p> : null}
           <Button size="lg" ref={cta} type="button" onClick={nextStep} disabled={Boolean(invalidReason)} aria-label={ctaLabel} className="relative h-11 w-full rounded-2xl px-5 text-[17px] font-semibold">
             <AnimatePresence mode="popLayout" initial={false}><FadingLabel key={ctaLabel} text={ctaLabel} /></AnimatePresence>
           </Button>

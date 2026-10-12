@@ -24,9 +24,10 @@ export function ReceiptStep({ state, result, href, duration, origin, fontStatus,
     {fontStatus === "error" ? <div role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground"><span>Font struk belum termuat</span><Button variant="link" type="button" onClick={onRetryFont}>Coba lagi</Button></div> : null}
     <ReceiptPrinter layout="document" origin={origin} duration={duration} ready={fontStatus !== "loading"} onPrintingChange={onPrintingChange} finishRef={finishRef}><PrintedReceipt state={state} result={result} href={href} /></ReceiptPrinter>
     <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="ghost" onClick={() => goTo(1)}>Ubah item</Button>
-      <Button type="button" variant="ghost" onClick={() => goTo(2)}>Ubah teman</Button>
-      <Button type="button" variant="ghost" onClick={() => goTo(4)}>Ubah biaya</Button>
+      <Button type="button" variant="ghost" onClick={() => goTo(1)}>Ubah penagih</Button>
+      <Button type="button" variant="ghost" onClick={() => goTo(2)}>Ubah item</Button>
+      <Button type="button" variant="ghost" onClick={() => goTo(3)}>Ubah teman</Button>
+      <Button type="button" variant="ghost" onClick={() => goTo(5)}>Ubah biaya</Button>
     </div>
   </div>;
 }
