@@ -165,7 +165,6 @@ export function ReceiptPrinterDemo() {
         <footer className="thermal-footer">
           <div className="thermal-line thermal-total"><span>GRAND TOTAL</span><i /><span>{amount(149500)}</span></div>
           <div className="thermal-line"><span>DIBAYAR OLEH</span><i /><span>EVAN</span></div>
-          <div className="thermal-line"><span>PEMBULATAN</span><i /><span>+{amount(0)}</span></div>
           <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
           <p className="thermal-receipt-id">#DEMO-012</p>
           <p className="thermal-thanks">TERIMA KASIH<br />SAMPAI MAKAN BERIKUTNYA.</p>

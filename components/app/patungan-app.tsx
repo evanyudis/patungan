@@ -282,7 +282,11 @@ export function PatunganApp() {
           </div>
           <button ref={cta} type={step === 1 || step === 2 ? "submit" : "button"}
             form={step === 1 ? "order-step" : step === 2 ? "fees-step" : undefined}
-            onClick={step === 1 || step === 2 ? undefined : nextStep} disabled={!ready || Boolean(invalidReason)} aria-label={ctaLabel}
+            onClick={step === 1 || step === 2 ? undefined : (event) => {
+              // The persistent button can become a submit control during this click.
+              event.preventDefault();
+              nextStep();
+            }} disabled={!ready || Boolean(invalidReason)} aria-label={ctaLabel}
             className="primary-action relative flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white disabled:bg-[var(--line)] disabled:text-[var(--muted)]">
             <AnimatePresence mode="popLayout" initial={false}><FadingLabel key={ctaLabel} text={ctaLabel} /></AnimatePresence>
           </button>
