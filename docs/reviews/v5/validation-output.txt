@@ -1,0 +1,83 @@
+
+> patungan@0.1.0 pretest
+> node scripts/generate-craft-source.mjs
+
+
+> patungan@0.1.0 test
+> node --test
+
+✔ all four copyable entries contain current real source and compile without private imports (283.53476ms)
+✔ continue explains empty participants and counts priced unassigned items (1.177404ms)
+✔ offline shell includes scripts, styles and fonts, and shared URLs reuse cached pages (52.10114ms)
+✔ price input supports controlled and uncontrolled values and retains input semantics (149.78138ms)
+✔ receipt puts the group summary before collapsed details and names the real payer (434.218434ms)
+✔ rounding remainder goes to payer (2.87743ms)
+✔ URL state round-trips compact bill data (0.76227ms)
+✔ even mode splits the manual total and ignores items (0.818429ms)
+✔ legacy URL state decodes without mode (0.252475ms)
+✔ legacy complete bill links still decode enough to show a receipt (0.39553ms)
+✔ new bills keep fees off and empty people survive persistence (0.643746ms)
+✔ duplicate assignments do not charge a person twice (0.26528ms)
+✔ undo restores only a removed person and preserves subsequent edits (0.247731ms)
+✔ invalid and duplicate-id links are rejected (0.559394ms)
+✔ undo restores the removed payer unless another payer was selected (0.332061ms)
+✔ quantities and shared items carry per-person service and tax (1.038209ms)
+✔ included fees are itemized without charging them twice (0.177269ms)
+✔ tax included and service added uses the pre-fee menu base (0.14184ms)
+✔ shared fractional totals reconcile to the payer after fees (0.166304ms)
+✔ v3 receipt metadata, included fees, and quantities survive URL sharing (0.452627ms)
+✔ v3 share URLs are compact and malformed base64 is rejected (0.653224ms)
+✔ old links with paid status still open and discard the removed capability (0.316766ms)
+✔ fresh bills have no implicit participant or item assignment (0.124975ms)
+✔ the second participant receives only a nonnegative rounding remainder (0.907082ms)
+✔ legacy Aku entries are ordinary participants and unknown payers fall back to the first (0.641068ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2788.534366
+
+> patungan@0.1.0 lint
+> tsc --noEmit --noUnusedLocals --noUnusedParameters
+
+
+> patungan@0.1.0 prebuild
+> node scripts/generate-craft-source.mjs
+
+
+> patungan@0.1.0 build
+> next build
+
+▲ Next.js 16.4.0 (Turbopack)
+✓ Running next.config.ts took 36ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 851ms
+  Running TypeScript ...
+  Finished TypeScript in 2.6s ...
+  Collecting page data using 2 workers ...
+  Generating static pages using 2 workers (0/9) ...
+  Generating static pages using 2 workers (2/9) 
+  Generating static pages using 2 workers (4/9) 
+  Generating static pages using 2 workers (6/9) 
+✓ Generating static pages using 2 workers (9/9) in 441ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /craft
+├   /craft/[slug]
+│ ├ ● /craft/receipt-printer
+│ ├ ● /craft/rolling-number
+│ ├ ● /craft/assigning-chips
+│ └ ● /craft/add-person-flow
+└ ○ /lab/receipt-font
+
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+

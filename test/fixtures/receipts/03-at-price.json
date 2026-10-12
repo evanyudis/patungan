@@ -1,0 +1,8 @@
+{
+  "merchant": "Juice Bar",
+  "items": [
+    { "label": "Es Jeruk", "qty": 2, "unit": 18000 }
+  ],
+  "total": 36000,
+  "warnings": []
+}

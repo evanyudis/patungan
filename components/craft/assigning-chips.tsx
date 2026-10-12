@@ -1,65 +1,45 @@
 "use client";
 
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { Check } from "lucide-react";
 import { useId, useState } from "react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type Person = { id: string; name: string };
 const demoPeople = [{ id: "evan", name: "Evan" }, { id: "dita", name: "Dita" }, { id: "rio", name: "Rio" }];
 
 export function AssigningChipsDemo() {
-  return (
-    <div className="grid min-h-80 content-start gap-4 rounded-[16px] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
-      <p className="text-sm font-medium">Sate ayam · Rp94.000</p>
-      <AssigningChips people={demoPeople} defaultValue={["evan"]} />
-    </div>
-  );
+  return <div className="grid min-h-80 content-start gap-4 rounded-2xl bg-background p-5">
+    <p className="text-sm">Sate ayam · Rp94.000</p>
+    <AssigningChips people={demoPeople} defaultValue={["evan"]} />
+  </div>;
 }
 
-export function AssigningChips({ people = demoPeople, value, defaultValue = [], onChange }: {
-  people?: Person[];
-  value?: string[];
-  defaultValue?: string[];
-  onChange?: (value: string[]) => void;
+export function AssigningChips({ people = demoPeople, value, defaultValue = [], onChange, layoutIdPrefix, enterStagger = false }: {
+  people?: Person[]; value?: string[]; defaultValue?: string[]; onChange?: (value: string[]) => void;
+  layoutIdPrefix?: string; enterStagger?: boolean;
 }) {
   const [internal, setInternal] = useState(defaultValue);
   const assigned = value ?? internal;
-  const reduceMotion = useReducedMotion();
+  const ordered = [...people].sort((a, b) => Number(assigned.includes(b.id)) - Number(assigned.includes(a.id)));
+  const reduced = useReducedMotion();
   const id = useId();
-
-  function toggle(personId: string) {
-    const next = assigned.includes(personId) ? assigned.filter((entry) => entry !== personId) : [...assigned, personId];
-    if (value === undefined) setInternal(next);
-    onChange?.(next);
-  }
-
-  function chip(person: Person, selected: boolean) {
-    return (
-      <motion.button
-        key={person.id}
-        type="button"
-        layout={reduceMotion ? false : "position"}
-        layoutId={reduceMotion ? undefined : `${id}-${person.id}`}
-        aria-pressed={selected}
-        onClick={() => toggle(person.id)}
-        transition={{ type: "spring", duration: reduceMotion ? 0 : 0.28, bounce: 0 }}
-        className={`chip inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium active:scale-[0.97] ${selected ? "bg-[var(--accent-soft)] text-[var(--ink)]" : "bg-[var(--fill)] text-[var(--muted)]"}`}
-      >
-        {selected ? <span aria-hidden="true">✓</span> : null}{person.name}
-      </motion.button>
-    );
-  }
-
-  return (
-    <LayoutGroup id={id}>
-      <div className="space-y-3">
-        <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl border border-dashed border-[var(--line-strong)] p-2" aria-label="Orang untuk pesanan ini">
-          {people.filter((person) => assigned.includes(person.id)).map((person) => chip(person, true))}
-          {!assigned.length ? <span className="px-1 text-sm text-[var(--muted)]">Pilih nama di bawah</span> : null}
-        </div>
-        <div className="flex flex-wrap gap-2" aria-label="Tambah ke pesanan">
-          {people.filter((person) => !assigned.includes(person.id)).map((person) => chip(person, false))}
-        </div>
-      </div>
-    </LayoutGroup>
-  );
+  // A local group owns position changes. The legacy prefix remains API-compatible.
+  const group = `${id}-${layoutIdPrefix ?? "assignment"}`;
+  return <LayoutGroup id={group}>
+    <ToggleGroup type="multiple" value={assigned} onValueChange={(next) => {
+      if (value === undefined) setInternal(next);
+      onChange?.(next);
+    }} spacing={2} className="flex flex-wrap justify-start gap-2" aria-label="Orang untuk pesanan ini">
+      {ordered.map((person, index) => <motion.div key={person.id} layout={reduced ? false : "position"}
+        initial={enterStagger && !reduced ? { opacity: 0 } : false} animate={{ opacity: 1 }}
+        transition={{ opacity: { delay: enterStagger && !reduced ? index * 0.03 : 0, duration: 0.15 }, layout: { type: "spring", duration: 0.35, bounce: 0 } }} className="max-w-full">
+        <ToggleGroupItem value={person.id} variant="outline" aria-pressed={assigned.includes(person.id)}
+          className="min-h-11 min-w-11 max-w-full rounded-full border border-border bg-background px-3 font-normal text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+          {assigned.includes(person.id) ? <Check className="size-4" aria-hidden="true" /> : null}
+          <span className="truncate" title={person.name}>{person.name}</span>
+        </ToggleGroupItem>
+      </motion.div>)}
+    </ToggleGroup>
+  </LayoutGroup>;
 }

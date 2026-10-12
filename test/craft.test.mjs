@@ -9,7 +9,7 @@ test("all four copyable entries contain current real source and compile without 
   for (const [slug, source] of Object.entries(craftSource)) {
     const real = await readFile(new URL(`../components/craft/${slug}.tsx`, import.meta.url), "utf8");
     assert(source.includes(real), `${slug}: stale copy`);
-    assert(!/from "[@.]/u.test(source), `${slug}: app-specific import`);
+    assert(!/from "(?:\.|@\/(?!components\/ui\/|lib\/utils))/u.test(source), `${slug}: app-specific import`);
     const result = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX }, reportDiagnostics: true });
     assert.equal(result.diagnostics?.length ?? 0, 0, `${slug}: invalid TSX`);
     assert(source.includes("Companion CSS"));

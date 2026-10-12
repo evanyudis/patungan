@@ -11,7 +11,7 @@ const files = [
 const css = await readFile("app/globals.css", "utf8");
 const entries = await Promise.all(files.map(async (file) => {
   const source = await readFile(file, "utf8");
-  return [basename(file, ".tsx"), `${source}\n/* Companion CSS (Tailwind v4; Inter font supplied by the host):\n${css.replaceAll("*/", "* /")}\n*/\n`];
+  return [basename(file, ".tsx"), `${source}\n/* Shared UI primitives: install with npx shadcn@latest add button input label toggle toggle-group.\nCompanion CSS (Tailwind v4; Inter chrome and --font-receipt monospace supplied by the host):\n${css.replaceAll("*/", "* /")}\n*/\n`];
 }));
 
 await mkdir("lib/generated", { recursive: true });

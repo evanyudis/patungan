@@ -1,0 +1,9 @@
+Windy's Cafe
+10/01/2020 12:30
+Paru Goreng        21.000
+Sambal Ijo          8.000
+Es Teh             15.000
+Subtotal           44.000
+Service 5%          2.200
+PB1 10%             4.620
+Total              50.820

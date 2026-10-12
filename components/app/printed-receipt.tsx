@@ -1,61 +1,165 @@
 "use client";
 
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { flushSync } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { motion, useReducedMotion } from "motion/react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { RollingNumber } from "@/components/craft/rolling-number";
-import { currency, type SplitResult, type SplitState } from "@/lib/split";
+import { avatarPair } from "@/lib/avatar";
+import { currency, type PersonShare, type SplitResult, type SplitState } from "@/lib/split";
 
-export function PrintedReceipt({ state, result, href }: {
+type ReceiptContextValue = {
   state: SplitState;
   result: SplitResult;
   href: string;
-}) {
-  const date = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
+  expanded: Set<string>;
+  onOpenChange: (ids: string[]) => void;
+  toggleAll: () => void;
+  allOpen: boolean;
+};
+const ReceiptContext = createContext<ReceiptContextValue | null>(null);
+
+function useReceipt() {
+  const context = useContext(ReceiptContext);
+  if (!context) throw new Error("Receipt parts require a PrintedReceipt provider.");
+  return context;
+}
+
+export function PrintedReceipt({ state, result, href }: { state: SplitState; result: SplitResult; href: string }) {
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const root = useRef<HTMLDivElement>(null);
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  const printExpanded = useRef<Set<string>>(new Set());
+
+  const allOpen = result.shares.length > 0 && result.shares.every((share) => expanded.has(share.id));
+
+  useEffect(() => {
+    function beforePrint() {
+      printExpanded.current = expandedRef.current;
+      flushSync(() => setExpanded(new Set(result.shares.map((share) => share.id))));
+    }
+    function afterPrint() { setExpanded(printExpanded.current); }
+    window.addEventListener("beforeprint", beforePrint);
+    window.addEventListener("afterprint", afterPrint);
+    return () => { window.removeEventListener("beforeprint", beforePrint); window.removeEventListener("afterprint", afterPrint); };
+  }, [result.shares]);
+
+  function onOpenChange(ids: string[]) { setExpanded(new Set(ids)); }
+
   return (
-    <>
-      <header className="thermal-header">
-        <h1>PATUNGAN</h1>
-        {state.eventName ? <p>{state.eventName}</p> : null}
-        <p>{date}</p>
-        <p>#{state.receiptId}</p>
-      </header>
-      {result.shares.map((share) => (
-        <section key={share.id} className="thermal-person" aria-label={`Bagian ${share.name}`}>
-          <h2>{share.name}</h2>
-          <div className="thermal-column-labels"><span>Pesanan</span><span>Qty</span><span>Bagian</span></div>
-          {share.lines.map((line) => (
-            <div key={line.id} className="thermal-item">
-              <span>{line.divisor > 1 ? `${line.divisor === 2 ? "½" : line.divisor === 4 ? "¼" : `1/${line.divisor}`} ` : ""}{line.label}</span>
-              <span>{line.quantity}</span>
-              <span>{currency.format(line.amount)}</span>
-            </div>
-          ))}
-          <div className="thermal-breakdown">
-            <ReceiptLine label="Subtotal" amount={share.subtotal} />
-            {state.servicePct > 0 ? <ReceiptLine label={`Service ${state.servicePct}%${state.serviceIncluded ? " (termasuk)" : ""}`} amount={share.service} /> : null}
-            {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%${state.taxIncluded ? " (termasuk)" : ""}`} amount={share.tax} /> : null}
-            <p className="thermal-note">{state.taxPct === 0 ? "Belum termasuk pajak" : state.taxIncluded ? "Sudah termasuk pajak" : "Pajak ditambahkan di atas harga menu"}</p>
-            {state.servicePct > 0 && state.serviceIncluded ? <p className="thermal-note">Sudah termasuk service</p> : null}
-            {share.id === result.payer.id && result.remainder > 0 ? <ReceiptLine label="Pembulatan" amount={result.remainder} plus /> : null}
-          </div>
-          <div className="thermal-line thermal-total"><span>Total {share.name}</span><i /><RollingNumber value={share.rounded} className="shrink-0 justify-end text-base" /></div>
-        </section>
-      ))}
-      <footer className="thermal-footer">
-        <div className="thermal-line thermal-grand-total"><span>Grand total</span><i /><RollingNumber value={result.roundedTotal} className="shrink-0 justify-end text-xl" /></div>
-        <div className="thermal-line"><span>Dibayar oleh</span><i /><strong>{result.payer.name}</strong></div>
-        <ReceiptLine label="Pembulatan" amount={result.remainder} plus />
-        <p className="thermal-note">Setiap bagian dibulatkan ke bawah. Sisa masuk ke {result.payer.name}.</p>
-        {href ? <>
-          {/* shortcut: large bills exceed one QR, compress state further if this becomes common. */}
-          {href.length <= 2900 ? <QRCodeSVG value={href} level="L" size={220} marginSize={4} title="Pindai untuk membuka struk Patungan" className="thermal-qr" /> : <p className="thermal-note">Struk panjang. Gunakan Bagikan struk untuk mengirim link.</p>}
-          <a className="thermal-digital-link" href={href}>Buka struk digital · #{state.receiptId}</a>
-        </> : null}
-        <p className="thermal-thanks">Sampai makan berikutnya.</p>
-      </footer>
-    </>
+    <ReceiptContext.Provider value={{ state, result, href, expanded, onOpenChange, allOpen,
+      toggleAll: () => setExpanded(allOpen ? new Set() : new Set(result.shares.map((share) => share.id))) }}>
+      <div ref={root}>
+        <ReceiptHeader />
+        <ReceiptSummary />
+        <ReceiptDetails />
+        <ReceiptFooter />
+      </div>
+    </ReceiptContext.Provider>
   );
 }
 
-function ReceiptLine({ label, amount, plus = false }: { label: string; amount: number; plus?: boolean }) {
-  return <div className="thermal-line"><span>{label}</span><i /><span>{plus ? "+" : ""}{currency.format(amount)}</span></div>;
+function ReceiptHeader() {
+  const { state } = useReceipt();
+  const printed = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
+  const place = state.merchant || state.eventName;
+  return <header className="thermal-header">
+    <h1 data-step-heading tabIndex={-1}>PATUNGAN</h1>
+    {place ? <p>{place}</p> : null}
+    <p>{state.date || printed}</p>
+    <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
+  </header>;
+}
+
+function ReceiptSummary() {
+  const { state, result } = useReceipt();
+  const added = [state.taxPct > 0 && !state.taxIncluded ? `PB1 ${state.taxPct}%` : "",
+    state.servicePct > 0 && !state.serviceIncluded ? `Service ${state.servicePct}%` : ""].filter(Boolean);
+  const status = added.length ? `+ ${added.join(" · ")}` : state.taxPct > 0 && state.taxIncluded ? "Sudah termasuk pajak" : "Belum termasuk pajak";
+  return <section className="thermal-group-summary" aria-label="Ringkasan patungan">
+    {result.shares.map((share) => <ReceiptLine key={share.id} label={share.name} feed="person">
+      <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
+    </ReceiptLine>)}
+    <p className="thermal-note">{status}</p>
+    <GrandTotal value={result.roundedTotal} />
+  </section>;
+}
+
+function ReceiptDetails() {
+  const { result, expanded, onOpenChange, allOpen, toggleAll } = useReceipt();
+  return <section className="thermal-details" aria-label="Rincian per orang">
+    {result.shares.length ? <Button variant="link" className="thermal-details-toggle" onClick={toggleAll} aria-expanded={allOpen}>
+      {allOpen ? "Tutup rincian" : "Lihat rincian"}
+    </Button> : null}
+    <Accordion type="multiple" value={[...expanded]} onValueChange={onOpenChange}>
+      {result.shares.map((share) => <ReceiptPersonDetail key={share.id} share={share} />)}
+    </Accordion>
+  </section>;
+}
+
+function ReceiptPersonDetail({ share }: { share: PersonShare }) {
+  const { state } = useReceipt();
+  return <AccordionItem value={share.id} className="thermal-person">
+    <AccordionTrigger className="thermal-line thermal-trigger">
+      <span className="thermal-person-name" title={share.name}>{share.name}</span><i aria-hidden="true" />
+      <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
+    </AccordionTrigger>
+    <AccordionContent className="thermal-detail-content">
+      <p className="thermal-full-name">{share.name}</p>
+      <div className="thermal-column-labels"><span>Item</span><span>Qty</span><span>Jumlah</span></div>
+      {share.lines.map((line) => <div key={line.id} className="thermal-item">
+        <span title={line.label}>{line.divisor > 1 ? `1/${line.divisor} ` : ""}{line.label}</span>
+        <span>{line.quantity}</span><span>{currency.format(line.amount)}</span>
+      </div>)}
+      <div className="thermal-breakdown">
+        {share.discount > 0 ? <ReceiptLine label="Diskon"><span>-{currency.format(Math.round(share.discount))}</span></ReceiptLine> : null}
+        <ReceiptLine label="Subtotal"><span>{currency.format(share.discount > 0 ? share.subtotal - share.discount : share.subtotal)}</span></ReceiptLine>
+        {state.servicePct > 0 ? <ReceiptLine label={`Service ${state.servicePct}%`}><span>{currency.format(share.service)}</span></ReceiptLine> : null}
+        {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%`}><span>{currency.format(share.tax)}</span></ReceiptLine> : null}
+      </div>
+    </AccordionContent>
+  </AccordionItem>;
+}
+
+function ReceiptFooter() {
+  const { state, result, href } = useReceipt();
+  return <footer className="thermal-footer">
+    {result.payer ? <ReceiptLine label="Dibayar oleh"><span className="thermal-payer" title={result.payer.name}>{result.payer.name}</span></ReceiptLine> : null}
+    {href ? <>
+      {href.length <= 2900 ? <QRCodeSVG value={href} level="L" size={220} marginSize={4} title="Pindai untuk membuka struk Patungan" className="thermal-qr" /> : <p className="thermal-note">Struk panjang. Gunakan Bagikan struk untuk mengirim link.</p>}
+      <a className="thermal-digital-link" href={href}>Buka struk digital</a>
+    </> : null}
+    <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
+    <p className="thermal-receipt-id">#{state.receiptId}</p>
+    <p className="thermal-thanks">Terima kasih<br />Sampai makan berikutnya.</p>
+  </footer>;
+}
+
+function GrandTotal({ value }: { value: number }) {
+  const reduced = useReducedMotion();
+  const [landed, setLanded] = useState(false);
+  const [snap, setSnap] = useState(false);
+  useEffect(() => {
+    if (reduced) return;
+    const land = (event: Event) => {
+      setSnap((event as CustomEvent<{ roll?: boolean }>).detail?.roll === false);
+      setLanded(true);
+    };
+    window.addEventListener("patungan-grand-total", land);
+    return () => window.removeEventListener("patungan-grand-total", land);
+  }, [reduced]);
+  const shown = reduced || landed ? value : 0;
+  return <motion.div className="thermal-line thermal-grand-total" data-feed="grand" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] as const }}>
+    <span title="Grand total">Grand total</span><i aria-hidden="true" /><RollingNumber value={shown} duration={snap || reduced ? 0 : 0.3} label={currency.format(value)} className="thermal-amount" />
+  </motion.div>;
+}
+
+function ReceiptLine({ label, children, feed }: { label: string; children: ReactNode; feed?: "person" }) {
+  return <div className="thermal-line" data-feed={feed}>
+    <span title={label}>{feed === "person" ? <span className="thermal-avatar" style={{ background: avatarPair(label).bg }} aria-hidden="true" /> : null}{label}</span>
+    <i aria-hidden="true" />{children}
+  </div>;
 }

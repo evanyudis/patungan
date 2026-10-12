@@ -1,0 +1,49 @@
+{
+  "font": {
+    "time": 1238.5,
+    "font": "\"Courier New\", \"Courier New\", monospace",
+    "opacity": "1"
+  },
+  "skipWhileWaiting": "passed",
+  "touchmove": "passed",
+  "Space": "passed",
+  "PageDown": "passed",
+  "window Space": "passed",
+  "DOM click": "passed",
+  "paper": "passed",
+  "CTA": "passed",
+  "skip": "passed",
+  "back": "passed",
+  "reduced": {
+    "animations": [
+      {
+        "class": "thermal-paper",
+        "keys": [
+          {
+            "opacity": 0
+          },
+          {
+            "opacity": 1
+          }
+        ],
+        "options": {
+          "duration": 200,
+          "easing": "ease",
+          "fill": "both"
+        }
+      }
+    ],
+    "vibrations": []
+  },
+  "nativePrint": "passed",
+  "receipt-printer": "passed",
+  "rolling-number": "passed",
+  "assigning-chips": "passed",
+  "add-person-flow": "passed",
+  "lab": "passed",
+  "longNames": {
+    "w": 296,
+    "sw": 296,
+    "innerScroll": 0
+  }
+}
