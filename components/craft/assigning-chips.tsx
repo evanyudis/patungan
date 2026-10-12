@@ -36,18 +36,16 @@ export function AssigningChips({ people = demoPeople, value, defaultValue = [], 
 
   function chip(person: Person, selected: boolean) {
     return (
-      <motion.button
-        key={person.id}
-        type="button"
+      <motion.div key={person.id} className="inline-flex max-w-full"
         layout={reduceMotion ? false : "position"}
         layoutId={reduceMotion ? undefined : layoutIdPrefix ? `${layoutIdPrefix}${person.id}` : `${id}-${person.id}`}
-        aria-pressed={selected}
-        onClick={() => toggle(person.id)}
-        transition={{ type: "spring", duration: reduceMotion ? 0 : 0.35, bounce: 0 }}
-        className={`assignment-chip chip inline-flex max-w-full min-h-11 min-w-11 items-center gap-2 rounded-full px-3 text-sm font-normal ${selected ? "is-selected" : ""}`}
-      >
-        {selected ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}<span className="truncate">{person.name}</span>
-      </motion.button>
+        transition={{ type: "spring", duration: reduceMotion ? 0 : 0.35, bounce: 0 }}>
+        <button type="button" aria-pressed={selected} onClick={() => toggle(person.id)}
+          className={`assignment-chip chip inline-flex max-w-full min-h-11 min-w-11 items-center gap-2 rounded-full px-3 text-sm font-normal ${selected ? "is-selected" : ""}`}>
+          {selected ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
+          <span className="truncate">{person.name}</span>
+        </button>
+      </motion.div>
     );
   }
 
