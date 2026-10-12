@@ -10,7 +10,7 @@ export function RollingNumberDemo() {
   const value = amounts[index];
 
   return (
-    <div className="grid min-h-72 place-items-center rounded-[18px] bg-[var(--paper-raised)] p-6 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-72 place-items-center rounded-[16px] bg-[var(--paper-raised)] p-6 shadow-[var(--surface-shadow)]">
       <div className="text-center">
         <p className="mb-3 text-sm text-[var(--muted)]">Bayar per orang</p>
         <RollingNumber value={value} />
@@ -39,7 +39,7 @@ export function RollingNumber({ value, className = "text-4xl md:text-5xl" }: { v
   );
 
   return (
-    <div className={`font-monoish flex justify-center font-semibold leading-none ${className}`} aria-label={text}>
+    <div className={`font-numeric flex justify-center font-semibold leading-none ${className}`} aria-label={text}>
       {text.split("").map((char, position) => (
         <span key={`${position}-${char}`} className="relative inline-block h-[1em] min-w-[0.58em] overflow-hidden">
           <motion.span

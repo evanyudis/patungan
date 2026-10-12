@@ -21,7 +21,7 @@ export default async function CraftEntryPage({ params }: { params: Promise<{ slu
       </Link>
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-monoish text-sm text-[var(--muted)]">{entry.number} / {entry.date}</p>
+          <p className="font-numeric text-sm text-[var(--muted)]">{entry.number} / {entry.date}</p>
           <h1 className="mt-2 text-[34px] font-semibold leading-[40px] text-balance">{entry.title}</h1>
           <p className="mt-2 max-w-xl text-[17px] leading-6 text-[var(--muted)] text-pretty">{entry.story}</p>
         </div>
@@ -30,7 +30,7 @@ export default async function CraftEntryPage({ params }: { params: Promise<{ slu
       <section className="mt-6">
         <entry.Component />
       </section>
-      <pre className="scroll-contained mt-5 max-h-[520px] overflow-auto rounded-[18px] bg-[var(--ink)] p-4 text-sm leading-6 text-white">
+      <pre className="scroll-contained mt-5 max-h-[520px] overflow-auto rounded-[16px] bg-[var(--ink)] p-4 text-sm leading-6 text-white">
         <code>{source}</code>
       </pre>
     </main>

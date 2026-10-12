@@ -14,10 +14,10 @@ export function AssigningChips() {
   }
 
   return (
-    <div className="grid min-h-80 gap-4 rounded-[18px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-80 gap-4 rounded-[16px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
       <div className="rounded-[14px] bg-[var(--fill)] p-4">
         <p className="text-sm font-medium">Sate ayam</p>
-        <p className="font-monoish mt-1 text-xl font-semibold">Rp94.000</p>
+        <p className="font-numeric mt-1 text-xl font-semibold">Rp94.000</p>
         <div className="mt-4 flex min-h-11 flex-wrap gap-2">
           {assigned.map((name) => (
             <motion.span

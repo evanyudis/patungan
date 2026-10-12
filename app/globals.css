@@ -125,11 +125,6 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-.font-monoish {
-  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-
 .group-list {
   border-radius: 16px;
   background: var(--paper-raised);

@@ -7,7 +7,7 @@ export function PaidButtonDemo() {
   const [paid, setPaid] = useState(false);
 
   return (
-    <div className="grid min-h-72 place-items-center rounded-[18px] bg-[var(--paper-raised)] p-6 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-72 place-items-center rounded-[16px] bg-[var(--paper-raised)] p-6 shadow-[var(--surface-shadow)]">
       <PaidButton paid={paid} onChange={setPaid} />
     </div>
   );

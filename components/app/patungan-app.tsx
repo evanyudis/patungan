@@ -162,7 +162,7 @@ export function PatunganApp() {
           </button>
           <div className="text-center">
             <p className="text-[17px] font-semibold leading-6">{steps[step]}</p>
-            <p className="font-monoish text-xs text-[var(--muted)]">{step + 1} dari 4</p>
+            <p className="font-numeric text-xs text-[var(--muted)]">{step + 1} dari 4</p>
           </div>
           <a href="/craft" className="justify-self-end rounded-full px-3 py-2 text-sm font-medium text-[var(--accent)]">
             Craft
@@ -198,7 +198,7 @@ export function PatunganApp() {
           type="button"
           onClick={nextStep}
           disabled={Boolean(invalidReason)}
-          className="flex min-h-14 w-full items-center justify-center rounded-[18px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white shadow-[0_10px_28px_-18px_rgb(119_69_32)] active:scale-[0.98] disabled:bg-[var(--fill-strong)] disabled:text-[var(--muted)] motion-safe:transition-[transform,background-color]"
+          className="flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white shadow-[var(--surface-shadow)] active:scale-[0.98] disabled:bg-[var(--fill-strong)] disabled:text-[var(--muted)] motion-safe:transition-[transform,background-color]"
         >
           {invalidReason ?? (step === 3 ? (copied ? "Link tersalin" : "Bagikan") : "Lanjut")}
         </button>
@@ -270,7 +270,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
 
       <AnimatePresence>
         {deletedPerson ? (
-          <motion.div initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center justify-between rounded-[18px] bg-[var(--ink)] py-2 pl-4 pr-2 text-sm text-white">
+          <motion.div initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center justify-between rounded-[16px] bg-[var(--ink)] py-2 pl-4 pr-2 text-sm text-white">
             <span>{deletedPerson.person.name} dihapus</span>
             <button type="button" onClick={undoRemovePerson} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold">
               <Undo2 className="size-4" aria-hidden="true" />
@@ -331,7 +331,7 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
               </div>
             </div>
           ))}
-          <button type="button" onClick={addItem} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[18px] bg-[var(--fill)] text-[17px] font-semibold text-[var(--accent)] active:scale-[0.98] motion-safe:transition-transform">
+          <button type="button" onClick={addItem} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[var(--fill)] text-[17px] font-semibold text-[var(--accent)] active:scale-[0.98] motion-safe:transition-transform">
             <Plus className="size-5" aria-hidden="true" />
             Tambah item
           </button>
@@ -380,7 +380,7 @@ function ReceiptStep({ state, setState, result, copied, copyLink, goTo }: {
         <SummaryButton label="Biaya" value={`${state.taxPct + state.servicePct}%`} onClick={() => goTo(2)} />
       </div>
       <div>
-        <motion.div layout className="rounded-[1.4rem] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
+        <motion.div layout className="rounded-[16px] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
           <div>
             <p className="text-sm text-[var(--muted)]">Total patungan</p>
             <div className="mt-2">
@@ -394,7 +394,7 @@ function ReceiptStep({ state, setState, result, copied, copyLink, goTo }: {
               ))}
             </AnimatePresence>
           </div>
-          <div className="rounded-[14px] bg-[var(--fill)] p-3 text-sm text-[var(--muted)]">
+          <div className="font-numeric rounded-[14px] bg-[var(--fill)] p-3 text-sm text-[var(--muted)]">
             Sisa pembulatan {currency.format(result.remainder)} masuk ke {result.payer.name}.
           </div>
           <button type="button" onClick={copyLink} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[var(--ink)] px-4 text-[17px] font-semibold text-white active:scale-[0.98] motion-safe:transition-transform">
@@ -410,7 +410,7 @@ function ReceiptStep({ state, setState, result, copied, copyLink, goTo }: {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={reduceMotion ? { duration: 0.16, ease: "easeOut" } : { type: "spring", duration: 0.26, bounce: 0 }}
-              className="receipt-paid-stub mt-3 rounded-b-[1.2rem] bg-[var(--paper-soft)] p-3 shadow-[var(--surface-shadow)]"
+              className="receipt-paid-stub mt-3 rounded-b-[16px] bg-[var(--paper-soft)] p-3 shadow-[var(--surface-shadow)]"
             >
               <p className="mb-2 px-1 text-xs font-semibold uppercase text-[var(--muted)]">Lunas</p>
               <div className="space-y-2">
@@ -443,7 +443,7 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
   return (
     <label htmlFor={id} className="row">
       <span className="row-label">{label}</span>
-      <input id={id} inputMode={isPercent ? "decimal" : "numeric"} pattern={isPercent ? "[0-9]*[.,]?[0-9]*" : "[0-9]*"} enterKeyHint="done" autoComplete="off" value={value || ""} onChange={(event) => onChange(Number(event.target.value))} className="font-monoish row-input text-right" />
+      <input id={id} inputMode={isPercent ? "decimal" : "numeric"} pattern={isPercent ? "[0-9]*[.,]?[0-9]*" : "[0-9]*"} enterKeyHint="done" autoComplete="off" value={value || ""} onChange={(event) => onChange(Number(event.target.value))} className="font-numeric row-input text-right" />
     </label>
   );
 }
@@ -466,7 +466,7 @@ function SummaryButton({ label, value, onClick }: { label: string; value: string
   return (
     <button type="button" onClick={onClick} className="rounded-[16px] bg-[var(--paper-raised)] p-3 text-left active:scale-[0.98] motion-safe:transition-transform">
       <span className="block text-xs font-medium text-[var(--muted)]">{label}</span>
-      <span className="font-monoish mt-1 block text-lg font-semibold">{value}</span>
+      <span className="font-numeric mt-1 block text-lg font-semibold">{value}</span>
     </button>
   );
 }

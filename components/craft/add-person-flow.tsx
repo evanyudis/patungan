@@ -40,7 +40,7 @@ export function AddPersonFlow() {
   }, [deleted]);
 
   return (
-    <div className="relative grid min-h-80 content-start gap-4 overflow-hidden rounded-[18px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
+    <div className="relative grid min-h-80 content-start gap-4 overflow-hidden rounded-[16px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium">Siapa aja?</p>
         <button

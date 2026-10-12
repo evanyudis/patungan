@@ -68,11 +68,11 @@ export function LunasTearRowDemo() {
   }
 
   return (
-    <div className="grid min-h-96 place-items-center rounded-[18px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-96 place-items-center rounded-[16px] bg-[var(--paper-raised)] p-5 shadow-[var(--surface-shadow)]">
       <div className="w-full max-w-sm">
-        <div className="rounded-[1.4rem] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
+        <div className="rounded-[16px] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
           <p className="text-sm text-[var(--muted)]">Total patungan</p>
-          <div className="font-monoish mt-2 text-3xl font-semibold">{currency.format(170000)}</div>
+          <div className="font-numeric mt-2 text-3xl font-semibold">{currency.format(170000)}</div>
           <div className="receipt-row-stack mt-5 space-y-2">
             <AnimatePresence initial={false}>
               {unpaid.map((share) => (
@@ -89,7 +89,7 @@ export function LunasTearRowDemo() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={reduceMotion ? { duration: 0.16, ease: "easeOut" } : { type: "spring", duration: 0.26, bounce: 0 }}
-              className="receipt-paid-stub mt-3 rounded-b-[1.2rem] bg-[var(--paper-soft)] p-3 shadow-[var(--surface-shadow)]"
+              className="receipt-paid-stub mt-3 rounded-b-[16px] bg-[var(--paper-soft)] p-3 shadow-[var(--surface-shadow)]"
             >
               <p className="mb-2 px-1 text-xs font-semibold uppercase text-[var(--muted)]">Lunas</p>
               <div className="space-y-2">
