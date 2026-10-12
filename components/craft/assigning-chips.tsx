@@ -1,6 +1,7 @@
 "use client";
 
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { Check } from "lucide-react";
 import { useId, useState } from "react";
 
 type Person = { id: string; name: string };
@@ -8,8 +9,8 @@ const demoPeople = [{ id: "evan", name: "Evan" }, { id: "dita", name: "Dita" }, 
 
 export function AssigningChipsDemo() {
   return (
-    <div className="grid min-h-80 content-start gap-4 rounded-[16px] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
-      <p className="text-sm font-medium">Sate ayam · Rp94.000</p>
+    <div className="grid min-h-80 content-start gap-4 rounded-[16px] bg-[var(--paper)] p-5">
+      <p className="text-sm font-normal">Sate ayam · Rp94.000</p>
       <AssigningChips people={demoPeople} defaultValue={["evan"]} />
     </div>
   );
@@ -42,9 +43,9 @@ export function AssigningChips({ people = demoPeople, value, defaultValue = [], 
         aria-pressed={selected}
         onClick={() => toggle(person.id)}
         transition={{ type: "spring", duration: reduceMotion ? 0 : 0.28, bounce: 0 }}
-        className={`chip inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium active:scale-[0.97] ${selected ? "bg-[var(--accent-soft)] text-[var(--ink)]" : "bg-[var(--fill)] text-[var(--muted)]"}`}
+        className={`chip inline-flex max-w-full min-h-11 items-center gap-2 rounded-full px-3 text-sm font-normal ${selected ? "bg-[var(--accent-soft)] text-[var(--ink)]" : "bg-[var(--fill)] text-[var(--muted)]"}`}
       >
-        {selected ? <span aria-hidden="true">✓</span> : null}{person.name}
+        {selected ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}<span className="truncate">{person.name}</span>
       </motion.button>
     );
   }
@@ -52,7 +53,7 @@ export function AssigningChips({ people = demoPeople, value, defaultValue = [], 
   return (
     <LayoutGroup id={id}>
       <div className="space-y-3">
-        <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl border border-dashed border-[var(--line-strong)] p-2" aria-label="Orang untuk pesanan ini">
+        <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl bg-[var(--fill)] p-2" aria-label="Orang untuk pesanan ini">
           {people.filter((person) => assigned.includes(person.id)).map((person) => chip(person, true))}
           {!assigned.length ? <span className="px-1 text-sm text-[var(--muted)]">Pilih nama di bawah</span> : null}
         </div>

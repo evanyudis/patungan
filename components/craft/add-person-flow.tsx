@@ -21,10 +21,10 @@ export function PersonChips({ people, payerId, onPayerChange, onRemove }: {
           <motion.div
             key={person.id}
             layout={reduceMotion ? false : "position"}
-            initial={reduceMotion ? false : { opacity: 0, y: -8, scale: 0.97 }}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 40 }}
-            transition={{ type: "spring", duration: reduceMotion ? 0 : 0.28, bounce: 0 }}
+            transition={{ type: "spring", duration: reduceMotion ? 0.15 : 0.28, bounce: 0 }}
             drag="x"
             dragSnapToOrigin
             dragConstraints={{ left: 0, right: 96 }}
@@ -33,11 +33,11 @@ export function PersonChips({ people, payerId, onPayerChange, onRemove }: {
             }}
             className={`drag-x chip flex max-w-full items-center rounded-full pl-3 ${payerId === person.id ? "bg-[var(--accent-soft)]" : "bg-[var(--fill)]"}`}
           >
-            <button type="button" disabled={!onPayerChange} aria-pressed={payerId === person.id} onClick={() => onPayerChange?.(person.id)} className="flex min-h-11 min-w-0 items-center gap-2 text-left text-base font-medium">
+            <button type="button" disabled={!onPayerChange} aria-pressed={payerId === person.id} onClick={() => onPayerChange?.(person.id)} className="flex min-h-11 min-w-0 items-center gap-2 text-left text-base font-normal">
               {payerId === person.id ? <Check className="size-4" aria-hidden="true" /> : null}
               <span className="truncate">{person.name}</span>
             </button>
-            <button type="button" aria-label={`Hapus ${person.name}`} onClick={() => onRemove(person.id)} className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--muted)] active:scale-[0.96]">
+            <button type="button" aria-label={`Hapus ${person.name}`} onClick={() => onRemove(person.id)} className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--muted)]">
               <X className="size-4" aria-hidden="true" />
             </button>
           </motion.div>
@@ -61,7 +61,7 @@ export function AddPersonFlow() {
   }
 
   return (
-    <div className="grid min-h-80 content-start gap-4 rounded-[16px] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-80 content-start gap-4 rounded-[16px] bg-[var(--paper)] p-5">
       <form className="flex gap-2" onSubmit={(event) => {
         event.preventDefault();
         if (!name.trim()) return;
@@ -69,10 +69,10 @@ export function AddPersonFlow() {
         setName("");
       }}>
         <label className="min-w-0 flex-1">
-          <span className="block text-sm font-medium">Nama teman</span>
+          <span className="block text-sm font-normal">Nama teman</span>
           <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nama" className="mt-2 min-h-11 w-full rounded-xl bg-[var(--fill)] px-3 text-base" />
         </label>
-        <button type="submit" className="min-h-11 self-end rounded-full bg-[var(--ink)] px-4 text-sm font-medium text-white">Tambah</button>
+        <button type="submit" className="primary-action min-h-11 self-end rounded-full bg-[var(--ink)] px-4 text-sm font-normal text-white">Tambah</button>
       </form>
       <PersonChips people={people} onRemove={removePerson} />
       {deleted ? (

@@ -234,7 +234,7 @@ export function PatunganApp() {
           form={step === 1 ? "order-step" : step === 2 ? "fees-step" : undefined}
           onClick={step === 1 || step === 2 ? undefined : nextStep}
           disabled={!ready || Boolean(invalidReason)}
-          className="flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white shadow-[var(--surface-shadow)] active:scale-[0.98] disabled:bg-[var(--fill-strong)] disabled:text-[var(--muted)] motion-safe:transition-[transform,background-color]"
+          className="primary-action flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white disabled:bg-[var(--line)] disabled:text-[var(--muted)] "
         >
           {invalidReason || (step === 3 ? (copied ? "Link tersalin" : "Bagikan struk") : step === 2 ? "Cetak struk" : "Lanjut")}
         </button>
@@ -258,7 +258,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
     <div className="space-y-5">
       <StepIntro title="Siapa yang ikut makan?" body="Tambah teman. Pilih nama yang bayar di kasir; geser ke kanan untuk hapus." />
       <form
-        className="group-list p-2"
+        className="group-list"
         onSubmit={(event) => {
           event.preventDefault();
           addPerson();
@@ -267,7 +267,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
         <div className="row">
           <label htmlFor="person-name" className="row-label">Nama teman</label>
           <input id="person-name" value={personName} onChange={(event) => setPersonName(event.target.value)} placeholder="Nama" autoCapitalize="words" autoComplete="off" enterKeyHint="done" className="row-input text-right" />
-          <button type="submit" aria-label="Tambah orang" className="grid min-h-11 min-w-11 place-items-center rounded-full bg-[var(--accent)] text-white active:scale-[0.96] motion-safe:transition-transform">
+          <button type="submit" aria-label="Tambah orang" className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--accent)] text-action">
             <Plus className="size-5" aria-hidden="true" />
           </button>
         </div>
@@ -277,7 +277,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
 
       <AnimatePresence>
         {deletedPerson ? (
-          <motion.div initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="status" className="flex items-center justify-between rounded-[16px] bg-[var(--ink)] py-2 pl-4 pr-2 text-[13px] text-white">
+          <motion.div initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} role="status" className="flex items-center justify-between rounded-[16px] bg-[var(--ink)] py-2 pl-4 pr-2 text-[13px] text-white">
             <span>{deletedPerson.person.name} dihapus</span>
             <button type="button" onClick={undoRemovePerson} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold">
               <Undo2 className="size-4" aria-hidden="true" />
@@ -302,7 +302,7 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
   return (
     <form id="order-step" className="space-y-5" onSubmit={(event) => { event.preventDefault(); onContinue(); }}>
       <StepIntro title="Apa yang dipesan?" body="Isi harga per porsi dan jumlahnya. Pilih orang yang berbagi tiap pesanan." />
-      <label className="row border-b border-[var(--line)]">
+      <label className="row row-separator">
         <span className="row-label">Tempat / acara</span>
         <input value={state.eventName || ""} onChange={(event) => setState((current) => ({ ...current, eventName: event.target.value }))} placeholder="Opsional" className="row-input text-right" />
       </label>
@@ -312,14 +312,14 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
       </div>
 
       {state.mode === "even" ? (
-        <div className="group-list p-2">
+        <div className="group-list">
           <NumberField label="Total struk" value={state.total} onChange={(total) => setState((current) => ({ ...current, total }))} />
         </div>
       ) : (
         <div className="space-y-3">
           {state.items.map((item, index) => (
-            <div key={item.id} className="group-list p-2">
-              <div className="row border-b border-[var(--line)]">
+            <div key={item.id} className="group-list">
+              <div className="row row-separator">
                 <label className="min-w-0 flex-1">
                   <span className="row-label">Item {index + 1}</span>
                   <input value={item.label} onChange={(event) => updateItem(item.id, { label: event.target.value })} placeholder="Nama pesanan" autoCapitalize="words" autoComplete="off" enterKeyHint="next" className="mt-1 w-full bg-transparent text-[17px] font-normal" />
@@ -336,7 +336,7 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
               </div>
             </div>
           ))}
-          <button type="button" onClick={addItem} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[var(--fill)] text-[17px] font-semibold text-[var(--accent)] active:scale-[0.98] motion-safe:transition-transform">
+          <button type="button" onClick={addItem} className="flex min-h-12 w-full items-center justify-center gap-2 text-[17px] font-normal text-[var(--accent)] text-action">
             <Plus className="size-5" aria-hidden="true" />
             Tambah item
           </button>
@@ -353,9 +353,9 @@ function FeesStep({ state, setState, onContinue }: { state: SplitState; setState
   return (
     <form id="fees-step" className="space-y-5" onSubmit={(event) => { event.preventDefault(); onContinue(); }}>
       <StepIntro title="Ada biaya tambahan?" body="Aktifkan sesuai struk. Pajak dan service tidak dihitung kalau dimatikan." />
-      <div className="group-list p-2">
+      <div className="group-list">
         <FeeRow label="Pajak / PB1" enabled={taxOn} value={state.taxPct || 10} onEnabledChange={(enabled) => setState((current) => ({ ...current, taxPct: enabled ? 10 : 0 }))} onValueChange={(taxPct) => setState((current) => ({ ...current, taxPct }))} included={Boolean(state.taxIncluded)} onIncludedChange={(taxIncluded) => setState((current) => ({ ...current, taxIncluded }))} />
-        <div className="mx-3 border-t border-[var(--line)]" />
+        <div className="inset-divider" />
         <FeeRow label="Service" enabled={serviceOn} value={state.servicePct || 5} onEnabledChange={(enabled) => setState((current) => ({ ...current, servicePct: enabled ? 5 : 0 }))} onValueChange={(servicePct) => setState((current) => ({ ...current, servicePct }))} included={Boolean(state.serviceIncluded)} onIncludedChange={(serviceIncluded) => setState((current) => ({ ...current, serviceIncluded }))} />
       </div>
     </form>
@@ -418,7 +418,7 @@ function FeeRow({ label, enabled, value, onEnabledChange, onValueChange, include
     <div className="p-1">
       <button type="button" role="switch" aria-checked={enabled} onClick={() => onEnabledChange(!enabled)} className="row w-full text-left">
         <span className="row-label">{label}</span>
-        <span aria-hidden="true" className={`relative h-8 w-13 shrink-0 rounded-full p-1 ${enabled ? "bg-[var(--accent)]" : "bg-[var(--fill-strong)]"}`}>
+        <span aria-hidden="true" className={`relative h-8 w-13 shrink-0 rounded-full p-1 ${enabled ? "bg-[var(--accent)]" : "bg-[var(--line)]"}`}>
           <span className={`block size-6 rounded-full bg-white shadow-sm motion-safe:transition-transform ${enabled ? "translate-x-5" : ""}`} />
         </span>
       </button>
@@ -435,7 +435,7 @@ function FeeRow({ label, enabled, value, onEnabledChange, onValueChange, include
 
 function ModeButton({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className={`min-h-11 rounded-[12px] px-4 text-[13px] font-semibold transition-colors ${active ? "bg-[var(--paper-raised)] text-[var(--ink)] shadow-sm" : "text-[var(--muted)]"}`}>
+    <button type="button" aria-pressed={active} onClick={onClick} className={`min-h-11 rounded-[12px] px-4 text-[13px] font-semibold transition-colors duration-150 ${active ? "bg-[var(--paper)] text-[var(--ink)] shadow-sm" : "text-[var(--muted)]"}`}>
       {children}
     </button>
   );

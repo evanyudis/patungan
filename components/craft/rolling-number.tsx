@@ -10,14 +10,14 @@ export function RollingNumberDemo() {
   const value = amounts[index];
 
   return (
-    <div className="grid min-h-72 place-items-center rounded-[16px] bg-[var(--paper-raised)] p-6 shadow-[var(--surface-shadow)]">
+    <div className="grid min-h-72 place-items-center rounded-[16px] bg-[var(--paper)] p-6">
       <div className="text-center">
         <p className="mb-3 text-sm text-[var(--muted)]">Bayar per orang</p>
         <RollingNumber value={value} />
         <button
           type="button"
           onClick={() => setIndex((current) => (current + 1) % amounts.length)}
-          className="mt-6 min-h-11 rounded-full bg-[var(--ink)] px-4 text-sm font-medium text-[var(--paper)] active:scale-[0.96] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
+          className="primary-action mt-6 min-h-11 rounded-full bg-[var(--ink)] px-4 text-sm font-normal text-[var(--paper)] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
         >
           Hitung ulang
         </button>

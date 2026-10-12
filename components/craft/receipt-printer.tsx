@@ -85,7 +85,7 @@ export function ReceiptPrinterDemo() {
         ))}
         <footer className="thermal-footer"><div className="thermal-line thermal-total"><span>Grand total</span><i /><span>Rp149.500</span></div><p>Dibayar oleh Evan</p><p>Terima kasih. Sampai makan berikutnya.</p></footer>
       </ReceiptPrinter>
-      <button type="button" onClick={() => setPrintKey((key) => key + 1)} className="min-h-11 w-full text-sm font-medium text-[var(--accent)]">Cetak lagi</button>
+      <button type="button" onClick={() => setPrintKey((key) => key + 1)} className="min-h-11 w-full text-sm font-normal text-[var(--accent)]">Cetak lagi</button>
     </div>
   );
 }
