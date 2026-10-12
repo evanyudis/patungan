@@ -274,3 +274,8 @@ select {
 }
 input { caret-color: var(--accent); }
 .printer-viewport { scrollbar-color: var(--line-strong) transparent; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .receipt-printer[data-printing="true"] .printer-feed-mask,
+  .receipt-printer[data-printing="true"] .thermal-paper { will-change: transform; }
+}
