@@ -34,7 +34,7 @@ export default function ReceiptFontLab() {
     <main className="safe-page mx-auto max-w-[1200px] pb-12">
       <Link href="/craft/receipt-printer" className="inline-flex min-h-11 items-center text-[13px] text-[var(--accent)]">Kembali ke printer</Link>
       <h1 className="step-title mt-4">Font struk</h1>
-      <p className="mt-2 max-w-xl text-[17px] text-[var(--muted)]">Struk yang sama dalam lima font. Semua 14px, tanpa mengubah hitungan.</p>
+      <p className="mt-2 max-w-xl text-[17px] text-[var(--muted)]">Struk yang sama dalam lima font. Angka minimal 16px, total 20px, tanpa mengubah hitungan.</p>
       <div className="font-lab-grid mt-8">
         {candidates.map(({ name, font, note }) => (
           <section key={name} className={font.variable}>

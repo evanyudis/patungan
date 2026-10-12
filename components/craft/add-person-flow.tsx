@@ -7,35 +7,32 @@ import { useState } from "react";
 type Person = { id: string; name: string };
 const starter = [{ id: "evan", name: "Evan" }, { id: "dita", name: "Dita" }];
 
-export function PersonChips({ people, payerId, onPayerChange, onRemove }: {
+export function PersonChips({ people, payerId, onPayerChange, onRemove, layoutIdPrefix }: {
   people: Person[];
   payerId?: string;
   onPayerChange?: (id: string) => void;
   onRemove: (id: string) => void;
+  layoutIdPrefix?: string;
 }) {
   const reduceMotion = useReducedMotion();
   return (
     <div className="flex flex-wrap gap-2">
       <AnimatePresence initial={false} mode="popLayout">
         {people.map((person) => (
-          <motion.div
-            key={person.id}
+          <motion.div key={person.id}
             layout={reduceMotion ? false : "position"}
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 40 }}
-            transition={{ type: "spring", duration: reduceMotion ? 0.15 : 0.28, bounce: 0 }}
-            drag="x"
-            dragSnapToOrigin
-            dragConstraints={{ left: 0, right: 96 }}
-            onDragEnd={(_, info) => {
-              if (info.offset.x > 72 || (info.offset.x > 20 && info.velocity.x > 500)) onRemove(person.id);
-            }}
-            className={`drag-x chip flex max-w-full items-center rounded-full pl-3 ${payerId === person.id ? "bg-[var(--accent-soft)]" : "bg-[var(--fill)]"}`}
-          >
-            <button type="button" disabled={!onPayerChange} aria-pressed={payerId === person.id} onClick={() => onPayerChange?.(person.id)} className="flex min-h-11 min-w-0 items-center gap-2 text-left text-base font-normal">
-              {payerId === person.id ? <Check className="size-4" aria-hidden="true" /> : null}
-              <span className="truncate">{person.name}</span>
+            layoutId={!reduceMotion && layoutIdPrefix ? `${layoutIdPrefix}${person.id}` : undefined}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            transition={reduceMotion ? { duration: 0.15, ease: "easeInOut" } : { type: "spring", duration: 0.35, bounce: 0 }}
+            className={`chip person-chip flex max-w-full items-center rounded-full ${payerId === person.id ? "bg-[var(--accent-soft)]" : "bg-[var(--fill)]"}`}>
+            <button type="button" disabled={!onPayerChange} aria-pressed={onPayerChange ? payerId === person.id : undefined}
+              aria-label={onPayerChange ? `${person.name}, Yang bayar` : person.name}
+              onClick={() => onPayerChange?.(person.id)} className="payer-toggle">
+              <span className="truncate" title={person.name}>{person.name}</span>
+              {onPayerChange ? <span className="payer-caption">
+                <span className="payer-check" aria-hidden="true">{payerId === person.id ? <Check className="size-3" /> : null}</span>
+                Yang bayar
+              </span> : null}
             </button>
             <button type="button" aria-label={`Hapus ${person.name}`} onClick={() => onRemove(person.id)} className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--muted)]">
               <X className="size-4" aria-hidden="true" />

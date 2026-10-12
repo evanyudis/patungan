@@ -45,7 +45,7 @@ export type SplitResult = {
   grandTotal: number;
   roundedTotal: number;
   remainder: number;
-  payer: Person;
+  payer: Person | null;
   shares: PersonShare[];
 };
 
@@ -60,9 +60,9 @@ export const initialState: SplitState = {
   total: 0,
   taxPct: 0,
   servicePct: 0,
-  payerId: "aku",
-  people: [{ id: "aku", name: "Aku" }],
-  items: [{ id: "item-1", label: "", amount: 0, quantity: 1, people: ["aku"] }],
+  payerId: "",
+  people: [],
+  items: [{ id: "item-1", label: "", amount: 0, quantity: 1, people: [] }],
 };
 
 export function createId(label: string) {
@@ -71,7 +71,7 @@ export function createId(label: string) {
 }
 
 export function calculateSplit(state: SplitState): SplitResult {
-  const people = state.people.length ? state.people : [{ id: "payer", name: "Payer" }];
+  const people = state.people;
   const mode = state.mode ?? "perItem";
   const base = mode === "perItem" && state.items.length
     ? state.items.reduce((sum, item) => sum + cleanAmount(item.amount) * itemQuantity(item), 0)
@@ -81,6 +81,7 @@ export function calculateSplit(state: SplitState): SplitResult {
   const includedMultiplier = 1 + (state.serviceIncluded ? serviceRate : 0) + (state.taxIncluded ? taxRate : 0);
   const netBase = base / includedMultiplier;
   const grandTotal = base + (state.serviceIncluded ? 0 : netBase * serviceRate) + (state.taxIncluded ? 0 : netBase * taxRate);
+  if (!people.length) return { base, grandTotal, roundedTotal: Math.round(grandTotal), remainder: 0, payer: null, shares: [] };
   const weights = new Map(people.map((person) => [person.id, 0]));
   const lines = new Map(people.map((person) => [person.id, [] as ShareLine[]]));
 
@@ -117,7 +118,7 @@ export function calculateSplit(state: SplitState): SplitResult {
     };
   });
   const floorTotal = shares.reduce((sum, share) => sum + share.rounded, 0);
-  const remainder = roundedTotal - floorTotal;
+  const remainder = Math.max(0, roundedTotal - floorTotal);
   const payerShare = shares.find((share) => share.id === payer.id);
   if (payerShare) payerShare.rounded += remainder;
 
@@ -150,7 +151,7 @@ export function decodeState(value: string | null): SplitState | null {
       total: cleanAmount(parsed.total),
       taxPct: cleanAmount(parsed.taxPct),
       servicePct: cleanAmount(parsed.servicePct),
-      payerId: String(parsed.payerId ?? parsed.people[0]?.id ?? ""),
+      payerId: ids.includes(String(parsed.payerId)) ? String(parsed.payerId) : ids[0] ?? "",
       people: parsed.people.map((person, index) => ({
         id: String(person?.id || `p${index}`),
         name: String(person?.name || `Orang ${index + 1}`),

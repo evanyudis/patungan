@@ -1,12 +1,15 @@
 "use client";
 
 import { ChevronLeft, Plus, Trash2, Undo2 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useMemo, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion, type Variants } from "motion/react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { AssigningChips } from "@/components/craft/assigning-chips";
 import { PersonChips } from "@/components/craft/add-person-flow";
 import { ReceiptPrinter } from "@/components/craft/receipt-printer";
 import { PrintedReceipt } from "./printed-receipt";
+import { RollingNumber } from "@/components/craft/rolling-number";
+import { PriceInput } from "./price-input";
+import { getInvalidReason, type StepIndex } from "@/lib/flow";
 import { receiptFont } from "@/lib/receipt-font";
 import { calculateSplit, createId, decodeState, encodeState, initialState, restorePerson, type BillItem, type Person, type SplitMode, type SplitState } from "@/lib/split";
 
@@ -14,7 +17,6 @@ const storageKey = "patungan:last-state";
 const stepParam = "step";
 const steps = ["Siapa aja?", "Pesan apa aja?", "Pajak & service", "Struk"] as const;
 
-type StepIndex = 0 | 1 | 2 | 3;
 type DeletedPerson = { person: Person; previous: SplitState };
 
 function pulse(ms = 18) {
@@ -34,6 +36,14 @@ function readStep(value: string | null): StepIndex | null {
 export function PatunganApp() {
   const [state, setState] = useState(initialState);
   const [step, setStep] = useState<StepIndex>(0);
+  const [direction, setDirection] = useState(1);
+  const [fontStatus, setFontStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [printOrigin, setPrintOrigin] = useState<{ top: number; left: number; width: number }>();
+  const cta = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  const bottomBar = useRef<HTMLDivElement>(null);
+  const currentStep = useRef<StepIndex>(0);
+  const navigated = useRef(false);
   const [personName, setPersonName] = useState("");
   const [copied, setCopied] = useState(false);
   const [printDuration, setPrintDuration] = useState(0.45);
@@ -63,7 +73,9 @@ export function PatunganApp() {
     setState(isCompleteBill(nextState) && !nextState.printedAt
       ? { ...nextState, printedAt: new Date().toISOString(), receiptId: createId("struk").toUpperCase() }
       : nextState);
-    setStep(readStep(params.get(stepParam)) ?? (fromUrl && isCompleteBill(nextState) ? 3 : 0));
+    const restoredStep = readStep(params.get(stepParam)) ?? (fromUrl && isCompleteBill(nextState) ? 3 : 0);
+    currentStep.current = restoredStep;
+    setStep(restoredStep);
     setReady(true);
   }, []);
 
@@ -98,9 +110,39 @@ export function PatunganApp() {
     };
   }, []);
 
+  const loadReceiptFont = useCallback(async () => {
+    setFontStatus("loading");
+    try {
+      const family = receiptFont.style.fontFamily.split(",")[0];
+      const loaded = await document.fonts.load(`16px ${family}`);
+      if (!loaded.length) throw new Error("Receipt font is unavailable.");
+      setFontStatus("ready");
+    } catch { setFontStatus("error"); }
+  }, []);
+  useEffect(() => { void loadReceiptFont(); }, [loadReceiptFont]);
+
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--header-height", `${header.current?.offsetHeight ?? 80}px`);
+      root.style.setProperty("--cta-height", `${bottomBar.current?.offsetHeight ?? 110}px`);
+    });
+    if (header.current) observer.observe(header.current);
+    if (bottomBar.current) observer.observe(bottomBar.current);
+    return () => { observer.disconnect(); root.style.removeProperty("--header-height"); root.style.removeProperty("--cta-height"); };
+  }, [ready]);
+
   const invalidReason = getInvalidReason(state, step);
+  const ctaLabel = invalidReason || (step === 3 ? (copied ? "Link tersalin" : "Bagikan struk") : step === 2 ? "Cetak struk" : "Lanjut");
+  const chipContinuity = state.people.length <= 6 && !reduceMotion ? "person-" : undefined;
 
   function goTo(next: StepIndex) {
+    if (next < 0 || next > 3 || next === currentStep.current) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    setDirection(next > currentStep.current ? 1 : -1);
+    currentStep.current = next;
+    navigated.current = true;
     setStep(next);
     setShareError("");
   }
@@ -108,6 +150,8 @@ export function PatunganApp() {
   function nextStep() {
     if (invalidReason) return;
     if (step === 2) {
+      const edge = cta.current?.getBoundingClientRect();
+      setPrintOrigin(edge ? { top: edge.top, left: edge.left, width: edge.width } : undefined);
       setPrintDuration(state.printedAt ? 0.5 : Math.min(2, 1.2 + state.items.length * 0.08 + state.people.length * 0.1));
       setState((current) => ({ ...current, printedAt: new Date().toISOString(), receiptId: current.receiptId || createId("struk").toUpperCase() }));
     }
@@ -123,7 +167,6 @@ export function PatunganApp() {
       ...current,
       people: [...current.people, person],
       payerId: current.payerId || person.id,
-      items: current.items.map((item) => ({ ...item, people: [...new Set([...item.people, person.id])] })),
     }));
     setPersonName("");
   }
@@ -160,7 +203,7 @@ export function PatunganApp() {
   function addItem() {
     setState((current) => ({
       ...current,
-      items: [...current.items, { id: createId("item"), label: "", amount: 0, quantity: 1, people: current.people.map((person) => person.id) }],
+      items: [...current.items, { id: createId("item"), label: "", amount: 0, quantity: 1, people: [] }],
     }));
   }
 
@@ -197,53 +240,90 @@ export function PatunganApp() {
   if (!ready) return <main className="safe-page mx-auto max-w-[440px]" aria-busy="true"><p role="status" className="text-[13px] text-[var(--muted)]">Menyiapkan Patungan…</p></main>;
 
   return (
-    <main className={`safe-page safe-page-bottom mx-auto flex w-full max-w-[440px] flex-col ${step === 3 ? "print-page" : "min-h-dvh"}`}>
-      <header className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3 pt-[env(safe-area-inset-top,0px)]">
-        <div className="grid grid-cols-[44px_1fr_64px] items-center">
-          <button type="button" onClick={() => goTo((step - 1) as StepIndex)} disabled={step === 0} aria-label="Kembali" className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--ink)] disabled:opacity-0">
-            <ChevronLeft className="size-6" aria-hidden="true" />
-          </button>
-          <div className="text-center">
-            <p className="text-[17px] font-semibold leading-6">{steps[step]}</p>
-            {step < 3 ? <p className="font-numeric text-[13px] text-[var(--muted)]">{step + 1} dari 3</p> : null}
+    <LayoutGroup id="patungan-flow">
+      <main className="patungan-shell safe-page mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
+        <header ref={header} className="app-header sticky top-0 -mx-4 bg-white px-4 pb-3 pt-[env(safe-area-inset-top,0px)]">
+          <div className="grid grid-cols-[44px_1fr_44px] items-center">
+            <button type="button" onClick={() => goTo((step - 1) as StepIndex)} disabled={step === 0} aria-label="Kembali" className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--ink)] disabled:opacity-0">
+              <ChevronLeft className="size-6" aria-hidden="true" />
+            </button>
+            <div className="text-center">
+              <p className="relative h-6 text-[17px] font-semibold leading-6">
+                <AnimatePresence mode="popLayout" initial={false}><FadingLabel key={step} text={steps[step]} /></AnimatePresence>
+              </p>
+              <p aria-hidden={step === 3} className="font-numeric text-[13px] text-[var(--muted)]" style={{ opacity: step === 3 ? 0 : 1 }}>{Math.min(step + 1, 3)} dari 3</p>
+            </div>
+            <span className="block size-11" aria-hidden="true" />
           </div>
-          <a href="/craft" className="inline-flex min-h-11 items-center justify-self-end rounded-full px-3 py-2 text-[13px] font-normal text-[var(--accent)]">
-            Craft
-          </a>
-        </div>
-        <div className={`mt-2 h-0.5 bg-[var(--fill)] ${step === 3 ? "hidden" : ""}`}>
-          <div className="h-full rounded-full bg-[var(--accent)] origin-left motion-safe:transition-transform duration-200 ease-[var(--ease-out)]" style={{ transform: `scaleX(${(step + 1) / 3})` }} />
-        </div>
-      </header>
+          <div className="step-progress mt-2 h-0.5 bg-[var(--fill)]" style={{ opacity: step === 3 ? 0 : 1 }}>
+            <div className="h-full bg-[var(--accent)] origin-left" style={{ transform: `scaleX(${Math.min(step + 1, 3) / 3})` }} />
+          </div>
+        </header>
 
-      <section
-          className={step === 3 ? "min-h-0 flex-1 pt-3" : "flex-1 py-5"}
-        >
-          {step === 0 ? (
-            <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setState={setState} deletedPerson={deletedPerson} undoRemovePerson={undoRemovePerson} reduceMotion={Boolean(reduceMotion)} />
-          ) : null}
-          {step === 1 ? <OrderStep state={state} setState={setState} setMode={setMode} updateItem={updateItem} addItem={addItem} removeItem={removeItem} onContinue={nextStep} /> : null}
-          {step === 2 ? <FeesStep state={state} setState={setState} onContinue={nextStep} /> : null}
-          {step === 3 ? <ReceiptStep state={state} result={result} goTo={goTo} href={shareHref} duration={printDuration} /> : null}
-      </section>
+        <div className="flow-stage flex-1">
+          <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+            <StepBody key={step} step={step} direction={direction} reduced={Boolean(reduceMotion)} initialNameFocus={!navigated.current && step === 0}>
+              {step === 0 ? <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setState={setState} deletedPerson={deletedPerson} undoRemovePerson={undoRemovePerson} reduceMotion={Boolean(reduceMotion)} layoutIdPrefix={chipContinuity} /> : null}
+              {step === 1 ? <OrderStep state={state} setState={setState} setMode={setMode} updateItem={updateItem} addItem={addItem} removeItem={removeItem} onContinue={nextStep} layoutIdPrefix={chipContinuity} /> : null}
+              {step === 2 ? <FeesStep state={state} setState={setState} onContinue={nextStep} /> : null}
+              {step === 3 ? <ReceiptStep state={state} result={result} goTo={goTo} href={shareHref} duration={printDuration} origin={printOrigin} fontStatus={fontStatus} onRetryFont={loadReceiptFont} /> : null}
+            </StepBody>
+          </AnimatePresence>
+        </div>
 
-      <div className="safe-bottom-bar fixed z-20 mx-auto w-full max-w-[408px]">
-        {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-[var(--danger)]">{shareError}</p> : null}
-        <button
-          type={step === 1 || step === 2 ? "submit" : "button"}
-          form={step === 1 ? "order-step" : step === 2 ? "fees-step" : undefined}
-          onClick={step === 1 || step === 2 ? undefined : nextStep}
-          disabled={!ready || Boolean(invalidReason)}
-          className="primary-action flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white disabled:bg-[var(--line)] disabled:text-[var(--muted)]"
-        >
-          {invalidReason || (step === 3 ? (copied ? "Link tersalin" : "Bagikan struk") : step === 2 ? "Cetak struk" : "Lanjut")}
-        </button>
-      </div>
-    </main>
+        <div ref={bottomBar} className="app-bottom-bar safe-bottom-bar fixed mx-auto w-full max-w-[408px]">
+          {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-[var(--danger)]">{shareError}</p> : null}
+          <div className="running-total-container">
+            <AnimatePresence initial={false}>
+              {step === 1 || step === 2 ? <motion.div key="running-total" className="running-total" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] as const }}>
+                <span>Total</span><RollingNumber value={result.roundedTotal} className="text-[17px]" /><span>· {state.people.length} orang</span>
+              </motion.div> : null}
+            </AnimatePresence>
+          </div>
+          <button ref={cta} type={step === 1 || step === 2 ? "submit" : "button"}
+            form={step === 1 ? "order-step" : step === 2 ? "fees-step" : undefined}
+            onClick={step === 1 || step === 2 ? undefined : nextStep} disabled={!ready || Boolean(invalidReason)} aria-label={ctaLabel}
+            className="primary-action relative flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white disabled:bg-[var(--line)] disabled:text-[var(--muted)]">
+            <AnimatePresence mode="popLayout" initial={false}><FadingLabel key={ctaLabel} text={ctaLabel} /></AnimatePresence>
+          </button>
+        </div>
+      </main>
+    </LayoutGroup>
   );
 }
 
-function PeopleStep({ state, personName, setPersonName, addPerson, removePerson, setState, deletedPerson, undoRemovePerson, reduceMotion }: {
+function FadingLabel({ text, ref }: { text: string; ref?: Ref<HTMLSpanElement> }) {
+  const present = useIsPresent();
+  return <motion.span ref={ref} aria-hidden={!present} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15, ease: [0.25, 0.1, 0.25, 1] as const }} className="block">{text}</motion.span>;
+}
+
+function StepBody({ step, direction, reduced, initialNameFocus, children, ref }: {
+  step: StepIndex; direction: number; reduced: boolean; initialNameFocus: boolean; children: React.ReactNode; ref?: Ref<HTMLElement>;
+}) {
+  const element = useRef<HTMLElement | null>(null);
+  const present = useIsPresent();
+  useLayoutEffect(() => {
+    if (!present) return;
+    const frame = requestAnimationFrame(() => {
+      const name = initialNameFocus && !("ontouchstart" in window) ? element.current?.querySelector<HTMLInputElement>("#person-name") : null;
+      const heading = element.current?.querySelector<HTMLElement>("[data-step-heading]");
+      (name ?? heading)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [step, present, initialNameFocus]);
+  const variants: Variants = {
+    enter: (dir: number) => ({ opacity: 0, transform: reduced ? "none" : `translateX(${24 * dir}px)` }),
+    visible: { opacity: 1, transform: reduced ? "none" : "translateX(0px)", transition: reduced ? { duration: 0.15, ease: [0.25, 0.1, 0.25, 1] as const } : { type: "spring", duration: 0.35, bounce: 0 } },
+    exit: (dir: number) => ({ opacity: 0, transform: reduced ? "none" : `translateX(${-24 * dir}px)`, transition: reduced ? { duration: 0.15, ease: [0.25, 0.1, 0.25, 1] as const } : { type: "spring", duration: 0.25, bounce: 0 } }),
+  };
+  return <motion.section ref={(node) => {
+    element.current = node;
+    if (typeof ref === "function") ref(node); else if (ref) ref.current = node;
+  }} className="flow-body py-5" data-step={step} data-direction={direction} inert={!present} aria-hidden={!present}
+    custom={direction} variants={variants} initial="enter" animate="visible" exit="exit">{children}</motion.section>;
+}
+
+function PeopleStep({ state, personName, setPersonName, addPerson, removePerson, setState, deletedPerson, undoRemovePerson, reduceMotion, layoutIdPrefix }: {
   state: SplitState;
   personName: string;
   setPersonName: (value: string) => void;
@@ -253,10 +333,11 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
   deletedPerson: DeletedPerson | null;
   undoRemovePerson: () => void;
   reduceMotion: boolean;
+  layoutIdPrefix?: string;
 }) {
   return (
     <div className="space-y-5">
-      <StepIntro title="Siapa yang ikut makan?" body="Tambah teman. Pilih nama yang bayar di kasir; geser ke kanan untuk hapus." />
+      <StepIntro title="Siapa yang ikut makan?" body="Tambah teman, lalu pilih siapa yang bayar di kasir." />
       <form
         className="group-list"
         onSubmit={(event) => {
@@ -273,11 +354,11 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
         </div>
       </form>
 
-      <PersonChips people={state.people} payerId={state.payerId} onPayerChange={(payerId) => setState((current) => ({ ...current, payerId }))} onRemove={removePerson} />
+      <PersonChips layoutIdPrefix={layoutIdPrefix} people={state.people} payerId={state.payerId} onPayerChange={(payerId) => setState((current) => ({ ...current, payerId }))} onRemove={removePerson} />
 
       <AnimatePresence>
         {deletedPerson ? (
-          <motion.div initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} role="status" className="flex items-center justify-between rounded-[16px] bg-[var(--ink)] py-2 pl-4 pr-2 text-[13px] text-white">
+          <motion.div initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: "translateY(10px)" }} animate={{ opacity: 1, transform: reduceMotion ? "none" : "translateY(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} role="status" className="undo-toast flex items-center justify-between rounded-[16px] bg-[var(--ink)] py-2 pl-4 pr-2 text-[13px] text-white">
             <span>{deletedPerson.person.name} dihapus</span>
             <button type="button" onClick={undoRemovePerson} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold">
               <Undo2 className="size-4" aria-hidden="true" />
@@ -290,7 +371,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
   );
 }
 
-function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, onContinue }: {
+function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, onContinue, layoutIdPrefix }: {
   state: SplitState;
   setState: React.Dispatch<React.SetStateAction<SplitState>>;
   setMode: (mode: SplitMode) => void;
@@ -298,7 +379,9 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
   addItem: () => void;
   removeItem: (id: string) => void;
   onContinue: () => void;
+  layoutIdPrefix?: string;
 }) {
+  const [touched, setTouched] = useState<Set<string>>(() => new Set(state.items.filter((item) => item.amount > 0).map((item) => item.id)));
   return (
     <form id="order-step" className="space-y-5" onSubmit={(event) => { event.preventDefault(); onContinue(); }}>
       <StepIntro title="Apa yang dipesan?" body="Isi harga per porsi dan jumlahnya. Pilih orang yang berbagi tiap pesanan." />
@@ -322,17 +405,18 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
               <div className="row row-separator">
                 <label className="min-w-0 flex-1">
                   <span className="row-label">Item {index + 1}</span>
-                  <input value={item.label} onChange={(event) => updateItem(item.id, { label: event.target.value })} placeholder="Nama pesanan" autoCapitalize="words" autoComplete="off" enterKeyHint="next" className="mt-1 w-full bg-transparent text-[17px] font-normal" />
+                  <input value={item.label} onChange={(event) => updateItem(item.id, { label: event.target.value })} placeholder="Nama pesanan" autoCapitalize="words" autoComplete="off" spellCheck={false} enterKeyHint="next" className="mt-1 w-full bg-transparent text-[17px] font-normal" />
                 </label>
                 <button type="button" aria-label={`Hapus ${item.label || `item ${index + 1}`}`} onClick={() => removeItem(item.id)} className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--danger)]">
                   <Trash2 className="size-4" aria-hidden="true" />
                 </button>
               </div>
-              <NumberField label="Harga per porsi" value={item.amount} onChange={(amount) => updateItem(item.id, { amount })} />
+              <NumberField onBlur={() => setTouched((current) => new Set(current).add(item.id))} label="Harga per porsi" value={item.amount} onChange={(amount) => updateItem(item.id, { amount })} />
               <NumberField label="Jumlah" value={item.quantity ?? 1} onChange={(quantity) => updateItem(item.id, { quantity })} />
               <div className="px-3 pb-3">
                 <p className="mb-2 text-[13px] font-normal text-[var(--muted)]">Dibagi ke</p>
-                <AssigningChips people={state.people} value={item.people} onChange={(people) => updateItem(item.id, { people })} />
+                {touched.has(item.id) && item.amount > 0 && !item.people.length ? <p className="mb-2 text-[13px] text-[var(--danger)]">Belum ada orangnya</p> : null}
+                <AssigningChips layoutIdPrefix={index === 0 ? layoutIdPrefix : undefined} people={state.people} value={item.people} onChange={(people) => updateItem(item.id, { people })} />
               </div>
             </div>
           ))}
@@ -362,53 +446,58 @@ function FeesStep({ state, setState, onContinue }: { state: SplitState; setState
   );
 }
 
-function ReceiptStep({ state, result, goTo, href, duration }: {
-  state: SplitState;
-  result: ReturnType<typeof calculateSplit>;
-  goTo: (step: StepIndex) => void;
-  href: string;
-  duration: number;
+function ReceiptStep({ state, result, goTo, href, duration, origin, fontStatus, onRetryFont }: {
+  state: SplitState; result: ReturnType<typeof calculateSplit>; goTo: (step: StepIndex) => void;
+  href: string; duration: number; origin?: { top: number; left: number; width: number };
+  fontStatus: "loading" | "ready" | "error"; onRetryFont: () => void;
 }) {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2">
-      <nav className="flex shrink-0 justify-center gap-2" aria-label="Edit struk">
-        <button type="button" onClick={() => goTo(0)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah orang</button>
-        <button type="button" onClick={() => goTo(1)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah pesanan</button>
-        <button type="button" onClick={() => goTo(2)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah biaya</button>
-      </nav>
-      <ReceiptPrinter className={`receipt-printer-app ${receiptFont.variable}`} duration={duration}>
-        <PrintedReceipt state={state} result={result} href={href} />
-      </ReceiptPrinter>
-    </div>
-  );
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (fontStatus === "ready") root.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true });
+  }, [fontStatus]);
+  return <div ref={root} className="receipt-step space-y-3">
+    <nav className="flex justify-center gap-2" aria-label="Edit struk">
+      <button type="button" onClick={() => goTo(0)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah orang</button>
+      <button type="button" onClick={() => goTo(1)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah pesanan</button>
+      <button type="button" onClick={() => goTo(2)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah biaya</button>
+    </nav>
+    {fontStatus === "ready" ? <ReceiptPrinter layout="document" origin={origin} duration={duration}>
+      <PrintedReceipt state={state} result={result} href={href} />
+    </ReceiptPrinter> : <div aria-busy={fontStatus === "loading"}>
+      <h1 className="step-title" data-step-heading tabIndex={-1}>Struk</h1>
+      <p role="status" className="mt-2 text-[var(--muted)]">{fontStatus === "error" ? "Font struk belum termuat." : "Menyiapkan struk…"}</p>
+      {fontStatus === "error" ? <button type="button" onClick={onRetryFont} className="text-action min-h-11 text-[var(--accent)]">Coba lagi</button> : null}
+    </div>}
+  </div>;
 }
 
 function StepIntro({ title, body }: { title: string; body: string }) {
   return (
     <div>
-      <h1 className="step-title">{title}</h1>
+      <h1 className="step-title" data-step-heading tabIndex={-1}>{title}</h1>
       <p className="mt-2 text-[17px] leading-6 text-[var(--muted)] text-pretty">{body}</p>
     </div>
   );
 }
 
-function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+function NumberField({ label, value, onChange, onBlur }: { label: string; value: number; onChange: (value: number) => void; onBlur?: () => void }) {
   const reactId = useId();
   const id = `${reactId}-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const isPercent = label.includes("%");
+  const isPrice = !isPercent && label !== "Jumlah";
   const [draft, setDraft] = useState(String(value || ""));
   useEffect(() => setDraft(String(value || "")), [value]);
 
   return (
     <label htmlFor={id} className="row">
-      <span className="row-label">{label}</span>
-      <input id={id} inputMode={isPercent ? "decimal" : "numeric"} pattern={isPercent ? "[0-9]*[.,]?[0-9]*" : "[0-9]*"} enterKeyHint="done" autoComplete="off" value={draft} onBlur={() => setDraft(String(value || ""))} onChange={(event) => {
+      <span id={`${id}-label`} className="row-label">{label}</span>
+      {isPrice ? <PriceInput id={id} aria-labelledby={`${id}-label`} value={value} onChange={onChange} onBlur={onBlur} enterKeyHint="done" /> : <input id={id} inputMode={isPercent ? "decimal" : "numeric"} pattern={isPercent ? "[0-9]*[.,]?[0-9]*" : "[0-9]*"} enterKeyHint="done" autoComplete="off" value={draft} onBlur={() => setDraft(String(value || ""))} onChange={(event) => {
         const text = event.target.value;
         if (!(isPercent ? /^\d*[.,]?\d*$/ : /^\d*$/).test(text)) return;
         setDraft(text);
         const number = Number(text.replace(",", "."));
         if (Number.isFinite(number) && number >= 0) onChange(number);
-      }} className="font-numeric row-input text-right" />
+      }} className="font-numeric row-input text-right" />}
     </label>
   );
 }
@@ -439,13 +528,4 @@ function ModeButton({ active, children, onClick }: { active: boolean; children: 
       {children}
     </button>
   );
-}
-
-function getInvalidReason(state: SplitState, step: StepIndex) {
-  if (step === 0 && state.people.length === 0) return "Tambah nama dulu";
-  if (step === 1 && state.mode === "even" && state.total <= 0) return "Isi total struk";
-  if (step === 1 && state.mode === "perItem" && state.items.some((item) => !Number.isSafeInteger(item.quantity ?? 1) || (item.quantity ?? 1) < 1)) return "Jumlah minimal 1";
-  if (step === 1 && state.mode === "perItem" && state.items.some((item) => item.amount > 0 && !item.people.length)) return "Pilih orang untuk tiap item";
-  if (step === 1 && state.mode === "perItem" && !state.items.some((item) => item.amount > 0)) return "Isi minimal satu harga";
-  return "";
 }

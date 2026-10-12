@@ -3,9 +3,15 @@
 import { useReducedMotion } from "motion/react";
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
-type ReceiptPrinterProps = ComponentProps<"div"> & { printKey?: number; duration?: number };
+type ReceiptPrinterProps = ComponentProps<"div"> & {
+  printKey?: number;
+  duration?: number;
+  layout?: "contained" | "document";
+  origin?: { top: number; left: number; width: number };
+};
 
-export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, className = "", ...props }: ReceiptPrinterProps) {
+export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, className = "", layout = "contained", origin, ...props }: ReceiptPrinterProps) {
+  const slot = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const mask = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
@@ -22,18 +28,55 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
       mask.current.style.transform = "translateY(0px)";
       mask.current.style.opacity = "1";
     }
-    if (paper.current) paper.current.style.transform = "translateY(18px)";
+    if (mask.current) mask.current.style.clipPath = "inset(0px)";
+    if (slot.current) slot.current.style.transform = "none";
+    if (paper.current) paper.current.style.transform = layout === "document" ? "none" : "translateY(18px)";
     setPrinting(false);
-  }, []);
+  }, [layout]);
 
   useLayoutEffect(() => {
     const outer = mask.current;
     const inner = paper.current;
     if (!outer || !inner) return;
-    viewport.current?.scrollTo({ top: 0, behavior: "instant" });
+    if (layout === "contained") viewport.current?.scrollTo({ top: 0, behavior: "instant" });
     completed.current = false;
     setPrinting(!reduceMotion);
     const milliseconds = Math.min(2, Math.max(1.2, duration)) * 1000;
+
+    if (layout === "document") {
+      outer.style.opacity = "1";
+      outer.style.transform = "none";
+      inner.style.transform = "none";
+      outer.style.clipPath = "inset(0px)";
+      if (reduceMotion) {
+        completed.current = true;
+        animations.current = [outer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease" })];
+      } else {
+        const stops = [{ progress: 0, offset: 0 }, ...Array.from({ length: 24 }, (_, index) => [
+          { progress: (index + 1) / 24, offset: (index + 0.85) / 24 },
+          { progress: (index + 1) / 24, offset: (index + 1) / 24 },
+        ]).flat()];
+        const reveal = outer.animate(stops.map(({ progress, offset }) => ({ clipPath: `inset(0 0 ${(1 - progress) * 100}% 0)`, offset })), { duration: milliseconds, easing: "linear", fill: "both" });
+        reveal.onfinish = finish;
+        animations.current = [reveal];
+        if (origin && slot.current) {
+          const target = slot.current.getBoundingClientRect();
+          const offset = origin.top - target.top;
+          const horizontal = origin.left - target.left;
+          const curve = "cubic-bezier(0.23, 1, 0.32, 1)";
+          // The CTA stays mounted; its measured top edge becomes the travelling slot.
+          const edge = slot.current.animate([
+            { transform: `translate(${horizontal}px, ${offset}px) scaleX(${origin.width / target.width})` },
+            { transform: "translate(0px, 0px) scaleX(1)" },
+          ], { duration: 350, easing: curve });
+          const lift = outer.animate([{ transform: `translateY(${offset}px)` }, { transform: "translateY(0px)" }], { duration: 350, easing: curve });
+          animations.current.push(edge, lift);
+        }
+      }
+      const onScroll = () => { if (!completed.current) finish(); };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      return () => { window.removeEventListener("scroll", onScroll); animations.current.forEach((animation) => animation.cancel()); animations.current = []; };
+    }
 
     function feed() {
       if (!outer || !inner) return;
@@ -66,7 +109,7 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     feed();
     if (reduceMotion) {
       completed.current = true;
-      const fade = outer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
+      const fade = outer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease" });
       animations.current = [fade];
     }
     const observer = new ResizeObserver(() => { if (!completed.current) feed(); });
@@ -76,12 +119,12 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
       animations.current.forEach((animation) => animation.cancel());
       animations.current = [];
     };
-  }, [printKey, duration, reduceMotion, finish]);
+  }, [printKey, duration, reduceMotion, finish, layout, origin]);
 
   return (
-    <div {...props} className={`receipt-printer ${className}`} data-printing={printing}>
-      <div className="printer-slot" aria-hidden="true"><span /></div>
-      <div ref={viewport} className="printer-viewport" role="region" aria-label="Struk tercetak" tabIndex={0} onPointerDownCapture={finish} onFocusCapture={finish} onScroll={() => { if (printing) finish(); }}>
+    <div {...props} className={`receipt-printer receipt-printer-${layout} ${className}`} data-printing={printing}>
+      <div ref={slot} className="printer-slot" aria-hidden="true"><span /></div>
+      <div ref={viewport} className="printer-viewport" role="region" aria-label="Struk tercetak" tabIndex={layout === "document" ? -1 : 0} onPointerDownCapture={finish} onFocusCapture={(event) => { if (event.target === viewport.current || (event.target as HTMLElement).matches("a, button, summary, input")) finish(); }} onScroll={() => { if (printing) finish(); }}>
         <div ref={mask} className="printer-feed-mask" style={{ opacity: 0 }}>
           <div ref={paper} className="thermal-paper">{children}</div>
         </div>

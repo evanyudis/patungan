@@ -16,11 +16,12 @@ export function AssigningChipsDemo() {
   );
 }
 
-export function AssigningChips({ people = demoPeople, value, defaultValue = [], onChange }: {
+export function AssigningChips({ people = demoPeople, value, defaultValue = [], onChange, layoutIdPrefix }: {
   people?: Person[];
   value?: string[];
   defaultValue?: string[];
   onChange?: (value: string[]) => void;
+  layoutIdPrefix?: string;
 }) {
   const [internal, setInternal] = useState(defaultValue);
   const assigned = value ?? internal;
@@ -39,19 +40,18 @@ export function AssigningChips({ people = demoPeople, value, defaultValue = [], 
         key={person.id}
         type="button"
         layout={reduceMotion ? false : "position"}
-        layoutId={reduceMotion ? undefined : `${id}-${person.id}`}
+        layoutId={reduceMotion ? undefined : layoutIdPrefix ? `${layoutIdPrefix}${person.id}` : `${id}-${person.id}`}
         aria-pressed={selected}
         onClick={() => toggle(person.id)}
-        transition={{ type: "spring", duration: reduceMotion ? 0 : 0.28, bounce: 0 }}
-        className={`chip inline-flex max-w-full min-h-11 items-center gap-2 rounded-full px-3 text-sm font-normal ${selected ? "bg-[var(--accent-soft)] text-[var(--ink)]" : "bg-[var(--fill)] text-[var(--muted)]"}`}
+        transition={{ type: "spring", duration: reduceMotion ? 0 : 0.35, bounce: 0 }}
+        className={`assignment-chip chip inline-flex max-w-full min-h-11 min-w-11 items-center gap-2 rounded-full px-3 text-sm font-normal ${selected ? "is-selected" : ""}`}
       >
         {selected ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}<span className="truncate">{person.name}</span>
       </motion.button>
     );
   }
 
-  return (
-    <LayoutGroup id={id}>
+  const content = (
       <div className="space-y-3">
         <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl bg-[var(--fill)] p-2" aria-label="Orang untuk pesanan ini">
           {people.filter((person) => assigned.includes(person.id)).map((person) => chip(person, true))}
@@ -61,6 +61,6 @@ export function AssigningChips({ people = demoPeople, value, defaultValue = [], 
           {people.filter((person) => !assigned.includes(person.id)).map((person) => chip(person, false))}
         </div>
       </div>
-    </LayoutGroup>
   );
+  return layoutIdPrefix ? content : <LayoutGroup id={id}>{content}</LayoutGroup>;
 }
