@@ -9,6 +9,8 @@ export type BillItem = {
   amount: number;
   quantity?: number;
   people: string[];
+  discount?: number;
+  confidence?: number;
 };
 
 export type SplitMode = "even" | "perItem";
@@ -26,6 +28,11 @@ export type SplitState = {
   eventName?: string;
   printedAt?: string;
   receiptId?: string;
+  discount?: number;
+  merchant?: string;
+  date?: string;
+  taxDetected?: boolean;
+  serviceDetected?: boolean;
 };
 
 export type ShareLine = { id: string; label: string; quantity: number; divisor: number; amount: number };
@@ -38,6 +45,7 @@ export type PersonShare = Person & {
   subtotal: number;
   service: number;
   tax: number;
+  discount: number;
 };
 
 export type SplitResult = {
@@ -79,8 +87,10 @@ export function calculateSplit(state: SplitState): SplitResult {
   const serviceRate = cleanAmount(state.servicePct) / 100;
   const taxRate = cleanAmount(state.taxPct) / 100;
   const includedMultiplier = 1 + (state.serviceIncluded ? serviceRate : 0) + (state.taxIncluded ? taxRate : 0);
-  const netBase = base / includedMultiplier;
-  const grandTotal = base + (state.serviceIncluded ? 0 : netBase * serviceRate) + (state.taxIncluded ? 0 : netBase * taxRate);
+  const discountTotal = Math.min(base, billDiscount(state));
+  const discountedBase = base - discountTotal;
+  const netBase = discountedBase / includedMultiplier;
+  const grandTotal = discountedBase + (state.serviceIncluded ? 0 : netBase * serviceRate) + (state.taxIncluded ? 0 : netBase * taxRate);
   if (!people.length) return { base, grandTotal, roundedTotal: Math.round(grandTotal), remainder: 0, payer: null, shares: [] };
   const weights = new Map(people.map((person) => [person.id, 0]));
   const lines = new Map(people.map((person) => [person.id, [] as ShareLine[]]));
@@ -105,16 +115,18 @@ export function calculateSplit(state: SplitState): SplitResult {
 
   const payer = people.find((person) => person.id === state.payerId) ?? people[0];
   const roundedTotal = Math.round(grandTotal);
+  const weightSum = [...weights.values()].reduce((sum, weight) => sum + weight, 0);
   const shares = people.map((person) => {
     const subtotal = weights.get(person.id) ?? 0;
-    const net = subtotal / includedMultiplier;
+    const discount = weightSum > 0 ? discountTotal * (subtotal / weightSum) : 0;
+    const net = Math.max(0, subtotal - discount) / includedMultiplier;
     const service = net * serviceRate;
     const tax = net * taxRate;
-    const raw = subtotal + (state.serviceIncluded ? 0 : service) + (state.taxIncluded ? 0 : tax);
+    const raw = Math.max(0, subtotal - discount) + (state.serviceIncluded ? 0 : service) + (state.taxIncluded ? 0 : tax);
     const personLines = lines.get(person.id)!;
     return {
       ...person, raw, rounded: Math.floor(raw),
-      subtotal, service, tax, lines: personLines, items: personLines.map((line) => line.label),
+      subtotal, service, tax, discount, lines: personLines, items: personLines.map((line) => line.label),
     };
   });
   const floorTotal = shares.reduce((sum, share) => sum + share.rounded, 0);
@@ -127,14 +139,20 @@ export function calculateSplit(state: SplitState): SplitResult {
 
 export function encodeState(state: SplitState) {
   const bytes = new TextEncoder().encode(JSON.stringify(state));
-  return `v3.${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
+  return `v4.${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
     .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
+}
+
+export function assignEveryone(state: SplitState): SplitState {
+  const ids = state.people.map((person) => person.id);
+  return { ...state, items: state.items.map((item) => ({ ...item, people: [...ids] })) };
 }
 
 export function decodeState(value: string | null): SplitState | null {
   if (!value) return null;
   try {
-    const json = value.startsWith("v3.")
+    const versioned = value.startsWith("v4.") || value.startsWith("v3.");
+    const json = versioned
       ? new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(value.slice(3).replaceAll("-", "+").replaceAll("_", "/")), (char) => char.charCodeAt(0)))
       : decodeURIComponent(value);
     const parsed = JSON.parse(json) as Partial<SplitState>;
@@ -148,6 +166,11 @@ export function decodeState(value: string | null): SplitState | null {
       ...(typeof parsed.eventName === "string" ? { eventName: parsed.eventName } : {}),
       ...(typeof parsed.printedAt === "string" && Number.isFinite(Date.parse(parsed.printedAt)) ? { printedAt: parsed.printedAt } : {}),
       ...(typeof parsed.receiptId === "string" ? { receiptId: parsed.receiptId } : {}),
+      ...(cleanAmount(parsed.discount) ? { discount: cleanAmount(parsed.discount) } : {}),
+      ...(typeof parsed.merchant === "string" ? { merchant: parsed.merchant } : {}),
+      ...(typeof parsed.date === "string" ? { date: parsed.date } : {}),
+      ...(typeof parsed.taxDetected === "boolean" ? { taxDetected: parsed.taxDetected } : {}),
+      ...(typeof parsed.serviceDetected === "boolean" ? { serviceDetected: parsed.serviceDetected } : {}),
       mode: parsed.mode === "even" || parsed.mode === "perItem" ? parsed.mode : Array.isArray(parsed.items) && parsed.items.length ? "perItem" : "even",
       total: cleanAmount(parsed.total),
       taxPct: cleanAmount(parsed.taxPct),
@@ -163,6 +186,8 @@ export function decodeState(value: string | null): SplitState | null {
             label: String(item?.label ?? `Item ${index + 1}`),
             amount: cleanAmount(item?.amount),
             ...(item?.quantity !== undefined ? { quantity: itemQuantity(item) } : {}),
+            ...(cleanAmount(item?.discount) ? { discount: cleanAmount(item.discount) } : {}),
+            ...(item?.confidence !== undefined && Number.isFinite(Number(item.confidence)) ? { confidence: Number(item.confidence) } : {}),
             people: Array.isArray(item?.people) ? [...new Set(item.people.map(String))] : [],
           }))
         : [],
@@ -170,6 +195,11 @@ export function decodeState(value: string | null): SplitState | null {
   } catch {
     return null;
   }
+}
+
+function billDiscount(state: SplitState) {
+  const perItem = state.items.reduce((sum, item) => sum + cleanAmount(item.discount), 0);
+  return cleanAmount(state.discount) + perItem;
 }
 
 function cleanAmount(value: unknown) {

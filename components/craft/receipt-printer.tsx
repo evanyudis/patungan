@@ -34,6 +34,7 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     cancelAnimationFrame(pulseFrame.current);
     // Finish every compositor animation so ink, feed and shadow keep final values.
     animations.current.forEach((animation) => { try { animation.finish(); } catch { /* A detached animation may already be idle. */ } });
+    window.dispatchEvent(new CustomEvent("patungan-grand-total", { detail: { roll: !skipped } }));
     if (paper.current) {
       paper.current.style.willChange = "auto";
       const heading = paper.current.querySelector<HTMLElement>("[data-step-heading]");
@@ -103,48 +104,84 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
       const count = Math.min(18, distinct.length);
       const stops = Array.from({ length: count }, (_, index) => distinct[Math.ceil((index + 1) * distinct.length / count) - 1]);
       const repeat = duration <= 0.5;
-      const hold = Math.max(40, Math.min(70, (1960 - count * 110) / count));
-      const feed = Math.max(60, Math.min(110, (1960 - count * hold) / count));
-      const feedDuration = repeat ? 450 : count * (feed + hold);
+      const personBounds = new Set([...sheet.querySelectorAll<HTMLElement>("[data-feed=person]")].map((row) => Math.min(height, Math.ceil((row.getBoundingClientRect().bottom - top) / 3) * 3)));
+      const grandRow = sheet.querySelector<HTMLElement>("[data-feed=grand]");
+      const grandBoundary = grandRow ? Math.min(height, Math.ceil((grandRow.getBoundingClientRect().bottom - top) / 3) * 3) : null;
+      const wantedHold = stops.map((stop) => (personBounds.has(stop) ? 120 : 70));
+      const wantedFeed = stops.map(() => 110);
+      let holdScale = 1;
+      let feedScale = 1;
+      const wanted = wantedHold.reduce((sum, value) => sum + value, 0) + wantedFeed.reduce((sum, value) => sum + value, 0);
+      if (wanted > 1960) {
+        const holdSum = wantedHold.reduce((sum, value) => sum + value, 0);
+        const feedSum = wantedFeed.reduce((sum, value) => sum + value, 0);
+        let overflow = wanted - 1960;
+        const holdCut = Math.min(overflow, Math.max(0, holdSum - count * 40));
+        holdScale = holdSum > 0 ? (holdSum - holdCut) / holdSum : 1;
+        overflow -= holdCut;
+        const feedCut = Math.min(overflow, Math.max(0, feedSum - count * 60));
+        feedScale = feedSum > 0 ? (feedSum - feedCut) / feedSum : 1;
+      }
+      const holdFor = wantedHold.map((value) => Math.max(40, Math.round(value * holdScale)));
+      const feedFor = wantedFeed.map((value) => Math.max(60, Math.round(value * feedScale)));
       const delay = repeat ? 0 : 240;
-      const total = feedDuration + delay;
+      const stepPlan = stops.map((printed, index) => ({ printed, feed: feedFor[index], hold: holdFor[index] }));
+      const feedDuration = repeat ? 450 : stepPlan.reduce((sum, step) => sum + step.feed + step.hold, 0);
+      const total = repeat ? 450 : feedDuration + delay;
       const keys: Keyframe[] = [{ transform: transform(0), offset: 0, easing: "linear" }];
-      const holds: number[] = [];
+      const burns: number[] = [];
+      const stepStarts: number[] = [];
       if (!repeat) keys.push({ transform: transform(0), offset: delay / total, easing: easeOut });
-      stops.forEach((printed, index) => {
-        const burn = delay + index * (feed + hold) + feed;
-        holds.push(burn);
+      let cursor = delay;
+      stepPlan.forEach((step) => {
+        stepStarts.push(cursor);
+        cursor += step.feed;
+        burns.push(cursor);
         if (!repeat) {
-          const lean = burn > total - 300 ? Math.max(0, (total - burn) / 300) * 4 : 4;
-          keys.push({ transform: transform(printed, lean), offset: burn / total, easing: "linear" });
-          keys.push({ transform: transform(printed, lean), offset: (burn + hold) / total, easing: easeOut });
+          const lean = cursor > total - 300 ? Math.max(0, (total - cursor) / 300) * 4 : 4;
+          keys.push({ transform: transform(step.printed, lean), offset: cursor / total, easing: "linear" });
+          cursor += step.hold;
+          keys.push({ transform: transform(step.printed, lean), offset: Math.min(1, cursor / total), easing: easeOut });
         }
       });
       if (repeat) keys.push({ transform: transform(height), offset: 1 });
       else keys[keys.length - 1] = { transform: transform(height), offset: 1 };
       const feedAnimation = sheet.animate(keys, { duration: total, fill: "both", easing: repeat ? easeOut : "linear" });
       animations.current = [feedAnimation, drop.animate([{ opacity: 0 }, { opacity: 1 }], { delay, duration: feedDuration, fill: "both" })];
+      const grandStep = grandBoundary == null ? -1 : stops.findIndex((stop) => stop >= height - grandBoundary);
+      if (repeat) window.dispatchEvent(new CustomEvent("patungan-grand-total", { detail: { roll: false } }));
       if (!repeat) {
         animations.current.push(head.animate([{ transform: "translateX(0px)" }, { transform: "translateX(1.5px)" }, { transform: "translateX(-1px)" }, { transform: "translateX(0px)" }], { delay: 120, duration: 120, easing: "linear" }));
         rows.forEach((row, index) => {
           // The leading edge exits first; develop the row as it crosses the head.
           const step = stops.findIndex((stop) => stop >= height - boundaries[index]);
-          animations.current.push(row.animate([{ opacity: 0.3 }, { opacity: 1 }], { delay: holds[Math.max(0, step)], duration: 160, easing: "ease-out", fill: "both" }));
+          animations.current.push(row.animate([{ opacity: 0.3 }, { opacity: 1 }], { delay: burns[Math.max(0, step)] ?? delay, duration: 160, easing: "ease-out", fill: "both" }));
         });
-        holds.forEach((start, index) => {
-          const amplitude = (1 - index / count) * (index % 2 ? -1 : 1);
-          animations.current.push(head.animate([{ transform: `translateX(${amplitude}px)` }, { transform: `translateX(${-amplitude}px)` }, { transform: "translateX(0px)" }], { delay: start, duration: hold, easing: "linear" }));
+        burns.forEach((start, index) => {
+          const amplitude = (1 - index / Math.max(1, count)) * (index % 2 ? -1 : 1);
+          animations.current.push(head.animate([{ transform: `translateX(${amplitude}px)` }, { transform: `translateX(${-amplitude}px)` }, { transform: "translateX(0px)" }], { delay: start, duration: holdFor[index], easing: "linear" }));
         });
         // Haptics follow the compositor clock; there are no frame-by-frame React updates.
         let pulse = 0;
-        const starts = holds.map((time) => time - feed).slice(0, 12);
+        const starts = stepStarts.slice(0, 12);
+        const grandAt = grandStep >= 0 ? stepStarts[grandStep] : -1;
+        let grandPulsed = grandAt < 0;
+        const canVibrate = !reduced && "vibrate" in navigator;
         function haptics() {
           if (completed.current) return;
           const time = Number(feedAnimation.currentTime ?? 0);
-          if (pulse < starts.length && time >= starts[pulse]) { navigator.vibrate?.(3); pulse++; }
-          if (pulse < starts.length) pulseFrame.current = requestAnimationFrame(haptics);
+          if (pulse < starts.length && time >= starts[pulse]) {
+            if (canVibrate) navigator.vibrate?.(3);
+            pulse += 1;
+          }
+          if (!grandPulsed && time >= grandAt) {
+            grandPulsed = true;
+            if (canVibrate) navigator.vibrate?.(8);
+            window.dispatchEvent(new CustomEvent("patungan-grand-total", { detail: { roll: true } }));
+          }
+          if (pulse < starts.length || !grandPulsed) pulseFrame.current = requestAnimationFrame(haptics);
         }
-        if ("vibrate" in navigator) pulseFrame.current = requestAnimationFrame(haptics);
+        pulseFrame.current = requestAnimationFrame(haptics);
       }
       if (origin) {
         const offset = origin.top - head.getBoundingClientRect().top;
@@ -183,6 +220,7 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
   }, [printKey, duration, ready, present, reduced, complete, finish, origin]);
 
   return <div {...props} className={`printer receipt-printer-${layout} ${className}`} data-printing={printing}>
+    <p className="printer-status">{printing ? "Mencetak…" : "Selesai"}</p>
     <div ref={slot} className="printer-slot" aria-hidden="true" />
     <div className="printer-lip" aria-hidden="true" />
     <div className="paper-window" role="region" aria-label="Struk tercetak" onPointerDownCapture={finish} onClickCapture={(event) => {

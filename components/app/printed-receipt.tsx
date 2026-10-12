@@ -4,9 +4,10 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/
 import { Button } from "@/components/ui/button";
 import { flushSync } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { RollingNumber } from "@/components/craft/rolling-number";
+import { avatarPair } from "@/lib/avatar";
 import { currency, type PersonShare, type SplitResult, type SplitState } from "@/lib/split";
 
 type ReceiptContextValue = {
@@ -63,11 +64,12 @@ export function PrintedReceipt({ state, result, href }: { state: SplitState; res
 
 function ReceiptHeader() {
   const { state } = useReceipt();
-  const date = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
+  const printed = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
+  const place = state.merchant || state.eventName;
   return <header className="thermal-header">
     <h1 data-step-heading tabIndex={-1}>PATUNGAN</h1>
-    {state.eventName ? <p>{state.eventName}</p> : null}
-    <p>{date}</p>
+    {place ? <p>{place}</p> : null}
+    <p>{state.date || printed}</p>
     <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
   </header>;
 }
@@ -78,13 +80,11 @@ function ReceiptSummary() {
     state.servicePct > 0 && !state.serviceIncluded ? `Service ${state.servicePct}%` : ""].filter(Boolean);
   const status = added.length ? `+ ${added.join(" · ")}` : state.taxPct > 0 && state.taxIncluded ? "Sudah termasuk pajak" : "Belum termasuk pajak";
   return <section className="thermal-group-summary" aria-label="Ringkasan patungan">
-    {result.shares.map((share) => <ReceiptLine key={share.id} label={share.name}>
+    {result.shares.map((share) => <ReceiptLine key={share.id} label={share.name} feed="person">
       <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
     </ReceiptLine>)}
     <p className="thermal-note">{status}</p>
-    <motion.div className="thermal-line thermal-grand-total" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] as const }}>
-      <span title="Grand total">Grand total</span><i aria-hidden="true" /><RollingNumber value={result.roundedTotal} className="thermal-amount" />
-    </motion.div>
+    <GrandTotal value={result.roundedTotal} />
   </section>;
 }
 
@@ -115,7 +115,8 @@ function ReceiptPersonDetail({ share }: { share: PersonShare }) {
         <span>{line.quantity}</span><span>{currency.format(line.amount)}</span>
       </div>)}
       <div className="thermal-breakdown">
-        <ReceiptLine label="Subtotal"><span>{currency.format(share.subtotal)}</span></ReceiptLine>
+        {share.discount > 0 ? <ReceiptLine label="Diskon"><span>-{currency.format(Math.round(share.discount))}</span></ReceiptLine> : null}
+        <ReceiptLine label="Subtotal"><span>{currency.format(share.discount > 0 ? share.subtotal - share.discount : share.subtotal)}</span></ReceiptLine>
         {state.servicePct > 0 ? <ReceiptLine label={`Service ${state.servicePct}%`}><span>{currency.format(share.service)}</span></ReceiptLine> : null}
         {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%`}><span>{currency.format(share.tax)}</span></ReceiptLine> : null}
       </div>
@@ -137,6 +138,28 @@ function ReceiptFooter() {
   </footer>;
 }
 
-function ReceiptLine({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="thermal-line"><span title={label}>{label}</span><i aria-hidden="true" />{children}</div>;
+function GrandTotal({ value }: { value: number }) {
+  const reduced = useReducedMotion();
+  const [landed, setLanded] = useState(false);
+  const [snap, setSnap] = useState(false);
+  useEffect(() => {
+    if (reduced) return;
+    const land = (event: Event) => {
+      setSnap((event as CustomEvent<{ roll?: boolean }>).detail?.roll === false);
+      setLanded(true);
+    };
+    window.addEventListener("patungan-grand-total", land);
+    return () => window.removeEventListener("patungan-grand-total", land);
+  }, [reduced]);
+  const shown = reduced || landed ? value : 0;
+  return <motion.div className="thermal-line thermal-grand-total" data-feed="grand" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] as const }}>
+    <span title="Grand total">Grand total</span><i aria-hidden="true" /><RollingNumber value={shown} duration={snap || reduced ? 0 : 0.3} label={currency.format(value)} className="thermal-amount" />
+  </motion.div>;
+}
+
+function ReceiptLine({ label, children, feed }: { label: string; children: ReactNode; feed?: "person" }) {
+  return <div className="thermal-line" data-feed={feed}>
+    <span title={label}>{feed === "person" ? <span className="thermal-avatar" style={{ background: avatarPair(label).bg }} aria-hidden="true" /> : null}{label}</span>
+    <i aria-hidden="true" />{children}
+  </div>;
 }

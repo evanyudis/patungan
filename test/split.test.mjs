@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calculateSplit, decodeState, encodeState, initialState, restorePerson } from "../lib/split.ts";
+import { assignEveryone, calculateSplit, decodeState, encodeState, initialState, restorePerson } from "../lib/split.ts";
 
 const firstPerson = { id: "a", name: "A" };
 const soloState = { ...initialState, people: [firstPerson], payerId: "a" };
@@ -188,7 +188,7 @@ test("v3 receipt metadata, included fees, and quantities survive URL sharing", (
 test("v3 share URLs are compact and malformed base64 is rejected", () => {
   const state = { ...initialState, eventName: "Makan bersama keluarga 👪", items: [{ ...initialState.items[0], label: "Es teh", amount: 30000, quantity: 3 }] };
   const encoded = encodeState(state);
-  assert(encoded.startsWith("v3."));
+  assert(encoded.startsWith("v4."));
   assert.deepEqual(decodeState(encoded), state);
   assert(encoded.length < encodeURIComponent(JSON.stringify(state)).length);
   assert.equal(decodeState("v3.%broken"), null);
@@ -232,6 +232,65 @@ test("the second participant receives only a nonnegative rounding remainder", ()
       }
     }
   }
+});
+
+test("discount is split pro-rata across three people", () => {
+  const result = calculateSplit({
+    ...initialState,
+    discount: 12000,
+    payerId: "a",
+    people: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }],
+    items: [
+      { id: "1", label: "A", amount: 60000, quantity: 1, people: ["a"] },
+      { id: "2", label: "B", amount: 30000, quantity: 1, people: ["b"] },
+      { id: "3", label: "C", amount: 30000, quantity: 1, people: ["c"] },
+    ],
+  });
+  assert.equal(result.roundedTotal, 108000);
+  assert.deepEqual(result.shares.map((share) => share.discount), [6000, 3000, 3000]);
+  assert.deepEqual(result.shares.map((share) => share.rounded), [54000, 27000, 27000]);
+  assert.equal(result.shares.reduce((sum, share) => sum + share.rounded, 0), result.roundedTotal);
+});
+
+test("discount combined with included tax stays inside the menu price", () => {
+  const result = calculateSplit({
+    ...initialState,
+    mode: "even",
+    total: 115000,
+    discount: 11500,
+    taxPct: 10,
+    taxIncluded: true,
+    payerId: "a",
+    people: [{ id: "a", name: "A" }],
+    items: [],
+  });
+  assert.equal(result.roundedTotal, 103500);
+  assert.equal(result.shares[0].rounded, 103500);
+  assert.equal(Math.round(result.shares[0].tax), 9409);
+  assert.equal(result.shares[0].discount, 11500);
+});
+
+test("v3 links still decode after the v4 codec bump", () => {
+  const state = { ...initialState, merchant: "Windy's", date: "10/01/2020", discount: 5000, eventName: "Makan" };
+  const encoded = encodeState(state);
+  assert.equal(encoded.slice(0, 3), "v4.");
+  assert.deepEqual(decodeState(`v3.${encoded.slice(3)}`), state);
+  assert.deepEqual(decodeState(encoded), state);
+});
+
+test("bagi rata assigns every item to everyone", () => {
+  const state = assignEveryone({
+    ...initialState,
+    payerId: "a",
+    people: [{ id: "a", name: "A" }, { id: "b", name: "B" }],
+    items: [
+      { id: "1", label: "Nasi", amount: 20000, quantity: 1, people: [] },
+      { id: "2", label: "Teh", amount: 10000, quantity: 1, people: ["a"] },
+    ],
+  });
+  assert.deepEqual(state.items.map((item) => item.people), [["a", "b"], ["a", "b"]]);
+  const result = calculateSplit(state);
+  assert.deepEqual(result.shares.map((share) => share.rounded), [15000, 15000]);
 });
 
 test("legacy Aku entries are ordinary participants and unknown payers fall back to the first", () => {

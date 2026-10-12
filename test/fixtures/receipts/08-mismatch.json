@@ -1,0 +1,7 @@
+{
+  "items": [
+    { "label": "Nasi Goreng", "qty": 1, "unit": 10000 }
+  ],
+  "total": 15000,
+  "warnings": ["Total bon beda Rp 5.000 dari hitungan. Cek lagi ya."]
+}

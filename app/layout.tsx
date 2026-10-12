@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/app/service-worker-register";
+import { ViewportFit } from "@/components/app/viewport-fit";
 import { receiptFont } from "@/lib/receipt-font";
 import "./globals.css";
 
@@ -21,8 +22,11 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    icon: "/icon.svg",
-    apple: "/apple-touch-icon.svg",
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -42,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="id" className={`${inter.variable} ${receiptFont.variable} font-sans antialiased`}>
       <body>
         <ServiceWorkerRegister />
+        <ViewportFit />
         {children}
       </body>
     </html>

@@ -1,0 +1,9 @@
+{
+  "merchant": "Warung Bu Siti",
+  "items": [
+    { "label": "Nasi Goreng", "qty": 2, "unit": 25000 },
+    { "label": "Es Teh", "qty": 1, "unit": 8000 }
+  ],
+  "total": 58000,
+  "warnings": []
+}
