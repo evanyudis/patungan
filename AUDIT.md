@@ -35,3 +35,12 @@
 - Replaced digit entrances with ten-digit reels; reduced motion skips travel.
 - Gallery entries now have working demos on mobile, real source bundles, and companion CSS.
 - Verified production browser flows, legacy receipt links, reduced motion, widths of 320/390/768px, and offline reloads. Native keyboard, safe areas, haptics, 60fps, and the human 30-second goal remain hardware/usability checks.
+
+
+## v3 printed receipt
+
+- Replaced the tear-off and paid-button entries with a stationary printer slot and reversible rubber stamp. The receipt is the only paper metaphor.
+- Kept input navigation immediate. Print uses only counter-translated clipping layers, runs for at most two seconds, and can be skipped by touch, focus, or scrolling. Reduced motion reveals the paper immediately.
+- Added quantity-aware shared item lines and included/added fee breakdowns; legacy bills retain their old schema defaults.
+- Added stable print metadata and compact versioned URL sharing with local SVG QR generation. Old JSON links and craft routes remain supported.
+- Retained offline shell precaching and copyable real component source. Device performance, native keyboard/safe-area behavior, and camera QR scanning remain physical-device checks.

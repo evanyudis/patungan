@@ -8,13 +8,12 @@ test("all five copyable entries contain current real source and compile without 
   assert.equal(Object.keys(craftSource).length, 5);
   for (const [slug, source] of Object.entries(craftSource)) {
     const real = await readFile(new URL(`../components/craft/${slug}.tsx`, import.meta.url), "utf8");
-    const body = real.replace(/^"use client";\s*/u, "").replace(/^import \{ [^}]+ \} from "[^"]+";\n/gmu, "");
-    assert(source.includes(body), `${slug}: stale copy`);
+    assert(source.includes(real), `${slug}: stale copy`);
     assert(!/from "[@.]/u.test(source), `${slug}: app-specific import`);
     const result = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX }, reportDiagnostics: true });
     assert.equal(result.diagnostics?.length ?? 0, 0, `${slug}: invalid TSX`);
     assert(source.includes("Companion CSS"));
   }
-  assert(craftSource["lunas-tear-row"].includes("export function PaidButton("));
-  assert(craftSource["lunas-tear-row"].includes("export function RollingNumber("));
+  assert(craftSource["receipt-printer"].includes("export function ReceiptPrinter("));
+  assert(craftSource["lunas-stamp"].includes("export function LunasStamp("));
 });

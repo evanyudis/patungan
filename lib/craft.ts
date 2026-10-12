@@ -1,17 +1,17 @@
 import { AddPersonFlow } from "@/components/craft/add-person-flow";
 import { AssigningChipsDemo } from "@/components/craft/assigning-chips";
-import { LunasTearRowDemo } from "@/components/craft/lunas-tear-row";
-import { PaidButtonDemo } from "@/components/craft/paid-button";
+import { ReceiptPrinterDemo } from "@/components/craft/receipt-printer";
+import { LunasStampDemo } from "@/components/craft/lunas-stamp";
 import { RollingNumberDemo } from "@/components/craft/rolling-number";
 
 export const craftEntries = [
   {
-    slug: "lunas-tear-row",
+    slug: "receipt-printer",
     number: "01",
-    title: "Lunas tear-off row",
+    title: "Receipt printer",
     date: "2026-10-12",
-    story: "Baris yang sudah lunas sobek turun dari struk, lalu bisa dijahit balik tanpa kehilangan urutan.",
-    Component: LunasTearRowDemo,
+    story: "Struk keluar dari slot, lalu bisa digeser tanpa menggerakkan printernya.",
+    Component: ReceiptPrinterDemo,
   },
   {
     slug: "rolling-number",
@@ -30,12 +30,12 @@ export const craftEntries = [
     Component: AssigningChipsDemo,
   },
   {
-    slug: "paid-button",
+    slug: "lunas-stamp",
     number: "04",
-    title: "Tombol Lunas",
+    title: "Lunas stamp",
     date: "2026-10-12",
-    story: "Satu tombol kecil untuk momen selesai: tekan, centang tergambar, dan beres.",
-    Component: PaidButtonDemo,
+    story: "Cap lunas menandai yang sudah bayar tanpa memindahkan bagian mereka.",
+    Component: LunasStampDemo,
   },
   {
     slug: "add-person-flow",

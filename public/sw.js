@@ -1,5 +1,5 @@
-const CACHE = "patungan-v2";
-const SHELL = ["/", "/craft", "/manifest.webmanifest", "/craft/lunas-tear-row", "/craft/rolling-number", "/craft/assigning-chips", "/craft/paid-button", "/craft/add-person-flow"];
+const CACHE = "patungan-v3";
+const SHELL = ["/", "/craft", "/manifest.webmanifest", "/craft/receipt-printer", "/craft/rolling-number", "/craft/assigning-chips", "/craft/lunas-stamp", "/craft/add-person-flow"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

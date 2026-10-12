@@ -5,9 +5,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AssigningChips } from "@/components/craft/assigning-chips";
 import { PersonChips } from "@/components/craft/add-person-flow";
-import { LunasTearRow } from "@/components/craft/lunas-tear-row";
-import { RollingNumber } from "@/components/craft/rolling-number";
-import { calculateSplit, createId, currency, decodeState, encodeState, initialState, restorePerson, type BillItem, type Person, type SplitMode, type SplitState } from "@/lib/split";
+import { ReceiptPrinter } from "@/components/craft/receipt-printer";
+import { PrintedReceipt } from "./printed-receipt";
+import { calculateSplit, createId, decodeState, encodeState, initialState, restorePerson, type BillItem, type Person, type SplitMode, type SplitState } from "@/lib/split";
 
 const storageKey = "patungan:last-state";
 const stepParam = "step";
@@ -35,12 +35,19 @@ export function PatunganApp() {
   const [step, setStep] = useState<StepIndex>(0);
   const [personName, setPersonName] = useState("");
   const [copied, setCopied] = useState(false);
+  const [printDuration, setPrintDuration] = useState(0.45);
   const [ready, setReady] = useState(false);
   const [shareError, setShareError] = useState("");
   const [deletedPerson, setDeletedPerson] = useState<DeletedPerson | null>(null);
-  const [direction, setDirection] = useState(1);
   const reduceMotion = useReducedMotion();
   const result = useMemo(() => calculateSplit(state), [state]);
+  const shareHref = useMemo(() => {
+    if (!ready) return "";
+    const url = new URL(window.location.href);
+    url.searchParams.set("s", encodeState(state));
+    url.searchParams.set(stepParam, "3");
+    return url.toString();
+  }, [state, ready]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -52,7 +59,9 @@ export function PatunganApp() {
       // Storage can be unavailable; the URL still keeps the bill.
     }
     const nextState = fromUrl ?? fromStorage ?? initialState;
-    setState(nextState);
+    setState(isCompleteBill(nextState) && !nextState.printedAt
+      ? { ...nextState, printedAt: new Date().toISOString(), receiptId: createId("struk").toUpperCase() }
+      : nextState);
     setStep(readStep(params.get(stepParam)) ?? (fromUrl && isCompleteBill(nextState) ? 3 : 0));
     setReady(true);
   }, []);
@@ -91,13 +100,16 @@ export function PatunganApp() {
   const invalidReason = getInvalidReason(state, step);
 
   function goTo(next: StepIndex) {
-    setDirection(next > step ? 1 : -1);
     setStep(next);
     setShareError("");
   }
 
   function nextStep() {
     if (invalidReason) return;
+    if (step === 2) {
+      setPrintDuration(state.printedAt ? 0.5 : Math.min(2, 1.2 + state.items.length * 0.08 + state.people.length * 0.1));
+      setState((current) => ({ ...current, printedAt: new Date().toISOString(), receiptId: current.receiptId || createId("struk").toUpperCase() }));
+    }
     if (step < 3) goTo((step + 1) as StepIndex);
     else copyLink();
   }
@@ -148,7 +160,7 @@ export function PatunganApp() {
   function addItem() {
     setState((current) => ({
       ...current,
-      items: [...current.items, { id: createId("item"), label: "", amount: 0, people: current.people.map((person) => person.id) }],
+      items: [...current.items, { id: createId("item"), label: "", amount: 0, quantity: 1, people: current.people.map((person) => person.id) }],
     }));
   }
 
@@ -162,81 +174,69 @@ export function PatunganApp() {
   }
 
   async function copyLink() {
-    const url = new URL(window.location.href);
-    url.searchParams.set("s", encodeState(state));
-    url.searchParams.set(stepParam, "3");
     setShareError("");
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Patungan", url: shareHref });
+        pulse(12);
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
     try {
-      if (navigator.share) {
-        await navigator.share({ title: "Patungan", url: url.toString() });
-      } else {
-        await navigator.clipboard.writeText(url.toString());
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1500);
-      }
+      await navigator.clipboard.writeText(shareHref);
+      setCopied(true);
       pulse(12);
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setShareError("Link belum dibagikan. Salin alamat halaman dari browser.");
-      }
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setShareError("Link belum dibagikan. Salin alamat halaman dari browser.");
     }
   }
 
-  const variants = {
-    enter: (dir: number) => (reduceMotion ? { opacity: 1 } : { opacity: 0, x: dir * 28 }),
-    center: { opacity: 1, x: 0 },
-    exit: (dir: number) => (reduceMotion ? { opacity: 0 } : { opacity: 0, x: dir * -28 }),
-  };
+  if (!ready) return <main className="safe-page mx-auto max-w-[440px]" aria-busy="true"><p role="status" className="text-sm text-[var(--muted)]">Menyiapkan Patungan…</p></main>;
 
   return (
-    <main className="safe-page safe-page-bottom mx-auto flex min-h-dvh w-full max-w-[440px] flex-col">
-      <header className="sticky top-0 z-10 -mx-4 bg-[color-mix(in_oklch,var(--paper)_88%,transparent)] px-4 pb-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
+    <main className={`safe-page safe-page-bottom mx-auto flex w-full max-w-[440px] flex-col ${step === 3 ? "print-page" : "min-h-dvh"}`}>
+      <header className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3 pt-[env(safe-area-inset-top,0px)]">
         <div className="grid grid-cols-[44px_1fr_64px] items-center">
           <button type="button" onClick={() => goTo((step - 1) as StepIndex)} disabled={step === 0} aria-label="Kembali" className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--ink)] disabled:opacity-0">
             <ChevronLeft className="size-6" aria-hidden="true" />
           </button>
           <div className="text-center">
             <p className="text-[17px] font-semibold leading-6">{steps[step]}</p>
-            <p className="font-numeric text-xs text-[var(--muted)]">{step + 1} dari 4</p>
+            {step < 3 ? <p className="font-numeric text-xs text-[var(--muted)]">{step + 1} dari 3</p> : null}
           </div>
           <a href="/craft" className="inline-flex min-h-11 items-center justify-self-end rounded-full px-3 py-2 text-sm font-medium text-[var(--accent)]">
             Craft
           </a>
         </div>
-        <div className="mt-2 h-1 rounded-full bg-[var(--fill)]">
-          <div className="h-full rounded-full bg-[var(--accent)] origin-left motion-safe:transition-transform duration-200 ease-[var(--ease-out)]" style={{ transform: `scaleX(${(step + 1) / steps.length})` }} />
+        <div className={`mt-2 h-0.5 bg-[var(--fill)] ${step === 3 ? "hidden" : ""}`}>
+          <div className="h-full rounded-full bg-[var(--accent)] origin-left motion-safe:transition-transform duration-200 ease-[var(--ease-out)]" style={{ transform: `scaleX(${(step + 1) / 3})` }} />
         </div>
       </header>
 
-      <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-        <motion.section
-          key={step}
-          custom={direction}
-          variants={variants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="flex-1 py-5"
+      <section
+          className={step === 3 ? "min-h-0 flex-1 pt-3" : "flex-1 py-5"}
         >
           {step === 0 ? (
             <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setState={setState} deletedPerson={deletedPerson} undoRemovePerson={undoRemovePerson} reduceMotion={Boolean(reduceMotion)} />
           ) : null}
           {step === 1 ? <OrderStep state={state} setState={setState} setMode={setMode} updateItem={updateItem} addItem={addItem} removeItem={removeItem} onContinue={nextStep} /> : null}
           {step === 2 ? <FeesStep state={state} setState={setState} onContinue={nextStep} /> : null}
-          {step === 3 ? <ReceiptStep state={state} setState={setState} result={result} goTo={goTo} /> : null}
-        </motion.section>
-      </AnimatePresence>
+          {step === 3 ? <ReceiptStep state={state} setState={setState} result={result} goTo={goTo} href={shareHref} duration={printDuration} /> : null}
+      </section>
 
       <div className="safe-bottom-bar fixed z-20 mx-auto w-full max-w-[408px]">
         {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-sm text-[var(--danger)]">{shareError}</p> : null}
         <button
-          type="button"
-          onClick={nextStep}
+          type={step === 1 || step === 2 ? "submit" : "button"}
+          form={step === 1 ? "order-step" : step === 2 ? "fees-step" : undefined}
+          onClick={step === 1 || step === 2 ? undefined : nextStep}
           disabled={!ready || Boolean(invalidReason)}
           className="flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white shadow-[var(--surface-shadow)] active:scale-[0.98] disabled:bg-[var(--fill-strong)] disabled:text-[var(--muted)] motion-safe:transition-[transform,background-color]"
         >
-          {invalidReason || (step === 3 ? (copied ? "Link tersalin" : "Bagikan") : "Lanjut")}
+          {invalidReason || (step === 3 ? (copied ? "Link tersalin" : "Bagikan struk") : step === 2 ? "Cetak struk" : "Lanjut")}
         </button>
       </div>
     </main>
@@ -256,7 +256,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
 }) {
   return (
     <div className="space-y-5">
-      <StepIntro title="Mulai dari nama dulu." body="Tambah teman. Pilih nama yang bayar di kasir; geser ke kanan untuk hapus." />
+      <StepIntro title="Siapa yang ikut makan?" body="Tambah teman. Pilih nama yang bayar di kasir; geser ke kanan untuk hapus." />
       <form
         className="group-list p-2"
         onSubmit={(event) => {
@@ -264,13 +264,13 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
           addPerson();
         }}
       >
-        <label className="row">
-          <span className="row-label">Nama teman</span>
-          <input value={personName} onChange={(event) => setPersonName(event.target.value)} placeholder="Nama" autoCapitalize="words" autoComplete="off" enterKeyHint="done" className="row-input text-right" />
+        <div className="row">
+          <label htmlFor="person-name" className="row-label">Nama teman</label>
+          <input id="person-name" value={personName} onChange={(event) => setPersonName(event.target.value)} placeholder="Nama" autoCapitalize="words" autoComplete="off" enterKeyHint="done" className="row-input text-right" />
           <button type="submit" aria-label="Tambah orang" className="grid min-h-11 min-w-11 place-items-center rounded-full bg-[var(--accent)] text-white active:scale-[0.96] motion-safe:transition-transform">
             <Plus className="size-5" aria-hidden="true" />
           </button>
-        </label>
+        </div>
       </form>
 
       <PersonChips people={state.people} payerId={state.payerId} onPayerChange={(payerId) => setState((current) => ({ ...current, payerId }))} onRemove={removePerson} />
@@ -300,8 +300,12 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
   onContinue: () => void;
 }) {
   return (
-    <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); onContinue(); }}>
-      <StepIntro title="Pilih cara paling cepat." body="Bagi rata cukup isi total. Kalau mau detail, pindah ke per item dan tap nama di tiap pesanan." />
+    <form id="order-step" className="space-y-5" onSubmit={(event) => { event.preventDefault(); onContinue(); }}>
+      <StepIntro title="Apa yang dipesan?" body="Isi harga per porsi dan jumlahnya. Pilih orang yang berbagi tiap pesanan." />
+      <label className="row border-b border-[var(--line)]">
+        <span className="row-label">Tempat / acara</span>
+        <input value={state.eventName || ""} onChange={(event) => setState((current) => ({ ...current, eventName: event.target.value }))} placeholder="Opsional" className="row-input text-right" />
+      </label>
       <div className="segmented" role="group" aria-label="Mode bagi">
         <ModeButton active={state.mode === "even"} onClick={() => setMode("even")}>Bagi rata</ModeButton>
         <ModeButton active={state.mode === "perItem"} onClick={() => setMode("perItem")}>Per item</ModeButton>
@@ -324,7 +328,8 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
                   <Trash2 className="size-4" aria-hidden="true" />
                 </button>
               </div>
-              <NumberField label="Harga" value={item.amount} onChange={(amount) => updateItem(item.id, { amount })} />
+              <NumberField label="Harga per porsi" value={item.amount} onChange={(amount) => updateItem(item.id, { amount })} />
+              <NumberField label="Jumlah" value={item.quantity ?? 1} onChange={(quantity) => updateItem(item.id, { quantity })} />
               <div className="px-3 pb-3">
                 <p className="mb-2 text-sm font-medium text-[var(--muted)]">Dibagi ke</p>
                 <AssigningChips people={state.people} value={item.people} onChange={(people) => updateItem(item.id, { people })} />
@@ -346,76 +351,35 @@ function FeesStep({ state, setState, onContinue }: { state: SplitState; setState
   const serviceOn = state.servicePct > 0;
 
   return (
-    <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); onContinue(); }}>
+    <form id="fees-step" className="space-y-5" onSubmit={(event) => { event.preventDefault(); onContinue(); }}>
       <StepIntro title="Ada biaya tambahan?" body="Aktifkan sesuai struk. Pajak dan service tidak dihitung kalau dimatikan." />
       <div className="group-list p-2">
-        <FeeRow label="Pajak" enabled={taxOn} value={state.taxPct || 11} onEnabledChange={(enabled) => setState((current) => ({ ...current, taxPct: enabled ? 11 : 0 }))} onValueChange={(taxPct) => setState((current) => ({ ...current, taxPct }))} />
+        <FeeRow label="Pajak / PB1" enabled={taxOn} value={state.taxPct || 10} onEnabledChange={(enabled) => setState((current) => ({ ...current, taxPct: enabled ? 10 : 0 }))} onValueChange={(taxPct) => setState((current) => ({ ...current, taxPct }))} included={Boolean(state.taxIncluded)} onIncludedChange={(taxIncluded) => setState((current) => ({ ...current, taxIncluded }))} />
         <div className="mx-3 border-t border-[var(--line)]" />
-        <FeeRow label="Service" enabled={serviceOn} value={state.servicePct || 10} onEnabledChange={(enabled) => setState((current) => ({ ...current, servicePct: enabled ? 10 : 0 }))} onValueChange={(servicePct) => setState((current) => ({ ...current, servicePct }))} />
+        <FeeRow label="Service" enabled={serviceOn} value={state.servicePct || 5} onEnabledChange={(enabled) => setState((current) => ({ ...current, servicePct: enabled ? 5 : 0 }))} onValueChange={(servicePct) => setState((current) => ({ ...current, servicePct }))} included={Boolean(state.serviceIncluded)} onIncludedChange={(serviceIncluded) => setState((current) => ({ ...current, serviceIncluded }))} />
       </div>
     </form>
   );
 }
 
-function ReceiptStep({ state, setState, result, goTo }: {
+function ReceiptStep({ state, setState, result, goTo, href, duration }: {
   state: SplitState;
   setState: React.Dispatch<React.SetStateAction<SplitState>>;
   result: ReturnType<typeof calculateSplit>;
   goTo: (step: StepIndex) => void;
+  href: string;
+  duration: number;
 }) {
-  const reduceMotion = useReducedMotion();
-  const unpaidShares = result.shares.filter((share) => !share.paid);
-  const paidShares = result.shares.filter((share) => share.paid);
-  const setSharePaid = (id: string, paid: boolean) => {
-    setState((current) => ({ ...current, paid: { ...current.paid, [id]: paid } }));
-  };
-
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2">
-        <SummaryButton label="Orang" value={`${state.people.length}`} onClick={() => goTo(0)} />
-        <SummaryButton label="Pesanan" value={state.mode === "even" ? "Rata" : `${state.items.length}`} onClick={() => goTo(1)} />
-        <SummaryButton label="Biaya" value={`${state.taxPct + state.servicePct}%`} onClick={() => goTo(2)} />
-      </div>
-      <div>
-        <motion.div layout={reduceMotion ? false : "position"} transition={{ duration: reduceMotion ? 0 : 0.26 }} className="rounded-[16px] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
-          <div>
-            <p className="text-sm text-[var(--muted)]">Total patungan</p>
-            <div className="mt-2">
-              <RollingNumber value={result.roundedTotal} />
-            </div>
-          </div>
-          <div className="receipt-row-stack mt-5 space-y-2">
-            <AnimatePresence initial={false}>
-              {unpaidShares.map((share) => (
-                <LunasTearRow key={share.id} share={share} payerId={result.payer.id} paid={false} onPaidChange={(paid) => setSharePaid(share.id, paid)} exitDown />
-              ))}
-            </AnimatePresence>
-          </div>
-          <div className="font-numeric rounded-[14px] bg-[var(--fill)] p-3 text-sm text-[var(--muted)]">
-            Sisa pembulatan {currency.format(result.remainder)} masuk ke {result.payer.name}.
-          </div>
-        </motion.div>
-        <AnimatePresence initial={false}>
-          {paidShares.length ? (
-            <motion.div
-              layout={reduceMotion ? false : "position"}
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={reduceMotion ? { duration: 0, ease: "easeOut" } : { type: "spring", duration: 0.26, bounce: 0 }}
-              className="receipt-paid-stub mt-3 rounded-b-[16px] bg-[var(--paper-soft)] p-3 shadow-[var(--surface-shadow)]"
-            >
-              <p className="mb-2 px-1 text-xs font-semibold uppercase text-[var(--muted)]">Lunas</p>
-              <div className="space-y-2">
-                {paidShares.map((share) => (
-                  <LunasTearRow key={share.id} share={share} payerId={result.payer.id} paid onPaidChange={(paid) => setSharePaid(share.id, paid)} compact />
-                ))}
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      </div>
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      <nav className="flex shrink-0 justify-center gap-2" aria-label="Edit struk">
+        <button type="button" onClick={() => goTo(0)} className="min-h-11 px-1 text-sm text-[var(--muted)]">Ubah orang</button>
+        <button type="button" onClick={() => goTo(1)} className="min-h-11 px-1 text-sm text-[var(--muted)]">Ubah pesanan</button>
+        <button type="button" onClick={() => goTo(2)} className="min-h-11 px-1 text-sm text-[var(--muted)]">Ubah biaya</button>
+      </nav>
+      <ReceiptPrinter className="receipt-printer-app" duration={duration}>
+        <PrintedReceipt state={state} result={result} href={href} onPaidChange={(id, paid) => setState((current) => ({ ...current, paid: { ...current.paid, [id]: paid } }))} />
+      </ReceiptPrinter>
     </div>
   );
 }
@@ -450,7 +414,7 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
   );
 }
 
-function FeeRow({ label, enabled, value, onEnabledChange, onValueChange }: { label: string; enabled: boolean; value: number; onEnabledChange: (enabled: boolean) => void; onValueChange: (value: number) => void }) {
+function FeeRow({ label, enabled, value, onEnabledChange, onValueChange, included, onIncludedChange }: { label: string; enabled: boolean; value: number; onEnabledChange: (enabled: boolean) => void; onValueChange: (value: number) => void; included: boolean; onIncludedChange: (value: boolean) => void }) {
   return (
     <div className="p-1">
       <button type="button" role="switch" aria-checked={enabled} onClick={() => onEnabledChange(!enabled)} className="row w-full text-left">
@@ -459,17 +423,14 @@ function FeeRow({ label, enabled, value, onEnabledChange, onValueChange }: { lab
           <span className={`block size-6 rounded-full bg-white shadow-sm motion-safe:transition-transform ${enabled ? "translate-x-5" : ""}`} />
         </span>
       </button>
-      {enabled ? <NumberField label={`${label} %`} value={value} onChange={onValueChange} /> : null}
+      {enabled ? <>
+        <NumberField label={`${label} %`} value={value} onChange={(percentage) => { if (percentage > 0) onValueChange(percentage); }} />
+        <div className="segmented mx-3 mb-3" role="group" aria-label={`Cara hitung ${label}`}>
+          <ModeButton active={!included} onClick={() => onIncludedChange(false)}>Tambah di atas</ModeButton>
+          <ModeButton active={included} onClick={() => onIncludedChange(true)}>Sudah termasuk</ModeButton>
+        </div>
+      </> : null}
     </div>
-  );
-}
-
-function SummaryButton({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="rounded-[16px] bg-[var(--paper-raised)] p-3 text-left active:scale-[0.98] motion-safe:transition-transform">
-      <span className="block text-xs font-medium text-[var(--muted)]">{label}</span>
-      <span className="font-numeric mt-1 block text-lg font-semibold">{value}</span>
-    </button>
   );
 }
 
@@ -484,6 +445,7 @@ function ModeButton({ active, children, onClick }: { active: boolean; children: 
 function getInvalidReason(state: SplitState, step: StepIndex) {
   if (step === 0 && state.people.length === 0) return "Tambah nama dulu";
   if (step === 1 && state.mode === "even" && state.total <= 0) return "Isi total struk";
+  if (step === 1 && state.mode === "perItem" && state.items.some((item) => !Number.isSafeInteger(item.quantity ?? 1) || (item.quantity ?? 1) < 1)) return "Jumlah minimal 1";
   if (step === 1 && state.mode === "perItem" && state.items.some((item) => item.amount > 0 && !item.people.length)) return "Pilih orang untuk tiap item";
   if (step === 1 && state.mode === "perItem" && !state.items.some((item) => item.amount > 0)) return "Isi minimal satu harga";
   return "";

@@ -9,7 +9,8 @@
     "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
-    "test": "node --test"
+    "test": "node --test",
+    "pretest": "node scripts/generate-craft-source.mjs"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.1.16",
@@ -17,6 +18,7 @@
     "lucide-react": "^0.548.0",
     "motion": "^12.23.24",
     "next": "^16.2.9",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
