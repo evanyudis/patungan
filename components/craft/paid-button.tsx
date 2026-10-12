@@ -13,13 +13,13 @@ export function PaidButtonDemo() {
   );
 }
 
-export function PaidButton({ paid, onChange }: { paid: boolean; onChange: (paid: boolean) => void }) {
+export function PaidButton({ paid, onChange, vibrate = true }: { paid: boolean; onChange: (paid: boolean) => void; vibrate?: boolean }) {
   const reduceMotion = useReducedMotion();
 
   function toggle() {
     const next = !paid;
     onChange(next);
-    if (next && "vibrate" in navigator) navigator.vibrate?.(18);
+    if (vibrate && next && "vibrate" in navigator) navigator.vibrate?.(18);
   }
 
   return (

@@ -170,7 +170,24 @@ select {
   padding: 3px;
 }
 
-.receipt-edge {
+.receipt-tear-row {
+  will-change: transform, opacity;
+}
+
+.receipt-row-stack {
+  position: relative;
+}
+
+.receipt-row-stack::after {
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 10px 0;
+  border-top: 1px dashed var(--line-strong);
+  opacity: 0.65;
+}
+
+.receipt-paid-stub {
   --tooth: 12px;
   mask-image:
     radial-gradient(circle at var(--tooth) 0, transparent 0 6px, black 6.5px) top left / calc(var(--tooth) * 2) 100% repeat-x,
