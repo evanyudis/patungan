@@ -83,7 +83,7 @@ function ReceiptSummary() {
     </ReceiptLine>)}
     <p className="thermal-note">{status}</p>
     <motion.div className="thermal-line thermal-grand-total" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] as const }}>
-      <span>Grand total</span><i aria-hidden="true" /><RollingNumber value={result.roundedTotal} className="thermal-amount" />
+      <span title="Grand total">Grand total</span><i aria-hidden="true" /><RollingNumber value={result.roundedTotal} className="thermal-amount" />
     </motion.div>
   </section>;
 }

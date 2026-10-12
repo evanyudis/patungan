@@ -81,10 +81,11 @@ input, select { font-size: 16px; }
 .printer-slot { position: relative; z-index: 2; height: 12px; margin-inline: 8px; border-radius: 6px; background: oklch(0.225 0.006 265); box-shadow: inset 0 2px 3px oklch(0 0 0 / .7), 0 1px 0 oklch(1 0 0 / .6); pointer-events: none; user-select: none; }
 .printer-lip { position: absolute; top: 26px; left: 16px; right: 16px; z-index: 2; height: 10px; background: linear-gradient(oklch(0 0 0 / .18), transparent); pointer-events: none; user-select: none; }
 .paper-window { position: relative; margin-top: -6px; overflow: clip; background: var(--background); padding-bottom: 16px; }
-.paper-shadow { position: absolute; inset: auto 24px 16px; height: 12px; box-shadow: 0 5px 12px oklch(0 0 0 / .12); opacity: 0; pointer-events: none; user-select: none; }
+.paper-window > .thermal-paper { margin-inline: 16px; }
+.paper-shadow { position: absolute; inset: auto 16px 16px; height: 12px; box-shadow: 0 5px 12px oklch(0 0 0 / .12); opacity: 0; pointer-events: none; user-select: none; }
 .printer-skip { position: absolute; top: 28px; right: 12px; z-index: var(--z-printer-ui); }
 
-.thermal-paper { background: var(--background); padding: 28px 12px; border-inline: 0; color: oklch(0.29 0 0); font-family: var(--font-receipt), "Courier New", monospace; font-size: 16px; font-weight: 400; line-height: 1.6; font-variant-numeric: tabular-nums; font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; padding-inline: 12px; font-synthesis: none; mask-image: linear-gradient(black, black), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0H8V2L6 4L4 2L2 4L0 2Z' fill='black'/%3E%3C/svg%3E"); mask-size: 100% calc(100% - 4px), 8px 4px; mask-position: top, bottom; mask-repeat: no-repeat, repeat-x; border: 0; margin-inline: 24px; transform-origin: top center; }
+.thermal-paper { background: var(--background); padding: 28px 12px; border-inline: 0; color: oklch(0.29 0 0); font-family: var(--font-receipt), "Courier New", monospace; font-size: 16px; font-weight: 400; line-height: 1.6; font-variant-numeric: tabular-nums; font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; padding-inline: 12px; font-synthesis: none; mask-image: linear-gradient(black, black), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0H8V2L6 4L4 2L2 4L0 2Z' fill='black'/%3E%3C/svg%3E"); mask-size: 100% calc(100% - 4px), 8px 4px; mask-position: top, bottom; mask-repeat: no-repeat, repeat-x; border: 0; transform-origin: top center; }
 .thermal-header { text-align: center; }
 .thermal-header h1, .thermal-header h3 { font-size: 22px; line-height: 1.2; font-weight: 400; letter-spacing: 0; margin-bottom: 8px; }
 .thermal-header p { text-transform: uppercase; overflow-wrap: anywhere; }
@@ -117,7 +118,7 @@ input, select { font-size: 16px; }
 .thermal-paper :is(.thermal-item > span:not(:first-child), .thermal-line > :last-child) { font-variant-numeric: tabular-nums; }
 .thermal-person-amount { flex-shrink: 0; font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .thermal-grand-total .thermal-amount { font-size: 20px; width: auto; }
-.thermal-grand-total > span:first-child { font-size: 16px; flex-shrink: 0; }
+.thermal-grand-total > span:first-child { font-size: 16px; flex-shrink: 1; }
 .thermal-person { border-bottom: 1px dotted oklch(0.7 0 0); break-inside: avoid; }
 .thermal-person-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
 .thermal-detail-content { padding-bottom: 12px; }

@@ -30,6 +30,7 @@ const steps = ["Siapa aja?", "Pesan apa aja?", "Pajak & service", "Struk"] as co
 type DeletedPerson = { person: Person; previous: SplitState };
 
 function pulse(ms = 18) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if ("vibrate" in navigator) navigator.vibrate?.(ms);
 }
 
@@ -527,7 +528,7 @@ function FeeRow({ label, enabled, value, onEnabledChange, onValueChange, include
   }, [value, enabled]);
   return <div className="p-4">
     <div className="flex min-h-11 items-center justify-between gap-3">
-      <Label htmlFor={`${id}-switch`} className="text-[17px] font-normal">{label}</Label>
+      <Label htmlFor={`${id}-switch`} className="min-h-11 flex-1 text-[17px] font-normal">{label}</Label>
       <Switch id={`${id}-switch`} checked={enabled} onCheckedChange={onEnabledChange} className="shrink-0" />
     </div>
     {enabled ? <>

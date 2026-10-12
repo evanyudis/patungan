@@ -54,7 +54,7 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
-      className="overflow-hidden text-sm "
+      className="overflow-hidden text-base "
       {...props}
     >
       <div className={cn("pt-0 pb-4", className)}>{children}</div>

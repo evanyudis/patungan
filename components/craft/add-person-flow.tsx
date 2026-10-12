@@ -66,7 +66,7 @@ export function AddPersonFlow() {
     if (index < 0) return;
     setDeleted({ person: people[index], index });
     setPeople(people.filter((person) => person.id !== id));
-    navigator.vibrate?.(18);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(18);
   }
 
   return (

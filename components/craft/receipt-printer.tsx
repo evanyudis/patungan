@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
+import { useIsPresent, useReducedMotion } from "motion/react";
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -18,8 +18,12 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
   const shadow = useRef<HTMLDivElement>(null);
   const animations = useRef<Animation[]>([]);
   const completed = useRef(false);
+  const waitingSkip = useRef(false);
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
   const pulseFrame = useRef(0);
   const reduced = useReducedMotion();
+  const present = useIsPresent();
   const [printing, setPrinting] = useState(true);
   const callback = useRef(onPrintingChange);
   callback.current = onPrintingChange;
@@ -32,6 +36,13 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     animations.current.forEach((animation) => { try { animation.finish(); } catch { /* A detached animation may already be idle. */ } });
     if (paper.current) {
       paper.current.style.willChange = "auto";
+      const heading = paper.current.querySelector<HTMLElement>("[data-step-heading]");
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active?.matches(".thermal-paper button, .thermal-paper a")) return;
+        if (!skipped && active?.matches("button, a, input, textarea")) return;
+        if (heading?.isConnected && !heading.closest("[inert]")) heading.focus({ preventScroll: true });
+      });
       if (!reduced) animations.current.push(paper.current.animate([
         { transform: "translateY(0px) rotate(0deg)" },
         { transform: "translateY(0px) rotate(0.5deg)", offset: 0.35 },
@@ -43,7 +54,15 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     setPrinting(false);
     callback.current?.(false);
   }, [reduced]);
-  const finish = useCallback(() => complete(true), [complete]);
+  const finish = useCallback(() => {
+    if (!readyRef.current) {
+      waitingSkip.current = true;
+      setPrinting(false);
+      callback.current?.(false);
+      return;
+    }
+    complete(true);
+  }, [complete]);
 
   useLayoutEffect(() => {
     if (finishRef) finishRef.current = finish;
@@ -54,7 +73,10 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     const sheet = paper.current;
     const head = slot.current;
     const drop = shadow.current;
-    if (!sheet || !head || !drop || !ready) return;
+    if (!sheet || !head || !drop || !ready || !present) return;
+    const machine = sheet.closest<HTMLElement>(".printer");
+    if (machine) machine.style.transform = "none";
+    head.style.transform = "none";
     completed.current = false;
     setPrinting(true);
     callback.current?.(true);
@@ -64,7 +86,11 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     const transform = (printed: number, lean = 0) => `perspective(900px) translateY(${-height + printed}px) rotateX(${lean}deg)`;
     sheet.style.willChange = reduced ? "auto" : "transform";
     sheet.style.transform = "translateY(0px)";
-    if (reduced) {
+    if (waitingSkip.current) {
+      waitingSkip.current = false;
+      drop.style.opacity = "1";
+      complete(true);
+    } else if (reduced) {
       const fade = sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease", fill: "both" });
       const shade = drop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "both" });
       animations.current = [fade, shade];
@@ -131,25 +157,40 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
       feedAnimation.onfinish = () => complete();
     }
     const skip = () => { if (!completed.current) finish(); };
-    const key = (event: KeyboardEvent) => { if ([" ", "Space", "PageDown", "ArrowDown", "End"].includes(event.key) && !(event.target as HTMLElement).matches("input, textarea")) skip(); };
+    const key = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.target instanceof Element && event.target.matches("input, textarea, select, [contenteditable=true]")) return;
+      if ([" ", "Space"].includes(event.key) && event.target instanceof Element && event.target.closest("button, [role=button]")) return;
+      if ([" ", "Space", "PageDown", "ArrowDown", "End"].includes(event.key)) skip();
+    };
     window.addEventListener("wheel", skip, { passive: true });
     window.addEventListener("touchmove", skip, { passive: true });
     window.addEventListener("keydown", key);
     return () => {
       completed.current = true;
       cancelAnimationFrame(pulseFrame.current);
-      animations.current.forEach((animation) => { animation.onfinish = null; animation.cancel(); });
+      animations.current.forEach((animation) => {
+        animation.onfinish = null;
+        // Preserve the current visual position while the exiting section fades.
+        try { animation.commitStyles(); } catch { /* Detached elements have no style to preserve. */ }
+        animation.cancel();
+      });
       animations.current = [];
       sheet.style.willChange = "auto";
       window.removeEventListener("wheel", skip); window.removeEventListener("touchmove", skip); window.removeEventListener("keydown", key);
       callback.current?.(false);
     };
-  }, [printKey, duration, ready, reduced, complete, finish, origin]);
+  }, [printKey, duration, ready, present, reduced, complete, finish, origin]);
 
   return <div {...props} className={`printer receipt-printer-${layout} ${className}`} data-printing={printing}>
     <div ref={slot} className="printer-slot" aria-hidden="true" />
     <div className="printer-lip" aria-hidden="true" />
-    <div className="paper-window" role="region" aria-label="Struk tercetak" onPointerDownCapture={finish}>
+    <div className="paper-window" role="region" aria-label="Struk tercetak" onPointerDownCapture={finish} onClickCapture={(event) => {
+      finish();
+      if (!(event.target as Element).closest("button, a, input, textarea")) {
+        paper.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true });
+      }
+    }}>
       <div ref={shadow} className="paper-shadow" aria-hidden="true" />
       <div ref={paper} className="thermal-paper" style={{ opacity: ready ? 1 : 0 }}>{children}</div>
     </div>
