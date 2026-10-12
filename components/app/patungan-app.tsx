@@ -3,9 +3,8 @@
 import { Check, ChevronLeft, Copy, Plus, Trash2, Undo2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useMemo, useState } from "react";
-import { PaidButton } from "@/components/craft/paid-button";
+import { LunasTearRow } from "@/components/craft/lunas-tear-row";
 import { RollingNumber } from "@/components/craft/rolling-number";
-import { TearReceipt } from "@/components/craft/tear-receipt";
 import { calculateSplit, createId, currency, decodeState, encodeState, initialState, type BillItem, type Person, type SplitMode, type SplitState } from "@/lib/split";
 
 const storageKey = "patungan:last-state";
@@ -34,7 +33,6 @@ export function PatunganApp() {
   const [personName, setPersonName] = useState("");
   const [copied, setCopied] = useState(false);
   const [deletedPerson, setDeletedPerson] = useState<DeletedPerson | null>(null);
-  const [receiptDone, setReceiptDone] = useState(false);
   const [direction, setDirection] = useState(1);
   const reduceMotion = useReducedMotion();
   const result = useMemo(() => calculateSplit(state), [state]);
@@ -191,7 +189,7 @@ export function PatunganApp() {
           ) : null}
           {step === 1 ? <OrderStep state={state} setState={setState} setMode={setMode} updateItem={updateItem} addItem={addItem} removeItem={removeItem} toggleItemPerson={toggleItemPerson} reduceMotion={Boolean(reduceMotion)} /> : null}
           {step === 2 ? <FeesStep state={state} setState={setState} /> : null}
-          {step === 3 ? <ReceiptStep state={state} setState={setState} result={result} copied={copied} copyLink={copyLink} goTo={goTo} receiptDone={receiptDone} setReceiptDone={setReceiptDone} /> : null}
+          {step === 3 ? <ReceiptStep state={state} setState={setState} result={result} copied={copied} copyLink={copyLink} goTo={goTo} /> : null}
         </motion.section>
       </AnimatePresence>
 
@@ -359,16 +357,21 @@ function FeesStep({ state, setState }: { state: SplitState; setState: React.Disp
   );
 }
 
-function ReceiptStep({ state, setState, result, copied, copyLink, goTo, receiptDone, setReceiptDone }: {
+function ReceiptStep({ state, setState, result, copied, copyLink, goTo }: {
   state: SplitState;
   setState: React.Dispatch<React.SetStateAction<SplitState>>;
   result: ReturnType<typeof calculateSplit>;
   copied: boolean;
   copyLink: () => void;
   goTo: (step: StepIndex) => void;
-  receiptDone: boolean;
-  setReceiptDone: (done: boolean) => void;
 }) {
+  const reduceMotion = useReducedMotion();
+  const unpaidShares = result.shares.filter((share) => !share.paid);
+  const paidShares = result.shares.filter((share) => share.paid);
+  const setSharePaid = (id: string, paid: boolean) => {
+    setState((current) => ({ ...current, paid: { ...current.paid, [id]: paid } }));
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
@@ -376,31 +379,49 @@ function ReceiptStep({ state, setState, result, copied, copyLink, goTo, receiptD
         <SummaryButton label="Pesanan" value={state.mode === "even" ? "Rata" : `${state.items.length}`} onClick={() => goTo(1)} />
         <SummaryButton label="Biaya" value={`${state.taxPct + state.servicePct}%`} onClick={() => goTo(2)} />
       </div>
-      <TearReceipt title="Total patungan" total={<RollingNumber value={result.roundedTotal} />} torn={receiptDone} onTornChange={setReceiptDone}>
-        <div className="space-y-2">
-          {result.shares.map((share) => (
-            <div key={share.id} className="flex items-center justify-between gap-3 rounded-[14px] bg-[var(--fill)] p-3">
-              <div className="min-w-0">
-                <p className="truncate text-[17px] font-semibold">{share.name}</p>
-                <p className="text-sm text-[var(--muted)]">{share.id === result.payer.id ? "Pembayar pembulatan" : "Bagian makan"}</p>
-              </div>
-              <div className="text-right">
-                <RollingNumber value={share.rounded} className="justify-end text-xl" />
-                <div className="mt-2">
-                  <PaidButton paid={share.paid} onChange={(paid) => setState((current) => ({ ...current, paid: { ...current.paid, [share.id]: paid } }))} />
-                </div>
-              </div>
+      <div>
+        <motion.div layout className="rounded-[1.4rem] bg-[var(--paper)] p-5 shadow-[var(--surface-shadow)]">
+          <div>
+            <p className="text-sm text-[var(--muted)]">Total patungan</p>
+            <div className="mt-2">
+              <RollingNumber value={result.roundedTotal} />
             </div>
-          ))}
+          </div>
+          <div className="receipt-row-stack mt-5 space-y-2">
+            <AnimatePresence initial={false}>
+              {unpaidShares.map((share) => (
+                <LunasTearRow key={share.id} share={share} payerId={result.payer.id} paid={false} onPaidChange={(paid) => setSharePaid(share.id, paid)} exitDown />
+              ))}
+            </AnimatePresence>
+          </div>
           <div className="rounded-[14px] bg-[var(--fill)] p-3 text-sm text-[var(--muted)]">
             Sisa pembulatan {currency.format(result.remainder)} masuk ke {result.payer.name}.
           </div>
-        </div>
-        <button type="button" onClick={copyLink} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[var(--ink)] px-4 text-[17px] font-semibold text-white active:scale-[0.98] motion-safe:transition-transform">
-          {copied ? <Check className="size-5" aria-hidden="true" /> : <Copy className="size-5" aria-hidden="true" />}
-          {copied ? "Link tersalin" : "Bagikan link"}
-        </button>
-      </TearReceipt>
+          <button type="button" onClick={copyLink} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[var(--ink)] px-4 text-[17px] font-semibold text-white active:scale-[0.98] motion-safe:transition-transform">
+            {copied ? <Check className="size-5" aria-hidden="true" /> : <Copy className="size-5" aria-hidden="true" />}
+            {copied ? "Link tersalin" : "Bagikan link"}
+          </button>
+        </motion.div>
+        <AnimatePresence initial={false}>
+          {paidShares.length ? (
+            <motion.div
+              layout
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={reduceMotion ? { duration: 0.16, ease: "easeOut" } : { type: "spring", duration: 0.26, bounce: 0 }}
+              className="receipt-paid-stub mt-3 rounded-b-[1.2rem] bg-[var(--paper-soft)] p-3 shadow-[var(--surface-shadow)]"
+            >
+              <p className="mb-2 px-1 text-xs font-semibold uppercase text-[var(--muted)]">Lunas</p>
+              <div className="space-y-2">
+                {paidShares.map((share) => (
+                  <LunasTearRow key={share.id} share={share} payerId={result.payer.id} paid onPaidChange={(paid) => setSharePaid(share.id, paid)} compact />
+                ))}
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
