@@ -1,0 +1,138 @@
+{
+  "results": [
+    {
+      "engine": "webkit",
+      "focus": [
+        "row0:name",
+        "row0:after-name:price",
+        "row0:after-price:name",
+        "row1:name",
+        "row1:after-name:price",
+        "row1:after-price:name",
+        "row2:name",
+        "row2:after-name:price",
+        "row2:after-price:name",
+        "row3:name",
+        "row3:after-name:price",
+        "row3:after-price:name",
+        "row4:name",
+        "row4:after-name:price",
+        "row4:after-price:name"
+      ],
+      "checks": {
+        "fontSize": 16,
+        "inputHeight": 44,
+        "rowCount": 6,
+        "rendersBefore": {
+          "item-1": 17,
+          "item-kcot": 15,
+          "item-33in": 13,
+          "item-dzqf": 10,
+          "item-x7z3": 10,
+          "item-rb2i": 1
+        },
+        "rendersAfter": {
+          "item-1": 17,
+          "item-kcot": 15,
+          "item-33in": 13,
+          "item-dzqf": 10,
+          "item-x7z3": 11,
+          "item-rb2i": 1
+        },
+        "bumpedRows": 1,
+        "afterTap": {
+          "modality": "touch",
+          "outline": "none"
+        },
+        "afterTab": {
+          "modality": "keyboard",
+          "outline": "solid",
+          "tag": "INPUT"
+        },
+        "vvProxyError": "",
+        "keyboard": {
+          "kb": "300px",
+          "inputBottom": 52,
+          "barTop": 83,
+          "field": "price"
+        },
+        "semua": 5,
+        "assignCta": "Lanjut"
+      },
+      "errors": [],
+      "ok": true
+    },
+    {
+      "engine": "chromium",
+      "focus": [
+        "row0:name",
+        "row0:after-name:price",
+        "row0:after-price:name",
+        "row1:name",
+        "row1:after-name:price",
+        "row1:after-price:name",
+        "row2:name",
+        "row2:after-name:price",
+        "row2:after-price:name",
+        "row3:name",
+        "row3:after-name:price",
+        "row3:after-price:name",
+        "row4:name",
+        "row4:after-name:price",
+        "row4:after-price:name"
+      ],
+      "checks": {
+        "fontSize": 16,
+        "inputHeight": 44,
+        "rowCount": 6,
+        "rendersBefore": {
+          "item-1": 17,
+          "item-0wrl": 15,
+          "item-fenn": 13,
+          "item-igqn": 10,
+          "item-lj9q": 10,
+          "item-38gh": 1
+        },
+        "rendersAfter": {
+          "item-1": 17,
+          "item-0wrl": 15,
+          "item-fenn": 13,
+          "item-igqn": 10,
+          "item-lj9q": 11,
+          "item-38gh": 1
+        },
+        "bumpedRows": 1,
+        "afterTap": {
+          "modality": "touch",
+          "outline": "none"
+        },
+        "afterTab": {
+          "modality": "keyboard",
+          "outline": "solid",
+          "tag": "INPUT"
+        },
+        "vvProxyError": "",
+        "keyboard": {
+          "kb": "300px",
+          "inputBottom": 225,
+          "barTop": 262,
+          "field": "price"
+        },
+        "semua": 5,
+        "assignCta": "Lanjut"
+      },
+      "errors": [],
+      "ok": true
+    }
+  ],
+  "trace": {
+    "supported": true,
+    "max": {
+      "idle": 130,
+      "print": 108
+    },
+    "count": 6,
+    "sheet": "no photo sheet on this path",
+    "over50": 6
+  }
+}
