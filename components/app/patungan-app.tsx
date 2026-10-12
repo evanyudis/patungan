@@ -164,7 +164,8 @@ export function PatunganApp() {
       const legacy = !encoded.startsWith("v4.");
       const requested = readStep(params.get(stepParam), legacy) ?? (isCompleteBill(fromUrl) ? 5 : 1);
       const restored = requested === 0 ? 1 : requested;
-      const nextState = isCompleteBill(fromUrl) && !fromUrl.printedAt
+      const firstPrint = !fromUrl.printedAt;
+      const nextState = isCompleteBill(fromUrl) && firstPrint
         ? { ...fromUrl, printedAt: new Date().toISOString(), receiptId: createId("struk").toUpperCase() }
         : fromUrl;
       const id = params.get("bill") || createId("bill");
@@ -172,7 +173,7 @@ export function PatunganApp() {
       setBills(upsertBill(stored, record));
       setBillId(id);
       setState(nextState);
-      setPrintDuration(nextState.printedAt ? 0.45 : 1.6);
+      setPrintDuration(firstPrint ? 1.6 : 0.45);
       currentStep.current = restored;
       setStep(restored);
       setPrinting(restored === 5);
