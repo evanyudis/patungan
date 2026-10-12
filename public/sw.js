@@ -1,4 +1,4 @@
-const CACHE = "patungan-v8";
+const CACHE = "patungan-v9";
 // Pinned with the app: tesseract.js 7.0.0, tesseract.js-core 7.0.0, tessdata 4.0.0_best_int.
 const SHELL = ["/", "/craft", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png", "/craft/receipt-printer", "/craft/rolling-number", "/craft/assigning-chips", "/craft/add-person-flow"];
 
@@ -40,12 +40,14 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     if (asset) {
-      const cached = await cache.match(key);
-      if (cached) {
-        event.waitUntil(fetch(request).then(async (response) => {
-          if (response.ok) await cache.put(key, response.clone());
-        }).catch(() => {}));
-        return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(key, response.clone());
+        return response;
+      } catch {
+        const cached = await cache.match(key);
+        if (cached) return cached;
+        return Response.error();
       }
     }
     try {

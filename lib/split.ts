@@ -72,7 +72,7 @@ export const initialState: SplitState = {
   servicePct: 0,
   payerId: "",
   people: [],
-  items: [{ id: "item-1", label: "", amount: 0, quantity: 1, people: [] }],
+  items: [],
 };
 
 export function createId(label: string) {

@@ -186,7 +186,7 @@ test("v3 receipt metadata, included fees, and quantities survive URL sharing", (
 
 
 test("v3 share URLs are compact and malformed base64 is rejected", () => {
-  const state = { ...initialState, eventName: "Makan bersama keluarga 👪", items: [{ ...initialState.items[0], label: "Es teh", amount: 30000, quantity: 3 }] };
+  const state = { ...initialState, eventName: "Makan bersama keluarga 👪", items: [{ id: "teh", label: "Es teh", amount: 30000, quantity: 3, people: [] }] };
   const encoded = encodeState(state);
   assert(encoded.startsWith("v4."));
   assert.deepEqual(decodeState(encoded), state);
@@ -209,7 +209,7 @@ test("old links with paid status still open and discard the removed capability",
 test("fresh bills have no implicit participant or item assignment", () => {
   assert.deepEqual(initialState.people, []);
   assert.equal(initialState.payerId, "");
-  assert.deepEqual(initialState.items[0].people, []);
+  assert.deepEqual(initialState.items, []);
   const empty = calculateSplit(initialState);
   assert.deepEqual(empty.shares, []);
   assert.equal(empty.payer, null);

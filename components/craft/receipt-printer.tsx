@@ -1,31 +1,40 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { animate, motion, useIsPresent, useMotionValue, useReducedMotion } from "motion/react";
+import { useIsPresent } from "motion/react";
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 
 const STEP = 12;
 
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function pushFrame(frames: Keyframe[], transform: string, offset: number) {
+  const last = Number(frames[frames.length - 1]?.offset ?? -1);
+  const next = Math.min(1, Math.max(last + 0.0008, offset));
+  if (next <= last) return;
+  frames.push({ transform, offset: next });
+}
+
 function feedPlan(distance: number, duration: number) {
   const hidden = -distance;
-  const count = Math.max(1, Math.floor(Math.max(0, distance - 8) / STEP) || 1);
+  const count = Math.max(1, Math.ceil(Math.max(STEP, distance - 8) / STEP));
   const span = duration <= 0.5 ? Math.max(0.2, Math.min(0.5, duration)) : Math.min(4.6, Math.max(3, 2.15 + count * 0.02));
-  const frames = [hidden];
-  const times = [0];
+  const frames: Keyframe[] = [{ transform: `translateY(${hidden}px)`, offset: 0 }];
+  const shake: Keyframe[] = [{ transform: "translateX(0px)", offset: 0 }];
   for (let index = 1; index <= count; index += 1) {
     const target = Math.max(hidden, Math.min(-8, hidden + index * STEP));
-    const moveAt = (index - 0.38) / count;
-    const holdAt = index / count;
-    if (frames[frames.length - 1] !== target) {
-      frames.push(target);
-      times.push(moveAt);
-    }
-    frames.push(target);
-    times.push(holdAt);
+    const shift = index % 2 === 0 ? -1 : 1;
+    pushFrame(frames, `translateY(${target}px)`, (index - 0.38) / count);
+    pushFrame(shake, `translateX(${shift}px)`, (index - 0.38) / count);
+    pushFrame(frames, `translateY(${target}px)`, index / count);
+    pushFrame(shake, `translateX(${index === count ? 0 : shift}px)`, index / count);
   }
-  const shake = frames.map((_, index) => (index === frames.length - 1 ? 0 : (index % 2 === 0 ? -1 : 1)));
-  return { frames, times, span, shake };
+  pushFrame(frames, String(frames[frames.length - 1].transform), 1);
+  pushFrame(shake, "translateX(0px)", 1);
+  return { frames, shake, span };
 }
 
 const easeOut = "cubic-bezier(0.23,1,0.32,1)";
@@ -39,16 +48,14 @@ type ReceiptPrinterProps = ComponentProps<"div"> & {
 export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, className = "", layout = "contained", origin, ready = true, onPrintingChange, finishRef, ...props }: ReceiptPrinterProps) {
   const slot = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const animations = useRef<Animation[]>([]);
-  const stopFeed = useRef<(() => void) | null>(null);
-  const y = useMotionValue(-4000);
-  const jitter = useMotionValue(0);
   const completed = useRef(false);
   const rolled = useRef(false);
   const waitingSkip = useRef(false);
+  const skipArmed = useRef(0);
   const readyRef = useRef(ready);
   readyRef.current = ready;
-  const reduced = useReducedMotion();
   const present = useIsPresent();
   const [printing, setPrinting] = useState(true);
   const callback = useRef(onPrintingChange);
@@ -57,17 +64,15 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
   const complete = useCallback((skipped = false) => {
     if (completed.current) return;
     completed.current = true;
-    stopFeed.current?.();
-    stopFeed.current = null;
     // Finish every compositor animation so the hand-off keeps its final value.
     animations.current.forEach((animation) => { try { animation.finish(); } catch { /* A detached animation may already be idle. */ } });
     if (!rolled.current) {
       rolled.current = true;
       window.dispatchEvent(new CustomEvent("patungan-grand-total", { detail: { roll: !skipped } }));
     }
-    jitter.set(0);
-    y.set(0);
+    if (body.current) body.current.style.transform = "none";
     if (paper.current) {
+      paper.current.style.transform = "translateY(0px)";
       paper.current.style.willChange = "auto";
       const heading = paper.current.querySelector<HTMLElement>("[data-step-heading]");
       requestAnimationFrame(() => {
@@ -77,10 +82,10 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
         if (heading?.isConnected && !heading.closest("[inert]")) heading.focus({ preventScroll: true });
       });
     }
-    if (!skipped && !reduced && "vibrate" in navigator) navigator.vibrate(8);
+    if (!skipped && !prefersReducedMotion() && "vibrate" in navigator) navigator.vibrate(8);
     setPrinting(false);
     callback.current?.(false);
-  }, [jitter, reduced, y]);
+  }, []);
   const finish = useCallback(() => {
     if (completed.current) return;
     if (!readyRef.current) {
@@ -100,18 +105,21 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
   useLayoutEffect(() => {
     const sheet = paper.current;
     const head = slot.current;
-    if (!sheet || !head || !ready || !present) return;
+    if (!sheet || !head || !present) return;
+    if (!ready) {
+      sheet.style.transform = "translateY(calc(-100% + 2px))";
+      return;
+    }
     const machine = sheet.closest<HTMLElement>(".printer");
     if (machine) machine.style.transform = "none";
     completed.current = false;
     rolled.current = false;
     setPrinting(true);
     callback.current?.(true);
-    sheet.style.willChange = reduced ? "auto" : "transform";
     const paperHeight = Math.max(sheet.offsetHeight, 1);
     const distance = paperHeight - 2;
-    y.set(-distance);
-    jitter.set(0);
+    sheet.style.willChange = "transform";
+    sheet.style.transform = `translateY(${-distance}px)`;
     const grand = sheet.querySelector<HTMLElement>("[data-feed=grand]");
     let line = Number.POSITIVE_INFINITY;
     if (grand) {
@@ -124,81 +132,94 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
       }
       line = top + grand.offsetHeight;
     }
-    const unlisten = y.on("change", (value) => {
+    let frame = 0;
+    const watch = () => {
       if (rolled.current || completed.current) return;
+      const value = new DOMMatrix(getComputedStyle(sheet).transform).m42;
       if (paperHeight + value >= line) {
         rolled.current = true;
         window.dispatchEvent(new CustomEvent("patungan-grand-total", { detail: { roll: true } }));
+        return;
       }
-    });
-    if (waitingSkip.current || reduced) {
+      frame = requestAnimationFrame(watch);
+    };
+    if (waitingSkip.current || prefersReducedMotion()) {
       waitingSkip.current = false;
       complete(true);
     } else {
-      const { frames, times, span, shake } = feedPlan(distance, duration);
-      const playback = animate(y, frames, { duration: span, ease: "linear", times });
-      const buzz = animate(jitter, shake, { duration: span, ease: "linear", times });
-      stopFeed.current = () => { playback.stop(); buzz.stop(); };
-      void playback.then(() => {
+      const { frames, shake, span } = feedPlan(distance, duration);
+      const playback = sheet.animate(frames, { duration: span * 1000, easing: "linear", fill: "forwards" });
+      const buzz = body.current?.animate(shake, { duration: span * 1000, easing: "linear", fill: "forwards" });
+      animations.current = buzz ? [playback, buzz] : [playback];
+      playback.onfinish = () => {
         if (completed.current) return;
-        jitter.set(0);
-        const settle = animate(y, 0, { type: "spring", duration: 0.34, bounce: 0.1 });
-        stopFeed.current = () => settle.stop();
-        return settle.then(() => { if (!completed.current) complete(false); });
-      });
+        if (body.current) body.current.style.transform = "none";
+        const settle = sheet.animate([
+          { transform: "translateY(-8px)", offset: 0 },
+          { transform: "translateY(3px)", offset: 0.62 },
+          { transform: "translateY(0px)", offset: 1 },
+        ], { duration: 340, easing: "ease-out", fill: "forwards" });
+        animations.current = [settle];
+        settle.onfinish = () => { if (!completed.current) complete(false); };
+      };
       if (origin && machine) {
         const offset = origin.top - head.getBoundingClientRect().top;
-        animations.current = [machine.animate([
+        animations.current.push(machine.animate([
           { transform: `translateY(${offset}px)` }, { transform: "translateY(0px)" },
-        ], { duration: 350, easing: easeOut })];
+        ], { duration: 350, easing: easeOut }));
       }
+      frame = requestAnimationFrame(watch);
     }
-    const skip = () => { if (!completed.current) finish(); };
+    const armed = performance.now() + 800;
+    skipArmed.current = armed;
+    const skip = (event: Event) => {
+      if (!event.isTrusted || performance.now() < armed || completed.current) return;
+      finish();
+    };
     const key = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
       if (event.target instanceof Element && event.target.matches("input, textarea, select, [contenteditable=true]")) return;
       if ([" ", "Space"].includes(event.key) && event.target instanceof Element && event.target.closest("button, [role=button]")) return;
-      if ([" ", "Space", "PageDown", "ArrowDown", "End"].includes(event.key)) skip();
+      if ([" ", "Space", "PageDown", "ArrowDown", "End"].includes(event.key)) finish();
     };
     window.addEventListener("wheel", skip, { passive: true });
     window.addEventListener("touchmove", skip, { passive: true });
     window.addEventListener("keydown", key);
     return () => {
       completed.current = true;
-      stopFeed.current?.();
-      stopFeed.current = null;
+      cancelAnimationFrame(frame);
       animations.current.forEach((animation) => {
         animation.onfinish = null;
         try { animation.commitStyles(); } catch { /* Detached elements have no style to preserve. */ }
         animation.cancel();
       });
       animations.current = [];
-      unlisten();
       sheet.style.willChange = "auto";
       window.removeEventListener("wheel", skip); window.removeEventListener("touchmove", skip); window.removeEventListener("keydown", key);
       callback.current?.(false);
     };
-  }, [printKey, duration, ready, present, reduced, complete, finish, origin, y, jitter]);
+  }, [printKey, duration, ready, present, complete, finish, origin]);
 
   return <div {...props} className={`printer receipt-printer-${layout} ${className}`} data-printing={printing}>
-    <motion.div className="printer-body" style={{ x: jitter }}>
+    <div ref={body} className="printer-body">
       <div className="printer-screen">
         <span className="printer-screen-side" aria-hidden="true" />
         <p className="printer-status">{printing ? "Mencetak…" : <><Check className="size-3.5" aria-hidden="true" /> Selesai</>}</p>
         <span className="printer-screen-side">{printing ? <Button variant="ghost" size="sm" className="printer-skip" onClick={finish}>Lewati cetak</Button> : null}</span>
       </div>
       <div ref={slot} className="printer-slot" aria-hidden="true" />
-    </motion.div>
-    <div className="paper-window" role="region" aria-label="Struk tercetak" onPointerDownCapture={finish} onClickCapture={(event) => {
+    </div>
+    <div className="paper-window" role="region" aria-label="Struk tercetak" onPointerDownCapture={() => { if (performance.now() >= skipArmed.current) finish(); }} onClickCapture={(event) => {
+      if (performance.now() < skipArmed.current) return;
       finish();
       if (!(event.target as Element).closest("button, a, input, textarea")) {
         paper.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true });
       }
     }}>
       <div className="printer-mouth" aria-hidden="true" />
-      <motion.div ref={paper} className="paper-sheet" style={{ y, opacity: ready ? 1 : 0 }}>
+      <div ref={paper} className="paper-sheet" style={{ opacity: ready ? 1 : 0 }}>
         <div className="thermal-paper">{children}</div>
-      </motion.div>
+      </div>
     </div>
     <p className="sr-only" role="status">{printing ? "Mencetak struk" : "Struk siap."}</p>
   </div>;

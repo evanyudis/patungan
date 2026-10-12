@@ -2,7 +2,8 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion } from "motion/react";
+import { ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -38,15 +39,15 @@ export function ItemEditor({ items, onChange, onRemove }: {
   const onRemoveRef = useRef(onRemove);
   onRemoveRef.current = onRemove;
   const commit = useCallback((id: string, patch: Partial<BillItem>) => {
-    onChangeRef.current(applyRowPatch(itemsRef.current, id, patch, blankItem));
+    onChangeRef.current(applyRowPatch(itemsRef.current, id, patch));
   }, []);
   const remove = useCallback((id: string, reason: "swipe" | "blur") => onRemoveRef.current(id, reason), []);
 
-  useEffect(() => {
-    const last = items[items.length - 1];
-    if (!last) onChange([blankItem()]);
-    else if (last.label.trim() || last.amount > 0) onChange([...items, blankItem()]);
-  }, [items, onChange]);
+  function addItem() {
+    const created = blankItem();
+    flushSync(() => onChangeRef.current([...itemsRef.current, created]));
+    document.getElementById(`nama-${created.id}`)?.focus();
+  }
 
   useEffect(() => {
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
@@ -89,31 +90,31 @@ export function ItemEditor({ items, onChange, onRemove }: {
     focusNext(id);
   }
 
-  const filled = items.some((item) => item.amount > 0);
   return (
     <form noValidate onSubmit={(event) => event.preventDefault()} onKeyDown={onKeyDown}>
-      {filled ? null : <p className="pb-3 text-[13px] text-muted-foreground">Ketik nama menu, Enter buat lanjut ke harga.</p>}
+      {items.length === 0 ? <p className="pb-3 text-[15px] text-muted-foreground">Belum ada menu.</p> : null}
       <ul className="divide-y divide-[rgba(0,0,0,.08)]">
         <AnimatePresence initial={false}>
           {items.map((item) => (
-            <ItemRow key={item.id} item={item} commit={commit} onRemove={remove} reduced={reduced} ghost={!item.label.trim() && item.amount === 0} />
+            <ItemRow key={item.id} item={item} commit={commit} onRemove={remove} reduced={reduced} />
           ))}
         </AnimatePresence>
       </ul>
+      <Button type="button" variant="outline" className="mt-3 h-11 w-full" onClick={addItem}>+ Tambah item</Button>
     </form>
   );
 }
 
-const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced, ghost }: {
+const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced }: {
   item: BillItem;
   commit: (id: string, patch: Partial<BillItem>) => void;
   onRemove: (id: string, reason: "swipe" | "blur") => void;
   reduced: boolean;
-  ghost: boolean;
 }) {
   rowRenderCounts[item.id] = (rowRenderCounts[item.id] ?? 0) + 1;
   if (typeof window !== "undefined") (window as unknown as { __rowRenders?: typeof rowRenderCounts }).__rowRenders = rowRenderCounts;
   const x = useMotionValue(0);
+  const present = useIsPresent();
   const priceRef = useRef<HTMLInputElement>(null);
   const track = useRef<{ x: number; y: number; lastX: number; lastT: number; pointer: number; lock: "x" | "y" | null } | null>(null);
   const low = (item.confidence ?? 100) < 70;
@@ -121,6 +122,10 @@ const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced, ghost }
   const line = item.amount > 0 ? item.amount * qty : 0;
   const field = "h-11 bg-transparent text-base shadow-none";
   const warn = low ? "shadow-[inset_0_-2px_0_oklch(0.72_0.14_75)]" : "";
+
+  useLayoutEffect(() => {
+    if (present) x.set(0);
+  }, [present, x]);
 
   useLayoutEffect(() => {
     const input = priceRef.current;
@@ -160,8 +165,8 @@ const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced, ghost }
     const velocity = ((event.clientX - origin.lastX) / dt) * 1000;
     const projected = x.get() + velocity * 0.2;
     if (projected < -width * 0.4) {
-      const finish = reduced ? Promise.resolve() : animate(x, -width, { type: "spring", duration: 0.2, bounce: 0, velocity });
-      void Promise.resolve(finish).then(() => onRemove(item.id, "swipe"));
+      x.set(0);
+      onRemove(item.id, "swipe");
       return;
     }
     void animate(x, 0, { type: "spring", duration: 0.3, bounce: 0, velocity });
@@ -188,7 +193,7 @@ const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced, ghost }
       <span className="absolute inset-y-0 right-0 flex w-24 items-center justify-center text-[13px] text-destructive">Hapus</span>
       <motion.div
         style={{ x }}
-        className="relative bg-background py-2"
+        className="relative w-full bg-background py-2"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -197,7 +202,7 @@ const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced, ghost }
       >
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor={`nama-${item.id}`}>Nama</label>
-          <Input id={`nama-${item.id}`} name={`menu-${item.id}`} data-rowid={item.id} data-field="name" value={item.label} placeholder={ghost ? "Nama menu" : "Nama"} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="sentences" enterKeyHint="next" data-1p-ignore="true" data-lpignore="true" onChange={(event) => commit(item.id, { label: event.target.value })} className={`${field} min-w-0 flex-1 ${warn}`} />
+          <Input id={`nama-${item.id}`} name={`menu-${item.id}`} data-rowid={item.id} data-field="name" value={item.label} placeholder="Nama menu" autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="sentences" enterKeyHint="next" data-1p-ignore="true" data-lpignore="true" onChange={(event) => commit(item.id, { label: event.target.value })} className={`${field} min-w-0 flex-1 ${warn}`} />
           <label className="sr-only" htmlFor={`qty-${item.id}`}>Jumlah</label>
           <Input id={`qty-${item.id}`} name={`qty-${item.id}`} data-rowid={item.id} data-field="qty" inputMode="numeric" pattern="[0-9]*" value={String(qty)} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" data-1p-ignore="true" data-lpignore="true" onChange={(event) => { const quantity = Number(event.target.value.replace(/\D/g, "")); if (Number.isSafeInteger(quantity) && quantity > 0) commit(item.id, { quantity }); }} className={`${field} w-14 px-1 text-center tabular-nums`} />
           <label className="sr-only" htmlFor={`harga-${item.id}`}>Harga</label>
@@ -225,8 +230,12 @@ export function ItemTotals({ state, onPatch }: { state: SplitState; onPatch: (pa
   const summary = `${feeBit("Pajak", state.taxPct, state.taxAmount ?? 0)} · ${feeBit("Service", state.servicePct, state.serviceAmount ?? 0)} · ${discount > 0 ? `Diskon ${currency.format(discount)}` : "Diskon —"}`;
   return (
     <>
-      <button type="button" className="mb-2 flex min-h-11 w-full items-center gap-3 text-left text-[13px] tabular-nums" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        <span className="min-w-0 flex-1 truncate">{summary}</span>
+      <button type="button" role="button" className="mb-2 flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-muted px-3 py-2 text-left transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.98] active:bg-accent" aria-haspopup="dialog" aria-expanded={open} aria-label={`Pajak, service & diskon, total ${currency.format(result.roundedTotal)}`} onClick={() => setOpen(true)}>
+        <ChevronUp className="size-5 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] text-foreground">Pajak, service & diskon</span>
+          <span className="block truncate text-[13px] tabular-nums text-muted-foreground">{summary}</span>
+        </span>
         <span className="shrink-0 text-[15px] text-foreground">Total <TotalTick value={result.roundedTotal} /></span>
       </button>
       <Sheet open={open} onOpenChange={setOpen}>

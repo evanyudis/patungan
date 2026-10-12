@@ -4,9 +4,11 @@ import { Check, ChevronLeft, Percent, Plus, Trash2, Wallet, X } from "lucide-rea
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, useMotionValue, useReducedMotion, type MotionValue, type Variants } from "motion/react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
+import { billStatus, billsKey, hasBillContent, legacyBillKey, loadBills, ongoingBill, recentBills, stepLabel, upsertBill, type BillRecord } from "@/lib/bills";
 import { withoutRow } from "@/lib/entry";
-import { ItemEditor, ItemTotals, blankItem } from "./item-editor";
+import { ItemEditor, ItemTotals } from "./item-editor";
 import { OcrMeter } from "./ocr-meter";
 import { PriceInput } from "./price-input";
 import { Toaster } from "@/components/ui/sonner";
@@ -31,7 +33,6 @@ import { assignEveryone, calculateSplit, createId, currency, decodeState, encode
 
 const ReceiptStep = dynamic(() => import("./receipt-step").then((mod) => mod.ReceiptStep), { ssr: false });
 
-const storageKey = "patungan:last-state";
 const stepParam = "step";
 
 function buzz() {
@@ -54,12 +55,14 @@ function isCompleteBill(state: SplitState) {
   return state.people.length > 1 && state.items.some((item) => item.amount > 0 && item.people.length > 0);
 }
 
-function hasSavedBill(state: SplitState) {
-  return state.people.length > 0 || state.items.some((item) => item.amount > 0) || Boolean(state.merchant);
+function detectedChip(name: string, pct: number) {
+  return pct > 0 ? `${name} ${pct}% terdeteksi` : `${name} terdeteksi`;
 }
 
 export function PatunganApp() {
   const [state, setState] = useState(initialState);
+  const [billId, setBillId] = useState<string | null>(null);
+  const [bills, setBills] = useState<BillRecord[]>([]);
   const [step, setStep] = useState<StepIndex>(0);
   const [direction, setDirection] = useState(1);
   const [fontStatus, setFontStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -85,6 +88,12 @@ export function PatunganApp() {
   const [even, setEven] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
   const photoUrlRef = useRef("");
+  const billIdRef = useRef<string | null>(null);
+  const stateRef = useRef(state);
+  const billsRef = useRef<BillRecord[]>([]);
+  billIdRef.current = billId;
+  stateRef.current = state;
+  billsRef.current = bills;
   const ocrProgress = useMotionValue(0);
   const workerRef = useRef<{ terminate: () => Promise<unknown> } | null>(null);
   const cancelled = useRef(false);
@@ -96,9 +105,10 @@ export function PatunganApp() {
     const url = new URL(window.location.href);
     url.searchParams.set("s", encodeState(state));
     url.searchParams.set(stepParam, "5");
+    if (billId) url.searchParams.set("bill", billId);
     url.searchParams.delete("start");
     return url.toString();
-  }, [state, ready]);
+  }, [state, ready, billId]);
 
   const revokePhoto = useCallback(() => {
     if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
@@ -106,38 +116,88 @@ export function PatunganApp() {
     setPhotoUrl("");
   }, []);
 
+  const writeBills = useCallback((next: BillRecord[], editing: { id: string; step: number; state: SplitState } | null) => {
+    billsRef.current = next;
+    setBills(next);
+    try {
+      window.localStorage.setItem(billsKey, JSON.stringify(next));
+      window.localStorage.removeItem(legacyBillKey);
+    } catch { /* The address bar still carries the open bill. */ }
+    const url = new URL(window.location.href);
+    if (editing) {
+      url.searchParams.set("s", encodeState(editing.state));
+      url.searchParams.set(stepParam, String(editing.step));
+      url.searchParams.set("bill", editing.id);
+    } else {
+      url.searchParams.delete("s");
+      url.searchParams.delete(stepParam);
+      url.searchParams.delete("bill");
+    }
+    url.searchParams.delete("start");
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  const persistActive = useCallback((atStep: number, surface: "edit" | "home") => {
+    const id = billIdRef.current;
+    if (!id) return;
+    const current = stateRef.current;
+    const kept = billsRef.current.filter((bill) => bill.id !== id);
+    if (!hasBillContent(current)) {
+      writeBills(kept, null);
+      return;
+    }
+    const record: BillRecord = { id, status: billStatus(current), step: atStep, updatedAt: new Date().toISOString(), state: current };
+    writeBills(upsertBill(billsRef.current, record), surface === "edit" ? { id, step: atStep, state: current } : null);
+  }, [writeBills]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const encoded = params.get("s");
+    let stored: BillRecord[] = [];
+    let legacy: SplitState | null = null;
+    try {
+      legacy = decodeState(window.localStorage.getItem(legacyBillKey));
+      stored = loadBills(window.localStorage.getItem(billsKey), legacy);
+    } catch { /* Storage can be blocked. */ }
     const fromUrl = decodeState(encoded);
-    let fromStorage: SplitState | null = null;
-    try { fromStorage = decodeState(window.localStorage.getItem(storageKey)); } catch { /* Storage can be blocked. */ }
-    const nextState = fromUrl ?? fromStorage ?? initialState;
-    const legacy = Boolean(encoded && !encoded.startsWith("v4."));
-    let restored = readStep(params.get(stepParam), legacy) ?? (encoded && isCompleteBill(nextState) ? 5 : 0);
-    if (!encoded && params.get("start") === "scan") restored = 1;
-    setState(isCompleteBill(nextState) && !nextState.printedAt
-      ? { ...nextState, printedAt: new Date().toISOString(), receiptId: createId("struk").toUpperCase() }
-      : nextState);
-    setPrintDuration(nextState.printedAt ? 0.45 : 1.6);
-    currentStep.current = restored;
-    setStep(restored);
-    setPrinting(restored === 5);
+    if (encoded && fromUrl) {
+      const legacy = !encoded.startsWith("v4.");
+      const requested = readStep(params.get(stepParam), legacy) ?? (isCompleteBill(fromUrl) ? 5 : 1);
+      const restored = requested === 0 ? 1 : requested;
+      const nextState = isCompleteBill(fromUrl) && !fromUrl.printedAt
+        ? { ...fromUrl, printedAt: new Date().toISOString(), receiptId: createId("struk").toUpperCase() }
+        : fromUrl;
+      const id = params.get("bill") || createId("bill");
+      const record: BillRecord = { id, status: billStatus(nextState), step: restored, updatedAt: new Date().toISOString(), state: nextState };
+      setBills(upsertBill(stored, record));
+      setBillId(id);
+      setState(nextState);
+      setPrintDuration(nextState.printedAt ? 0.45 : 1.6);
+      currentStep.current = restored;
+      setStep(restored);
+      setPrinting(restored === 5);
+    } else if (params.get("start") === "scan") {
+      const id = createId("bill");
+      setBills(stored);
+      setBillId(id);
+      setState(initialState);
+      currentStep.current = 1;
+      setStep(1);
+    } else {
+      setBills(stored);
+      setState(initialState);
+      setBillId(null);
+      currentStep.current = 0;
+      setStep(0);
+    }
     setReady(true);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    const handle = window.setTimeout(() => {
-      const encoded = encodeState(state);
-      try { window.localStorage.setItem(storageKey, encoded); } catch { /* URL persistence still works. */ }
-      const url = new URL(window.location.href);
-      url.searchParams.set("s", encoded);
-      url.searchParams.set(stepParam, String(step));
-      window.history.replaceState(null, "", url);
-    }, 300);
+    if (!ready || !billId || step === 0) return;
+    const handle = window.setTimeout(() => persistActive(step, "edit"), 300);
     return () => window.clearTimeout(handle);
-  }, [state, step, ready]);
+  }, [state, step, ready, billId, persistActive]);
 
   const loadReceiptFont = useCallback(async () => {
     try {
@@ -167,12 +227,17 @@ export function PatunganApp() {
   function goTo(next: StepIndex) {
     if (next < 0 || next > 5 || next === currentStep.current) return;
     if (currentStep.current === 1 && next !== 1) revokePhoto();
+    if (next === 0) persistActive(currentStep.current, "home");
     scrollPositions.current[currentStep.current] = window.scrollY;
     restoreScroll.current = next > currentStep.current ? 0 : scrollPositions.current[next];
     setDirection(next > currentStep.current ? 1 : -1);
     currentStep.current = next;
     navigated.current = true;
     setStep(next);
+    if (next === 0) {
+      setBillId(null);
+      setState(initialState);
+    }
     setShareError("");
   }
 
@@ -228,25 +293,44 @@ export function PatunganApp() {
     const removed = state.items.find((item) => item.id === id);
     if (!removed) return;
     const empty = !removed.label.trim() && !removed.amount;
-    if (empty) {
-      if (reason === "blur" && state.items[state.items.length - 1]?.id !== id) setItems(state.items.filter((item) => item.id !== id));
-      return;
-    }
     const snapshot = state.items;
-    setItems(withoutRow(state.items, id, blankItem));
+    setItems(withoutRow(state.items, id));
+    if (empty && reason === "blur") return;
     buzz();
     toast("Item dihapus", { duration: 4000, action: { label: "Urungkan", onClick: () => setItems(snapshot) } });
   }
 
+  function beginBill() {
+    const id = createId("bill");
+    flushSync(() => {
+      setBillId(id);
+      setState(initialState);
+      setPrintDuration(1.6);
+      setPrinting(false);
+      setOcr({ status: "idle", progress: 0 });
+    });
+    if (currentStep.current !== 1) goTo(1);
+  }
+
+  function openBill(record: BillRecord) {
+    const destination = (record.step >= 1 && record.step <= 5 ? record.step : 1) as StepIndex;
+    flushSync(() => {
+      setBillId(record.id);
+      setState(record.state);
+      setPrintDuration(record.state.printedAt ? 0.45 : 1.6);
+      setPrinting(destination === 5);
+    });
+    goTo(destination);
+  }
+
   function startManual() {
-    setOcr({ status: "idle", progress: 0 });
-    setState((current) => (current.items.length ? current : { ...current, items: [{ id: createId("item"), label: "", amount: 0, quantity: 1, people: [] }] }));
-    if (step !== 1) goTo(1);
+    if (currentStep.current === 0) beginBill();
+    else cancelScan();
   }
 
   async function onPhoto(file: File | undefined) {
     if (!file) return;
-    if (currentStep.current === 0) goTo(1);
+    if (currentStep.current === 0) beginBill();
     revokePhoto();
     const url = URL.createObjectURL(file);
     photoUrlRef.current = url;
@@ -394,7 +478,7 @@ export function PatunganApp() {
         <div className="relative flex-1 overflow-x-clip">
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             <StepBody scrollTop={restoreScroll.current} key={step} step={step} direction={direction} reduced={Boolean(reduceMotion)}>
-              {step === 0 ? <StartStep state={state} total={result.roundedTotal} onPhoto={(file) => void onPhoto(file)} onManual={startManual} onResume={() => goTo(state.items.some((item) => item.amount > 0) ? 1 : 2)} /> : null}
+              {step === 0 ? <StartStep ongoing={ongoingBill(bills)} recent={recentBills(bills)} onPhoto={(file) => void onPhoto(file)} onManual={startManual} onOpen={openBill} /> : null}
               {step === 1 ? <ItemsStep state={state} setState={setState} ocr={ocr} progress={ocrProgress} warnings={warnings} photoUrl={photoUrl} onPhoto={(file) => void onPhoto(file)} onCancel={cancelScan} onManual={startManual} onOpenPhoto={() => setPhotoOpen(true)} setItems={setItems} onRemove={removeRow} /> : null}
               {step === 2 ? <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setPayer={(payerId) => { buzz(); setState((current) => ({ ...current, payerId })); }} reduced={Boolean(reduceMotion)} /> : null}
               {step === 3 ? <AssignStep state={state} selected={selectedItems} setSelected={setSelectedItems} even={even} onEven={toggleEven} onAvatar={toggleAssignee} onAll={(itemId) => setState((current) => ({ ...current, items: current.items.map((item) => item.id === itemId ? { ...item, people: current.people.map((person) => person.id) } : item) }))} flights={flights} reduced={Boolean(reduceMotion)} /> : null}
@@ -451,9 +535,20 @@ function StepBody({ scrollTop, step, direction, reduced, children, ref }: {
   return <motion.section ref={(node) => { element.current = node; if (typeof ref === "function") ref(node); else if (ref) ref.current = node; }} className="flow-body relative min-h-[calc(100dvh-var(--header-height,80px)-var(--cta-height,110px)-48px)] py-5" data-step={step} data-direction={direction} inert={!present} aria-hidden={!present} custom={direction} variants={variants} initial="enter" animate="visible" exit="exit">{children}</motion.section>;
 }
 
-function StartStep({ state, total, onPhoto, onManual, onResume }: { state: SplitState; total: number; onPhoto: (file: File | undefined) => void; onManual: () => void; onResume: () => void }) {
+function placeName(bill: BillRecord) {
+  return bill.state.merchant?.trim() || bill.state.eventName?.trim() || "Tanpa nama";
+}
+
+function StartStep({ ongoing, recent, onPhoto, onManual, onOpen }: {
+  ongoing: BillRecord | null; recent: BillRecord[]; onPhoto: (file: File | undefined) => void; onManual: () => void; onOpen: (bill: BillRecord) => void;
+}) {
   return <div className="space-y-4 pt-4">
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Patungan</h1>
+    {ongoing ? <button type="button" onClick={() => onOpen(ongoing)} className="w-full rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.99]">
+      <span className="block text-[13px] text-muted-foreground">Tagihan berlangsung</span>
+      <span className="mt-1 block text-[17px]">{placeName(ongoing)}</span>
+      <span className="mt-1 block text-[13px] tabular-nums text-muted-foreground">{currency.format(calculateSplit(ongoing.state).roundedTotal)} · {stepLabel[ongoing.step] || "Menu"}</span>
+    </button> : null}
     <Button size="lg" className="h-14 w-full text-[17px]" asChild>
       <label onPointerEnter={() => prefetchReader()} onTouchStart={() => prefetchReader()}>
         Upload struk
@@ -461,10 +556,17 @@ function StartStep({ state, total, onPhoto, onManual, onResume }: { state: Split
       </label>
     </Button>
     <Button type="button" variant="ghost" className="h-11 w-full" onClick={onManual}>Isi manual</Button>
-    {hasSavedBill(state) ? <button type="button" onClick={onResume} className="w-full border-t border-[rgba(0,0,0,.08)] py-3 text-left">
-      <span className="block text-[17px]">Lanjutkan tagihan terakhir</span>
-      <span className="block text-[13px] tabular-nums text-muted-foreground">{state.merchant || state.eventName || "Tanpa nama"} · {currency.format(total)}</span>
-    </button> : null}
+    {recent.length ? <div className="space-y-1 border-t border-[rgba(0,0,0,.08)] pt-4">
+      <p className="text-[13px] text-muted-foreground">Terbaru</p>
+      <ul>
+        {recent.map((bill) => <li key={bill.id}>
+          <button type="button" onClick={() => onOpen(bill)} className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left">
+            <span className="min-w-0 truncate text-[15px]">{placeName(bill)}</span>
+            <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{currency.format(calculateSplit(bill.state).roundedTotal)} · {bill.status === "complete" ? "Selesai" : (stepLabel[bill.step] || "Menu")}</span>
+          </button>
+        </li>)}
+      </ul>
+    </div> : null}
     <p className="text-[13px] text-muted-foreground">Foto diproses di HP kamu, tidak diunggah.</p>
   </div>;
 }
@@ -496,7 +598,7 @@ function ItemsStep({ state, setState, ocr, progress, warnings, photoUrl, onPhoto
     </div> : null}
     <input ref={retry} className="sr-only" type="file" accept="image/*" onChange={(event) => { onPhoto(event.target.files?.[0]); event.target.value = ""; }} />
     {warnings.map((warning) => <p role="status" key={warning} className="text-[13px]">{warning}</p>)}
-    {(state.taxDetected || state.serviceDetected) ? <div className="flex gap-2">{state.taxDetected ? <Badge>Terdeteksi</Badge> : null}{state.serviceDetected ? <Badge variant="secondary">Service terdeteksi</Badge> : null}</div> : null}
+    {(state.taxDetected || state.serviceDetected) ? <div className="flex gap-2">{state.taxDetected ? <Badge>{detectedChip("Pajak", state.taxPct)}</Badge> : null}{state.serviceDetected ? <Badge variant="secondary">{detectedChip("Service", state.servicePct)}</Badge> : null}</div> : null}
     {ocr.status === "reading" ? null : <>
       <ItemEditor items={state.items} onChange={setItems} onRemove={onRemove} />
     </>}
@@ -613,7 +715,7 @@ function FeeRow({ label, enabled, detected, value, included, onEnabled, onValue,
   return <div className="space-y-3">
     <div className="flex min-h-11 items-center gap-3">
       <Label htmlFor={`${id}-switch`} className="flex-1 text-[17px]">{label}</Label>
-      {detected ? <Badge>Terdeteksi</Badge> : null}
+      {detected ? <Badge>{detectedChip(label.startsWith("Pajak") ? "Pajak" : label, value)}</Badge> : null}
       <Switch id={`${id}-switch`} checked={enabled} onCheckedChange={onEnabled} />
     </div>
     {enabled ? <>

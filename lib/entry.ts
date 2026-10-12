@@ -31,16 +31,10 @@ export function parseQtyLabel(text: string): { quantity: number; label: string }
   return null;
 }
 
-export function applyRowPatch(items: BillItem[], id: string, patch: Partial<BillItem>, create: () => BillItem): BillItem[] {
-  const next = items.map((item) => (item.id === id ? { ...item, ...patch } : item));
-  const last = next[next.length - 1];
-  if (last && (last.label.trim() || last.amount > 0)) next.push(create());
-  return next;
+export function applyRowPatch(items: BillItem[], id: string, patch: Partial<BillItem>): BillItem[] {
+  return items.map((item) => (item.id === id ? { ...item, ...patch } : item));
 }
 
-export function withoutRow(items: BillItem[], id: string, create: () => BillItem): BillItem[] {
-  const next = items.filter((item) => item.id !== id);
-  const last = next[next.length - 1];
-  if (!next.length || (last && (last.label.trim() || last.amount > 0))) next.push(create());
-  return next;
+export function withoutRow(items: BillItem[], id: string): BillItem[] {
+  return items.filter((item) => item.id !== id);
 }

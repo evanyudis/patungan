@@ -17,14 +17,14 @@ test("quantity prefix and suffix come off the item name", () => {
   assert.equal(parseQtyLabel("Es Teh"), null);
 });
 
-test("editing one row keeps the other row objects", () => {
+test("editing one row keeps the other row objects and does not invent a blank row", () => {
   const first = { id: "a", label: "Nasi", amount: 10000, quantity: 1, people: [] };
-  const ghost = { id: "b", label: "", amount: 0, quantity: 1, people: [] };
-  const created = { id: "c", label: "", amount: 0, quantity: 1, people: [] };
-  const next = applyRowPatch([first, ghost], "b", { label: "Teh" }, () => created);
+  const second = { id: "b", label: "", amount: 0, quantity: 1, people: [] };
+  const next = applyRowPatch([first, second], "b", { label: "Teh" });
   assert.equal(next[0], first);
   assert.equal(next[1].label, "Teh");
-  assert.equal(next[2], created);
-  const kept = withoutRow(next, "a", () => created);
-  assert.equal(kept.find((item) => item.id === "b"), next[1]);
+  assert.equal(next.length, 2);
+  const kept = withoutRow(next, "a");
+  assert.deepEqual(kept.map((item) => item.id), ["b"]);
+  assert.equal(withoutRow(kept, "b").length, 0);
 });

@@ -43,14 +43,14 @@ test("activation deletes older caches and a cached reader works offline", async 
   };
   runInNewContext(await readFile(new URL("../public/sw.js", import.meta.url), "utf8"), {
     self: { location: { origin: "https://patungan.test" }, addEventListener: (name, handler) => { handlers[name] = handler; }, skipWaiting: async () => {}, clients: { claim: async () => {} } },
-    caches: { open: async () => cache, keys: async () => ["patungan-v3-print", "patungan-v7", "patungan-v8"], delete: async (key) => { deleted.push(key); return true; } },
+    caches: { open: async () => cache, keys: async () => ["patungan-v3-print", "patungan-v7", "patungan-v8", "patungan-v9"], delete: async (key) => { deleted.push(key); return true; } },
     URL, Response,
     fetch: async () => { throw new Error("Offline"); },
   });
   let activate;
   handlers.activate({ waitUntil: (promise) => { activate = promise; } });
   await activate;
-  assert.deepEqual(deleted, ["patungan-v3-print", "patungan-v7"]);
+  assert.deepEqual(deleted, ["patungan-v3-print", "patungan-v7", "patungan-v8"]);
   entries.set("/tesseract/ind.traineddata.gz", new Response("traineddata"));
   let response;
   handlers.fetch({ request: { method: "GET", mode: "cors", url: "https://patungan.test/tesseract/ind.traineddata.gz" }, respondWith: (promise) => { response = promise; }, waitUntil() {} });

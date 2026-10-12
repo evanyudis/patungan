@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { billStatus, hasBillContent, loadBills, ongoingBill, recentBills, upsertBill } from "../lib/bills.ts";
+import { decodeState, encodeState, initialState } from "../lib/split.ts";
+
+function record(id, status, updatedAt, patch) {
+  return { id, status, step: status === "complete" ? 5 : 1, updatedAt, state: { ...initialState, ...patch } };
+}
+
+test("upsert keeps every other bill and the card is the latest draft", () => {
+  const older = record("a", "draft", "2026-10-01T00:00:00.000Z", { merchant: "Lama", items: [{ id: "i", label: "Nasi", amount: 1000, quantity: 1, people: [] }] });
+  const newer = record("b", "draft", "2026-10-02T00:00:00.000Z", { merchant: "Baru", items: [{ id: "j", label: "Teh", amount: 2000, quantity: 1, people: [] }] });
+  const done = record("c", "complete", "2026-10-03T00:00:00.000Z", { merchant: "Selesai", printedAt: "2026-10-03T00:00:00.000Z", items: [{ id: "k", label: "Kopi", amount: 3000, quantity: 1, people: [] }] });
+  const extra = [1, 2, 3, 4].map((day) => record(`d${day}`, "complete", `2026-09-0${day}T00:00:00.000Z`, { merchant: `Lama ${day}`, printedAt: `2026-09-0${day}T00:00:00.000Z`, items: [{ id: `x${day}`, label: "Roti", amount: 1000, quantity: 1, people: [] }] }));
+  const bills = extra.reduce((list, bill) => upsertBill(list, bill), upsertBill(upsertBill(upsertBill([], older), newer), done));
+  assert.equal(ongoingBill(bills)?.id, "b");
+  const recent = recentBills(bills);
+  assert.equal(recent.length, 5);
+  assert.equal(recent.some((bill) => bill.id === "b"), false);
+  assert.equal(recent[0].id, "c");
+  assert.equal(bills.some((bill) => bill.id === "a"), true);
+});
+
+test("an empty draft is not the home card and a legacy blob migrates once", () => {
+  assert.equal(ongoingBill([record("e", "draft", "2026-10-04T00:00:00.000Z", {})]), null);
+  assert.equal(hasBillContent(initialState), false);
+  const legacy = decodeState(encodeState({ ...initialState, merchant: "Warung", items: [{ id: "i", label: "Nasi", amount: 1000, quantity: 1, people: [] }] }));
+  const loaded = loadBills("not-json", legacy);
+  assert.equal(loaded.length, 1);
+  assert.equal(loaded[0].id, "legacy");
+  assert.equal(loaded[0].status, "draft");
+  assert.equal(loaded[0].state.merchant, "Warung");
+  assert.equal(billStatus(initialState), "draft");
+  assert.equal(billStatus({ ...initialState, printedAt: "2026-10-12T00:00:00.000Z" }), "complete");
+});
