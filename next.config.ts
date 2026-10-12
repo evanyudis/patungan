@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/craft/lunas-tear-row", destination: "/craft/receipt-printer", permanent: true },
-      { source: "/craft/paid-button", destination: "/craft/lunas-stamp", permanent: true },
+      { source: "/craft/lunas-stamp", destination: "/craft/receipt-printer", permanent: true },
+      { source: "/craft/paid-button", destination: "/craft/receipt-printer", permanent: true },
     ];
   },
 };

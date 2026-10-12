@@ -21,7 +21,6 @@ export type SplitState = {
   payerId: string;
   people: Person[];
   items: BillItem[];
-  paid: Record<string, boolean>;
   taxIncluded?: boolean;
   serviceIncluded?: boolean;
   eventName?: string;
@@ -34,7 +33,6 @@ export type ShareLine = { id: string; label: string; quantity: number; divisor: 
 export type PersonShare = Person & {
   raw: number;
   rounded: number;
-  paid: boolean;
   items: string[];
   lines: ShareLine[];
   subtotal: number;
@@ -65,7 +63,6 @@ export const initialState: SplitState = {
   payerId: "aku",
   people: [{ id: "aku", name: "Aku" }],
   items: [{ id: "item-1", label: "", amount: 0, quantity: 1, people: ["aku"] }],
-  paid: {},
 };
 
 export function createId(label: string) {
@@ -115,7 +112,7 @@ export function calculateSplit(state: SplitState): SplitResult {
     const raw = subtotal + (state.serviceIncluded ? 0 : service) + (state.taxIncluded ? 0 : tax);
     const personLines = lines.get(person.id)!;
     return {
-      ...person, raw, rounded: Math.floor(raw), paid: state.paid[person.id] === true,
+      ...person, raw, rounded: Math.floor(raw),
       subtotal, service, tax, lines: personLines, items: personLines.map((line) => line.label),
     };
   });
@@ -167,7 +164,6 @@ export function decodeState(value: string | null): SplitState | null {
             people: Array.isArray(item?.people) ? [...new Set(item.people.map(String))] : [],
           }))
         : [],
-      paid: parsed.paid && typeof parsed.paid === "object" ? BooleanRecord(parsed.paid) : {},
     };
   } catch {
     return null;
@@ -177,10 +173,6 @@ export function decodeState(value: string | null): SplitState | null {
 function cleanAmount(value: unknown) {
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : 0;
-}
-
-function BooleanRecord(value: object) {
-  return Object.fromEntries(Object.entries(value).map(([key, flag]) => [key, Boolean(flag)]));
 }
 
 export function restorePerson(current: SplitState, previous: SplitState, person: Person): SplitState {
@@ -194,7 +186,6 @@ export function restorePerson(current: SplitState, previous: SplitState, person:
       ? person.id : current.payerId || person.id,
     items: current.items.map((item) => previous.items.find((entry) => entry.id === item.id)?.people.includes(person.id)
       ? { ...item, people: [...item.people, person.id] } : item),
-    paid: { ...current.paid, [person.id]: previous.paid[person.id] === true },
   };
 }
 

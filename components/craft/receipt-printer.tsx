@@ -13,14 +13,14 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
   const height = useMotionValue(0);
   const opacity = useTransform(height, (measured) => measured > 0 ? 1 : 0);
   const feed = useTransform(() => -(1 - progress.get()) * height.get());
-  const counterFeed = useTransform(() => (1 - progress.get()) * height.get() + progress.get() * 6);
+  const counterFeed = useTransform(() => (1 - progress.get()) * height.get() + progress.get() * 18);
   const reduceMotion = useReducedMotion();
   const [printing, setPrinting] = useState(true);
 
   useLayoutEffect(() => {
     const element = paper.current;
     if (!element) return;
-    const measure = () => height.set(element.offsetHeight + 6);
+    const measure = () => height.set(element.offsetHeight + 18);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -38,7 +38,8 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     setPrinting(true);
     // Two opposing transforms feed a clipping window without animating its height.
     const frames = [0, ...Array.from({ length: 24 }, (_, index) => [(index + 1) / 24, (index + 1) / 24]).flat()];
-    const controls = animate(progress, frames, { duration: Math.min(2, Math.max(0.3, duration)), ease: "linear" });
+    const times = [0, ...Array.from({ length: 24 }, (_, index) => [(index + 0.92) / 24, (index + 1) / 24]).flat()];
+    const controls = animate(progress, frames, { duration: Math.min(2, Math.max(0.3, duration)), ease: "linear", times });
     animation.current = controls;
     let active = true;
     controls.then(() => { if (active) setPrinting(false); });

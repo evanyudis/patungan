@@ -139,7 +139,6 @@ export function PatunganApp() {
         people,
         payerId: current.payerId === id ? people[0]?.id ?? "" : current.payerId,
         items: current.items.map((item) => ({ ...item, people: item.people.filter((personId) => personId !== id) })),
-        paid: Object.fromEntries(Object.entries(current.paid).filter(([personId]) => personId !== id)),
       };
     });
   }
@@ -224,7 +223,7 @@ export function PatunganApp() {
           ) : null}
           {step === 1 ? <OrderStep state={state} setState={setState} setMode={setMode} updateItem={updateItem} addItem={addItem} removeItem={removeItem} onContinue={nextStep} /> : null}
           {step === 2 ? <FeesStep state={state} setState={setState} onContinue={nextStep} /> : null}
-          {step === 3 ? <ReceiptStep state={state} setState={setState} result={result} goTo={goTo} href={shareHref} duration={printDuration} /> : null}
+          {step === 3 ? <ReceiptStep state={state} result={result} goTo={goTo} href={shareHref} duration={printDuration} /> : null}
       </section>
 
       <div className="safe-bottom-bar fixed z-20 mx-auto w-full max-w-[408px]">
@@ -362,9 +361,8 @@ function FeesStep({ state, setState, onContinue }: { state: SplitState; setState
   );
 }
 
-function ReceiptStep({ state, setState, result, goTo, href, duration }: {
+function ReceiptStep({ state, result, goTo, href, duration }: {
   state: SplitState;
-  setState: React.Dispatch<React.SetStateAction<SplitState>>;
   result: ReturnType<typeof calculateSplit>;
   goTo: (step: StepIndex) => void;
   href: string;
@@ -378,7 +376,7 @@ function ReceiptStep({ state, setState, result, goTo, href, duration }: {
         <button type="button" onClick={() => goTo(2)} className="min-h-11 px-1 text-sm text-[var(--muted)]">Ubah biaya</button>
       </nav>
       <ReceiptPrinter className="receipt-printer-app" duration={duration}>
-        <PrintedReceipt state={state} result={result} href={href} onPaidChange={(id, paid) => setState((current) => ({ ...current, paid: { ...current.paid, [id]: paid } }))} />
+        <PrintedReceipt state={state} result={result} href={href} />
       </ReceiptPrinter>
     </div>
   );

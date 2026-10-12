@@ -44,3 +44,7 @@
 - Added quantity-aware shared item lines and included/added fee breakdowns; legacy bills retain their old schema defaults.
 - Added stable print metadata and compact versioned URL sharing with local SVG QR generation. Old JSON links and craft routes remain supported.
 - Retained offline shell precaching and copyable real component source. Device performance, native keyboard/safe-area behavior, and camera QR scanning remain physical-device checks.
+
+## Printer focus — 2026-10-12
+
+Removed Lunas controls, state, stamp component, craft entry, and offline route. Old URL payloads still decode, ignoring paid flags. Refined the stationary slot with a recessed gap, shallow cut paper edges, and a steady feed with brief pauses rather than equal movement/hold intervals. Receipt remains scrollable, skippable, and immediate with reduced motion.

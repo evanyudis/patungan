@@ -5,7 +5,6 @@ const files = [
   "components/craft/receipt-printer.tsx",
   "components/craft/rolling-number.tsx",
   "components/craft/assigning-chips.tsx",
-  "components/craft/lunas-stamp.tsx",
   "components/craft/add-person-flow.tsx",
 ];
 

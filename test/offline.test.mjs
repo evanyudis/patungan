@@ -26,7 +26,7 @@ test("offline shell includes scripts, styles and fonts, and shared URLs reuse ca
   assert(added.includes("/_next/static/app.js"));
   assert(added.includes("/_next/static/app.css"));
   assert(added.includes("/_next/static/inter.woff2"));
-  assert(added.includes("/craft/lunas-stamp"));
+  assert(!added.includes("/craft/lunas-stamp"));
   let response;
   handlers.fetch({ request: { method: "GET", mode: "navigate", url: "https://patungan.test/?s=old-bill&step=3" }, respondWith: (promise) => { response = promise; } });
   assert.equal((await response).status, 200);

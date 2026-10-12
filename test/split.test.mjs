@@ -15,7 +15,6 @@ test("rounding remainder goes to payer", () => {
       { id: "c", name: "C" },
     ],
     items: [],
-    paid: {},
   };
 
   const result = calculateSplit(state);
@@ -36,7 +35,6 @@ test("URL state round-trips compact bill data", () => {
     payerId: "evan",
     people: [{ id: "evan", name: "Evan" }],
     items: [{ id: "kopi", label: "Kopi", amount: 25000, people: ["evan"] }],
-    paid: { evan: true },
   };
 
   assert.deepEqual(decodeState(encodeState(state)), state);
@@ -54,7 +52,6 @@ test("even mode splits the manual total and ignores items", () => {
       { id: "b", name: "B" },
     ],
     items: [{ id: "kopi", label: "Kopi", amount: 1000, people: ["a"] }],
-    paid: {},
   });
 
   assert.equal(result.roundedTotal, 99000);
@@ -73,7 +70,6 @@ test("legacy URL state decodes without mode", () => {
       payerId: "a",
       people: [{ id: "a", name: "A" }],
       items: [],
-      paid: {},
     }),
   );
 
@@ -92,14 +88,13 @@ test("legacy complete bill links still decode enough to show a receipt", () => {
         { id: "b", name: "B" },
       ],
       items: [{ id: "makan", label: "Makan", amount: 80000, people: ["a", "b"] }],
-      paid: { b: true },
     }),
   );
 
   const decoded = decodeState(legacy);
   assert.equal(decoded?.mode, "perItem");
   assert.equal(decoded?.items[0].amount, 80000);
-  assert.equal(decoded?.paid.b, true);
+  assert.equal("paid" in decoded, false);
 });
 
 
@@ -119,14 +114,13 @@ test("duplicate assignments do not charge a person twice", () => {
 
 test("undo restores only a removed person and preserves subsequent edits", () => {
   const person = { id: "b", name: "B" };
-  const previous = { ...initialState, people: [...initialState.people, person], items: [{ id: "i", label: "Sate", amount: 100, people: ["aku", "b"] }], paid: { b: true } };
-  const current = { ...previous, total: 200, people: [initialState.people[0], { id: "c", name: "C" }], items: [{ ...previous.items[0], amount: 250, people: ["aku", "c"] }], paid: { c: true } };
+  const previous = { ...initialState, people: [...initialState.people, person], items: [{ id: "i", label: "Sate", amount: 100, people: ["aku", "b"] }] };
+  const current = { ...previous, total: 200, people: [initialState.people[0], { id: "c", name: "C" }], items: [{ ...previous.items[0], amount: 250, people: ["aku", "c"] }] };
   const restored = restorePerson(current, previous, person);
   assert.equal(restored.total, 200);
   assert.equal(restored.items[0].amount, 250);
   assert.deepEqual(restored.people.map((entry) => entry.id), ["aku", "b", "c"]);
   assert.deepEqual(restored.items[0].people, ["aku", "c", "b"]);
-  assert.deepEqual(restored.paid, { b: true, c: true });
 });
 
 test("invalid and duplicate-id links are rejected", () => {
@@ -180,8 +174,8 @@ test("shared fractional totals reconcile to the payer after fees", () => {
   assert.equal(result.shares.reduce((sum, share) => sum + share.rounded, 0), result.roundedTotal);
 });
 
-test("v3 receipt metadata, included fees, quantities and paid stamps survive URL sharing", () => {
-  const state = { ...initialState, eventName: "Makan malam · Senayan", taxPct: 10, servicePct: 5, taxIncluded: true, serviceIncluded: false, printedAt: "2026-10-12T11:30:00.000Z", receiptId: "STRUK-01", paid: { aku: true }, items: [{ id: "i", label: "Nasi goreng", amount: 50000, quantity: 2, people: ["aku"] }] };
+test("v3 receipt metadata, included fees, and quantities survive URL sharing", () => {
+  const state = { ...initialState, eventName: "Makan malam · Senayan", taxPct: 10, servicePct: 5, taxIncluded: true, serviceIncluded: false, printedAt: "2026-10-12T11:30:00.000Z", receiptId: "STRUK-01", items: [{ id: "i", label: "Nasi goreng", amount: 50000, quantity: 2, people: ["aku"] }] };
   const url = new URL("https://patungan.test");
   url.searchParams.set("s", encodeState(state));
   assert.deepEqual(decodeState(url.searchParams.get("s")), state);
@@ -198,9 +192,12 @@ test("v3 share URLs are compact and malformed base64 is rejected", () => {
 });
 
 
-test("absent paid flags stay unpaid even when an old ID matches an object property", () => {
-  const state = { ...initialState, mode: "even", total: 100, people: [{ id: "toString", name: "A" }], payerId: "toString", paid: {} };
-  assert.equal(calculateSplit(state).shares[0].paid, false);
-  const restored = restorePerson({ ...state, people: [] }, state, state.people[0]);
-  assert.equal(restored.paid.toString, false);
+test("old links with paid status still open and discard the removed capability", () => {
+  const legacy = { ...initialState, mode: "even", total: 100, paid: { aku: true } };
+  for (const encoded of [encodeURIComponent(JSON.stringify(legacy)), encodeState(legacy)]) {
+    const decoded = decodeState(encoded);
+    assert.equal("paid" in decoded, false);
+    assert.equal(calculateSplit(decoded).roundedTotal, 100);
+    assert.equal("paid" in calculateSplit(decoded).shares[0], false);
+  }
 });

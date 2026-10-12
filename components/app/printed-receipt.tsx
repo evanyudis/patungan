@@ -1,15 +1,13 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import { LunasStamp } from "@/components/craft/lunas-stamp";
 import { RollingNumber } from "@/components/craft/rolling-number";
 import { currency, type SplitResult, type SplitState } from "@/lib/split";
 
-export function PrintedReceipt({ state, result, href, onPaidChange }: {
+export function PrintedReceipt({ state, result, href }: {
   state: SplitState;
   result: SplitResult;
   href: string;
-  onPaidChange: (id: string, paid: boolean) => void;
 }) {
   const date = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
   return (
@@ -22,7 +20,7 @@ export function PrintedReceipt({ state, result, href, onPaidChange }: {
       </header>
       {result.shares.map((share) => (
         <section key={share.id} className="thermal-person" aria-label={`Bagian ${share.name}`}>
-          <div className="thermal-person-heading"><h2>{share.name}</h2><LunasStamp paid={share.paid} onChange={(paid) => onPaidChange(share.id, paid)} aria-label={`${share.paid ? "Batalkan lunas" : "Tandai lunas"} untuk ${share.name}`} /></div>
+          <h2>{share.name}</h2>
           <div className="thermal-column-labels"><span>Pesanan</span><span>Qty</span><span>Bagian</span></div>
           {share.lines.map((line) => (
             <div key={line.id} className="thermal-item">

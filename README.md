@@ -30,13 +30,13 @@ The app is a four-step phone flow:
 1. `Siapa aja?` — name chips, payer, swipe/delete with undo.
 2. `Pesan apa aja?` — menu names, unit prices, quantities, and shared assignee chips. `Bagi rata` remains available for old bills.
 3. `Pajak & service` — both off initially; enabling uses 10% tax/PB1 and 5% service. Each fee can be included in menu prices or added on top.
-4. `Cetak struk` — a thermal receipt feeds out of a stationary slot. Tap or use `Lewati cetak` to finish immediately, then scroll the paper. Each person keeps their ordered items, totals, and reversible Lunas stamp. Editing and printing again uses a short reprint.
+4. `Cetak struk` — a thermal receipt feeds out of a stationary slot. Tap or use `Lewati cetak` to finish immediately, then scroll the paper. Each person keeps their ordered items, totals. Editing and printing again uses a short reprint.
 
-New bills use a `v3.` prefix and UTF-8 base64url JSON in `s`, reducing the URL length for QR sharing. The decoder still accepts legacy percent-encoded JSON. Split mode (`even` or `perItem`) and paid status are part of that same state and are also stored in `localStorage` as `patungan:last-state`, so the last bill comes back if the URL has no state. The current flow position is stored separately as `step=0..3`; old links that only contain `?s=` still decode, and complete old bills open on the receipt.
+New bills use a `v3.` prefix and UTF-8 base64url JSON in `s`, reducing the URL length for QR sharing. The decoder still accepts legacy percent-encoded JSON. Split mode (`even` or `perItem`) are part of that same state and are also stored in `localStorage` as `patungan:last-state`, so the last bill comes back if the URL has no state. The current flow position is stored separately as `step=0..3`; old links that only contain `?s=` still decode, and complete old bills open on the receipt.
 
 ## Craft
 
-`/craft` shows five live demos from `components/craft/*.tsx`, each with its date, note, and Copy code button. A prebuild script reads the real files into `lib/generated/craft-source.ts`; copied TSX includes component dependencies and the companion Tailwind CSS, with no app imports. The printer and Lunas stamp replace the tear-off row and paid button. Old craft slugs redirect to their replacements. I used plain TSX instead of MDX to keep the project small and avoid a content pipeline for five short entries.
+`/craft` shows four live demos from `components/craft/*.tsx`, each with its date, note, and Copy code button. A prebuild script reads the real files into `lib/generated/craft-source.ts`; copied TSX includes component dependencies and the companion Tailwind CSS, with no app imports. The printer replaces the old tear-off and paid interactions. Old craft slugs redirect to their replacements. I used plain TSX instead of MDX to keep the project small and avoid a content pipeline for four short entries.
 
 ## Fonts
 
@@ -48,9 +48,9 @@ Production builds register `public/sw.js`. Installation caches all craft pages p
 
 ## Verification
 
-`npm test` covers shared quantities, included/added fees, payer rounding, Unicode URL state, legacy links, undo, copied source, and offline shell installation. `npm run build` checks TypeScript and all routes. Browser checks cover printing, scrolling through the slot, edit/reprint, Lunas undo, shared links, and mobile layouts. Keyboard positioning, safe areas, vibration, QR camera scanning, and frame rate still need real-device testing.
+`npm test` covers shared quantities, included/added fees, payer rounding, Unicode URL state, legacy links, undo, copied source, and offline shell installation. `npm run build` checks TypeScript and all routes. Browser checks cover printing, scrolling through the slot, edit/reprint, shared links, and mobile layouts. Keyboard positioning, safe areas, vibration, QR camera scanning, and frame rate still need real-device testing.
 
-Share links are snapshots: paid changes on another phone stay on that phone until it shares an updated link.
+Share links are snapshots: edits on another phone stay there until it shares an updated link.
 
 
 ## Receipt details

@@ -11,7 +11,7 @@ export default function CraftPage() {
           Patungan
         </Link>
         <h1 className="mt-3 text-[34px] font-semibold leading-[40px] text-balance">Craft</h1>
-        <p className="mt-2 max-w-md text-[17px] leading-6 text-[var(--muted)] text-pretty">Lima interaksi dari app, dipisah jadi komponen kecil dengan demo hidup dan source asli.</p>
+        <p className="mt-2 max-w-md text-[17px] leading-6 text-[var(--muted)] text-pretty">Empat interaksi dari app, dipisah jadi komponen kecil dengan demo hidup dan source asli.</p>
       </header>
       <div className="space-y-10">
         {craftEntries.map((entry) => (
