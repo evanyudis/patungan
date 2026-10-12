@@ -20,11 +20,18 @@ export function PersonChips({ people, payerId, onPayerChange, onRemove, layoutId
       <AnimatePresence initial={false} mode="popLayout">
         {people.map((person) => (
           <motion.div key={person.id}
+            drag={reduceMotion ? false : "x"}
+            dragSnapToOrigin dragMomentum={false}
+            dragConstraints={{ left: 0, right: 96 }}
+            dragTransition={{ bounceStiffness: 600, bounceDamping: 50 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.x > 72 || (info.offset.x > 20 && info.velocity.x > 500)) onRemove(person.id);
+            }}
             layout={reduceMotion ? false : "position"}
             layoutId={!reduceMotion && layoutIdPrefix ? `${layoutIdPrefix}${person.id}` : undefined}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={reduceMotion ? { duration: 0.15, ease: "easeInOut" } : { type: "spring", duration: 0.35, bounce: 0 }}
-            className={`chip person-chip flex max-w-full items-center rounded-full ${payerId === person.id ? "bg-[var(--accent-soft)]" : "bg-[var(--fill)]"}`}>
+            className={`drag-x chip person-chip flex max-w-full items-center rounded-full ${payerId === person.id ? "bg-[var(--accent-soft)]" : "bg-[var(--fill)]"}`}>
             <button type="button" disabled={!onPayerChange} aria-pressed={onPayerChange ? payerId === person.id : undefined}
               aria-label={onPayerChange ? `${person.name}, Yang bayar` : person.name}
               onClick={() => onPayerChange?.(person.id)} className="payer-toggle">

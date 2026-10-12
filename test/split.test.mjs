@@ -244,4 +244,7 @@ test("legacy Aku entries are ordinary participants and unknown payers fall back 
     assert.deepEqual(result.shares.map((share) => share.rounded), [51, 50]);
   }
   assert.equal(decodeState(encodeState({ ...initialState, payerId: "missing" })).payerId, "");
+  const missingPayer = { ...initialState, people: [firstPerson, { id: "undefined", name: "Legacy name" }] };
+  delete missingPayer.payerId;
+  assert.equal(decodeState(encodeState(missingPayer)).payerId, "a");
 });

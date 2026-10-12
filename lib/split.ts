@@ -141,6 +141,7 @@ export function decodeState(value: string | null): SplitState | null {
     if (!parsed || !Array.isArray(parsed.people)) return null;
     const ids = parsed.people.map((person, index) => String(person?.id || `p${index}`));
     if (new Set(ids).size !== ids.length) return null;
+    const requestedPayer = String(parsed.payerId ?? "");
     return {
       ...(typeof parsed.taxIncluded === "boolean" ? { taxIncluded: parsed.taxIncluded } : {}),
       ...(typeof parsed.serviceIncluded === "boolean" ? { serviceIncluded: parsed.serviceIncluded } : {}),
@@ -151,7 +152,7 @@ export function decodeState(value: string | null): SplitState | null {
       total: cleanAmount(parsed.total),
       taxPct: cleanAmount(parsed.taxPct),
       servicePct: cleanAmount(parsed.servicePct),
-      payerId: ids.includes(String(parsed.payerId)) ? String(parsed.payerId) : ids[0] ?? "",
+      payerId: ids.includes(requestedPayer) ? requestedPayer : ids[0] ?? "",
       people: parsed.people.map((person, index) => ({
         id: String(person?.id || `p${index}`),
         name: String(person?.name || `Orang ${index + 1}`),
