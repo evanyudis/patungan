@@ -30,13 +30,13 @@ The app is a four-step phone flow:
 1. `Siapa aja?` — names, payer, swipe/delete with undo.
 2. `Pesan apa aja?` — `Bagi rata` total by default, or `Per item` with assignee chips.
 3. `Pajak & service` — 10% tax and 5% service defaults, each can be turned off.
-4. `Struk` — per-person totals, `Lunas`, rounding note, tear-off receipt, share link.
+4. `Struk` — per-person totals, `Lunas` tear-off rows, rounding note, share link.
 
 The whole bill is encoded in the `s` query parameter as `encodeURIComponent(JSON.stringify(state))`. Split mode (`even` or `perItem`) and paid status are part of that same state and are also stored in `localStorage` as `patungan:last-state`, so the last bill comes back if the URL has no state. The current flow position is stored separately as `step=0..3`; old links that only contain `?s=` still decode, and complete old bills open on the receipt.
 
 ## Craft
 
-`/craft` lists five standalone components from `components/craft/*.tsx`. A prebuild script reads those files and writes `lib/generated/craft-source.ts`, which powers the Copy code button and works during `next build`. I used plain TSX instead of MDX to keep the project small and avoid a content pipeline for five short entries.
+`/craft` lists five standalone components from `components/craft/*.tsx`. A prebuild script reads those files and writes `lib/generated/craft-source.ts`, which powers the Copy code button and works during `next build`. The old `/craft/tear-receipt` slug redirects to `/craft/lunas-tear-row`. I used plain TSX instead of MDX to keep the project small and avoid a content pipeline for five short entries.
 
 ## Fonts
 

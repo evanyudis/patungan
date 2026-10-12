@@ -17,3 +17,10 @@
 - `app/craft/page.tsx:18-28` wraps large demo cards in links, causing all demos to become pointer-disabled previews. This weakens the "working craft" promise. Fix: keep the listing calm and link rows; detail pages keep the live demos.
 - `app/craft/[slug]/page.tsx:18-35` has a loose header, demo, and dark code block with little hierarchy. HIG layout/toolbars prefer concise navigation and grouped content. Fix: phone-width detail layout, compact back link, one-line story, live demo section, and Copy code near the title.
 - Craft component wrappers like `components/craft/assigning-chips.tsx:17-18` and `components/craft/paid-button.tsx:10` repeat large rounded cards and shadows. This is the same generic depth cue issue. Fix: keep components self-contained, but tune surfaces to the shared grouped style.
+
+## apple-design pass
+
+- Removed the standalone drag-to-tear receipt because the gesture was extra work after the user already completed the bill; `Lunas` is now the cause of the tear, so feedback stays tied to the action.
+- Replaced receipt tearing with row-level motion: unpaid rows detach downward through a perforated edge, the receipt closes the gap with layout animation, and the paid stub keeps the same row available for immediate stitch-back.
+- Kept the motion brief and reversible: spring layout/transform/opacity only, haptic on tear and stitch, no input lockout, and `prefers-reduced-motion` falls back to simple fade/collapse.
+- Tightened `/craft` around the new component and redirected the old slug so the gallery stays current without breaking old links.
