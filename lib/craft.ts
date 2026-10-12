@@ -1,17 +1,17 @@
 import { AddPersonFlow } from "@/components/craft/add-person-flow";
 import { AssigningChips } from "@/components/craft/assigning-chips";
+import { LunasTearRowDemo } from "@/components/craft/lunas-tear-row";
 import { PaidButtonDemo } from "@/components/craft/paid-button";
 import { RollingNumberDemo } from "@/components/craft/rolling-number";
-import { TearReceipt } from "@/components/craft/tear-receipt";
 
 export const craftEntries = [
   {
-    slug: "tear-receipt",
+    slug: "lunas-tear-row",
     number: "01",
-    title: "Struk sobek",
+    title: "Lunas tear-off row",
     date: "2026-10-12",
-    story: "Biar hasil patungan terasa seperti struk yang benar-benar bisa disobek dari meja.",
-    Component: TearReceipt,
+    story: "Baris yang sudah lunas sobek turun dari struk, lalu bisa dijahit balik tanpa kehilangan urutan.",
+    Component: LunasTearRowDemo,
   },
   {
     slug: "rolling-number",

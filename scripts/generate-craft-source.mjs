@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
 const files = [
-  "components/craft/tear-receipt.tsx",
+  "components/craft/lunas-tear-row.tsx",
   "components/craft/rolling-number.tsx",
   "components/craft/assigning-chips.tsx",
   "components/craft/paid-button.tsx",
