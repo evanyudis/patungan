@@ -293,6 +293,27 @@ test("bagi rata assigns every item to everyone", () => {
   assert.deepEqual(result.shares.map((share) => share.rounded), [15000, 15000]);
 });
 
+test("a rupiah tax splits pro-rata and the remainder stays with the payer", () => {
+  const state = {
+    ...initialState,
+    taxAmount: 1,
+    serviceAmount: 0,
+    payerId: "a",
+    people: [{ id: "a", name: "A" }, { id: "b", name: "B" }],
+    items: [
+      { id: "1", label: "Nasi", amount: 10000, quantity: 1, people: ["a"] },
+      { id: "2", label: "Teh", amount: 10000, quantity: 1, people: ["b"] },
+    ],
+  };
+  const result = calculateSplit(state);
+  assert.equal(result.roundedTotal, 20001);
+  assert.equal(result.remainder, 1);
+  assert.deepEqual(result.shares.map((share) => share.rounded), [10001, 10000]);
+  const percent = calculateSplit({ ...state, taxAmount: 0, taxPct: 10 });
+  assert.equal(percent.roundedTotal, 22000);
+  assert.deepEqual(percent.shares.map((share) => share.rounded), [11000, 11000]);
+});
+
 test("legacy Aku entries are ordinary participants and unknown payers fall back to the first", () => {
   const legacy = { ...initialState, mode: "even", total: 101, payerId: "missing", people: [{ id: "aku", name: "Aku" }, { id: "fara", name: "Fara" }] };
   for (const encoded of [encodeState(legacy), encodeURIComponent(JSON.stringify(legacy))]) {

@@ -33,6 +33,8 @@ export type SplitState = {
   date?: string;
   taxDetected?: boolean;
   serviceDetected?: boolean;
+  taxAmount?: number;
+  serviceAmount?: number;
 };
 
 export type ShareLine = { id: string; label: string; quantity: number; divisor: number; amount: number };
@@ -90,7 +92,9 @@ export function calculateSplit(state: SplitState): SplitResult {
   const discountTotal = Math.min(base, billDiscount(state));
   const discountedBase = base - discountTotal;
   const netBase = discountedBase / includedMultiplier;
-  const grandTotal = discountedBase + (state.serviceIncluded ? 0 : netBase * serviceRate) + (state.taxIncluded ? 0 : netBase * taxRate);
+  const taxFixed = cleanAmount(state.taxAmount);
+  const serviceFixed = cleanAmount(state.serviceAmount);
+  const grandTotal = discountedBase + (state.serviceIncluded ? 0 : netBase * serviceRate) + (state.taxIncluded ? 0 : netBase * taxRate) + taxFixed + serviceFixed;
   if (!people.length) return { base, grandTotal, roundedTotal: Math.round(grandTotal), remainder: 0, payer: null, shares: [] };
   const weights = new Map(people.map((person) => [person.id, 0]));
   const lines = new Map(people.map((person) => [person.id, [] as ShareLine[]]));
@@ -120,9 +124,10 @@ export function calculateSplit(state: SplitState): SplitResult {
     const subtotal = weights.get(person.id) ?? 0;
     const discount = weightSum > 0 ? discountTotal * (subtotal / weightSum) : 0;
     const net = Math.max(0, subtotal - discount) / includedMultiplier;
-    const service = net * serviceRate;
-    const tax = net * taxRate;
-    const raw = Math.max(0, subtotal - discount) + (state.serviceIncluded ? 0 : service) + (state.taxIncluded ? 0 : tax);
+    const fixedShare = weightSum > 0 ? (subtotal / weightSum) : 0;
+    const service = net * serviceRate + serviceFixed * fixedShare;
+    const tax = net * taxRate + taxFixed * fixedShare;
+    const raw = Math.max(0, subtotal - discount) + (state.serviceIncluded ? 0 : net * serviceRate) + (state.taxIncluded ? 0 : net * taxRate) + (taxFixed + serviceFixed) * fixedShare;
     const personLines = lines.get(person.id)!;
     return {
       ...person, raw, rounded: Math.floor(raw),
@@ -171,6 +176,8 @@ export function decodeState(value: string | null): SplitState | null {
       ...(typeof parsed.date === "string" ? { date: parsed.date } : {}),
       ...(typeof parsed.taxDetected === "boolean" ? { taxDetected: parsed.taxDetected } : {}),
       ...(typeof parsed.serviceDetected === "boolean" ? { serviceDetected: parsed.serviceDetected } : {}),
+      ...(cleanAmount(parsed.taxAmount) ? { taxAmount: cleanAmount(parsed.taxAmount) } : {}),
+      ...(cleanAmount(parsed.serviceAmount) ? { serviceAmount: cleanAmount(parsed.serviceAmount) } : {}),
       mode: parsed.mode === "even" || parsed.mode === "perItem" ? parsed.mode : Array.isArray(parsed.items) && parsed.items.length ? "perItem" : "even",
       total: cleanAmount(parsed.total),
       taxPct: cleanAmount(parsed.taxPct),
