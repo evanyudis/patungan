@@ -234,7 +234,7 @@ export function PatunganApp() {
           form={step === 1 ? "order-step" : step === 2 ? "fees-step" : undefined}
           onClick={step === 1 || step === 2 ? undefined : nextStep}
           disabled={!ready || Boolean(invalidReason)}
-          className="primary-action flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white disabled:bg-[var(--line)] disabled:text-[var(--muted)] "
+          className="primary-action flex min-h-14 w-full items-center justify-center rounded-[16px] bg-[var(--accent)] px-5 text-[17px] font-semibold text-white disabled:bg-[var(--line)] disabled:text-[var(--muted)]"
         >
           {invalidReason || (step === 3 ? (copied ? "Link tersalin" : "Bagikan struk") : step === 2 ? "Cetak struk" : "Lanjut")}
         </button>

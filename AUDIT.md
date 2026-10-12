@@ -22,3 +22,12 @@ Read in full and saved under gitignored `.skills/`: [impeccable](https://www.ui-
 ## Checks
 
 Existing tests/build; app, craft and five lab candidates at 390×844 and 360×780 with long names and wide amounts; skip, scrolling, reprint, reduced motion, focus and font network scope. Android hardware frame rate remains a device check.
+
+## Completed checks
+
+- All 19 existing tests passed; production build generated all nine pages, including the lab. Tests and `lib/split.ts` have no diff from `305093e`.
+- UI detector: no mechanical findings. One batched production-browser inspection covered 390×844, 360×780, and the desktop lab; no page errors or receipt-column overflow. Long names ellipsize; Rp123.456.789 stays on one line. All five candidates render the same lab receipt.
+- Only Inter was requested during steps 1–3. DotGothic16 loads with receipt paper; the other candidates load on the lab. DotGothic16 won the visual comparison for its compact raster-shaped letterforms; VT323 is noticeably smaller at the same CSS size and the other three read as typewriter/code fonts.
+- Native transform feed completes within the requested cap; tap/skip immediately finishes, reprint is reversible, and scrolling leaves the slot stationary. Reduced motion uses a 150ms opacity reveal and instant numeric changes.
+- Final visual fixes: native synthetic weight for the single-weight DotGothic16 totals, darker secondary text on grouped fills, and accent-coloured keyboard focus. Grain was omitted to keep the ink crisp.
+- Hardware-only: sustained frame rate and native keyboard/safe-area feel on a mid-range Android were not verified in this environment.

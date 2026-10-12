@@ -40,7 +40,7 @@ export default function ReceiptFontLab() {
           <section key={name} className={font.variable}>
             <h2 className="text-[19px] font-semibold">{name}{name === "DotGothic16" ? " · Default" : ""}</h2>
             <p className="mb-4 mt-1 min-h-10 text-[13px] text-[var(--muted)]">{note}</p>
-            <div className="thermal-paper font-lab-paper"><PrintedReceipt state={sample} result={result} href="https://patungan.evanyudis.com" /></div>
+            <div className="thermal-paper font-lab-paper"><PrintedReceipt state={sample} result={result} href="https://patungan-silk.vercel.app" /></div>
           </section>
         ))}
       </div>
