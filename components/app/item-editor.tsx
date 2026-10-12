@@ -3,7 +3,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { applyRowPatch, formatRupiah, parseQtyLabel, parseRupiah } from "@/lib/entry";
 import { calculateSplit, createId, currency, type BillItem, type SplitState } from "@/lib/split";
 
@@ -210,49 +212,97 @@ const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced, ghost }
   );
 });
 
+function feeBit(label: string, pct: number, amount: number) {
+  if (pct > 0) return `${label} ${pct}%`;
+  if (amount > 0) return `${label} ${currency.format(amount)}`;
+  return `${label} —`;
+}
+
 export function ItemTotals({ state, onPatch }: { state: SplitState; onPatch: (patch: Partial<SplitState>) => void }) {
   const result = useMemo(() => calculateSplit(state), [state]);
-  const active = Boolean(state.taxPct || state.servicePct || state.taxAmount || state.serviceAmount);
-  const [open, setOpen] = useState(active);
+  const [open, setOpen] = useState(false);
+  const discount = state.discount ?? 0;
+  const summary = `${feeBit("Pajak", state.taxPct, state.taxAmount ?? 0)} · ${feeBit("Service", state.servicePct, state.serviceAmount ?? 0)} · ${discount > 0 ? `Diskon ${currency.format(discount)}` : "Diskon —"}`;
   return (
-    <div className="mb-2 space-y-1 text-[13px] tabular-nums">
-      <div className="flex items-baseline justify-between gap-3"><span>Subtotal</span><span>{currency.format(result.base)}</span></div>
-      <button type="button" className="min-h-11 text-left text-primary" aria-expanded={open} onClick={() => setOpen((value) => !value)}>+ Pajak & service</button>
-      {open ? (
-        <div className="space-y-2 pb-1">
-          <FeeLine label="Pajak" pct={state.taxPct} amount={state.taxAmount ?? 0} onPct={(taxPct) => onPatch({ taxPct, taxAmount: 0 })} onAmount={(taxAmount) => onPatch({ taxAmount, taxPct: 0 })} />
-          <FeeLine label="Service" pct={state.servicePct} amount={state.serviceAmount ?? 0} onPct={(servicePct) => onPatch({ servicePct, serviceAmount: 0 })} onAmount={(serviceAmount) => onPatch({ serviceAmount, servicePct: 0 })} />
-        </div>
-      ) : null}
-      {state.taxPct > 0 ? <div className="flex justify-between gap-3"><span>Pajak {state.taxPct}%</span></div> : null}
-      {(state.taxAmount ?? 0) > 0 ? <div className="flex justify-between gap-3"><span>Pajak</span><span>{currency.format(state.taxAmount ?? 0)}</span></div> : null}
-      {state.servicePct > 0 ? <div className="flex justify-between gap-3"><span>Service {state.servicePct}%</span></div> : null}
-      {(state.serviceAmount ?? 0) > 0 ? <div className="flex justify-between gap-3"><span>Service</span><span>{currency.format(state.serviceAmount ?? 0)}</span></div> : null}
-      <div className="flex items-baseline justify-between gap-3 text-[17px] text-foreground"><span>Total</span><TotalTick value={result.roundedTotal} /></div>
+    <>
+      <button type="button" className="mb-2 flex min-h-11 w-full items-center gap-3 text-left text-[13px] tabular-nums" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <span className="min-w-0 flex-1 truncate">{summary}</span>
+        <span className="shrink-0 text-[15px] text-foreground">Total <TotalTick value={result.roundedTotal} /></span>
+      </button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <SheetTitle className="px-1 pt-4 text-[17px]">Biaya</SheetTitle>
+          <FeeField label="Pajak" pct={state.taxPct} amount={state.taxAmount ?? 0} base={result.base} onPct={(taxPct) => onPatch({ taxPct, taxAmount: 0 })} onAmount={(taxAmount) => onPatch({ taxAmount, taxPct: 0 })} />
+          <FeeField label="Service" pct={state.servicePct} amount={state.serviceAmount ?? 0} base={result.base} onPct={(servicePct) => onPatch({ servicePct, serviceAmount: 0 })} onAmount={(serviceAmount) => onPatch({ serviceAmount, servicePct: 0 })} />
+          <DiscountField amount={discount} base={result.base} onAmount={(next) => onPatch({ discount: next })} />
+          <Button type="button" className="h-11 w-full text-[17px]" onClick={() => setOpen(false)}>Selesai</Button>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+function FeeField({ label, pct, amount, base, onPct, onAmount }: {
+  label: string; pct: number; amount: number; base: number; onPct: (value: number) => void; onAmount: (value: number) => void;
+}) {
+  const [mode, setMode] = useState<"pct" | "rp">(amount > 0 && pct === 0 ? "rp" : "pct");
+  const [draft, setDraft] = useState<string | null>(null);
+  const committed = mode === "rp" ? (amount ? formatRupiah(amount) : "") : (pct ? String(pct) : "");
+  function choose(next: "pct" | "rp") {
+    if (next === mode) return;
+    setDraft(null);
+    setMode(next);
+    if (next === "rp") onAmount(Math.max(0, Math.round((base * pct) / 100)));
+    else onPct(base > 0 ? Math.round((amount / base) * 1000) / 10 : 0);
+  }
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-16 shrink-0 text-[15px]">{label}</span>
+      <Input inputMode={mode === "rp" ? "numeric" : "decimal"} autoComplete="off" autoCorrect="off" spellCheck={false} value={draft ?? committed} aria-label={label} onFocus={() => setDraft(committed)} onBlur={() => setDraft(null)} onChange={(event) => {
+        const text = event.target.value;
+        setDraft(text);
+        if (mode === "rp") onAmount(parseRupiah(text));
+        else {
+          const parsed = text.replace(",", ".");
+          if (parsed === "") { onPct(0); return; }
+          const number = Number(parsed);
+          if (Number.isFinite(number) && number >= 0) onPct(number);
+        }
+      }} className="h-11 min-w-0 flex-1 text-right text-base tabular-nums" />
+      <Segmented label={label} mode={mode} onChoose={choose} />
     </div>
   );
 }
 
-function FeeLine({ label, pct, amount, onPct, onAmount }: {
-  label: string; pct: number; amount: number; onPct: (value: number) => void; onAmount: (value: number) => void;
-}) {
-  const [mode, setMode] = useState<"pct" | "rp">(amount > 0 && pct === 0 ? "rp" : "pct");
-  const value = mode === "rp" ? (amount ? formatRupiah(amount) : "") : (pct ? String(pct) : "");
+function DiscountField({ amount, base, onAmount }: { amount: number; base: number; onAmount: (value: number) => void }) {
+  const [mode, setMode] = useState<"pct" | "rp">("rp");
+  const [draft, setDraft] = useState<string | null>(null);
+  const pct = base > 0 && amount > 0 ? Math.round((amount / base) * 1000) / 10 : 0;
+  const committed = mode === "rp" ? (amount ? formatRupiah(amount) : "") : (pct ? String(pct) : "");
   return (
     <div className="flex items-center gap-2">
-      <span className="w-16 shrink-0">{label}</span>
-      <Input inputMode={mode === "rp" ? "numeric" : "decimal"} autoComplete="off" value={value} aria-label={label} onChange={(event) => {
-        if (mode === "rp") onAmount(parseRupiah(event.target.value));
+      <span className="w-16 shrink-0 text-[15px]">Diskon</span>
+      <Input inputMode={mode === "rp" ? "numeric" : "decimal"} autoComplete="off" autoCorrect="off" spellCheck={false} value={draft ?? committed} aria-label="Diskon" onFocus={() => setDraft(committed)} onBlur={() => setDraft(null)} onChange={(event) => {
+        const text = event.target.value;
+        setDraft(text);
+        if (mode === "rp") onAmount(parseRupiah(text));
         else {
-          const text = event.target.value.replace(",", ".");
-          if (text === "") { onPct(0); return; }
-          const number = Number(text);
-          if (Number.isFinite(number) && number >= 0) onPct(number);
+          const parsed = text.replace(",", ".");
+          if (parsed === "") { onAmount(0); return; }
+          const number = Number(parsed);
+          if (Number.isFinite(number) && number >= 0) onAmount(Math.round((base * number) / 100));
         }
-      }} className="h-11 flex-1 text-right text-base tabular-nums" />
-      <button type="button" className="min-h-11 min-w-11 text-[13px]" aria-label={`${label} ${mode === "pct" ? "persen" : "rupiah"}`} onClick={() => setMode((current) => (current === "pct" ? "rp" : "pct"))}>{mode === "pct" ? "%" : "Rp"}</button>
+      }} className="h-11 min-w-0 flex-1 text-right text-base tabular-nums" />
+      <Segmented label="Diskon" mode={mode} onChoose={(next) => { setDraft(null); setMode(next); }} />
     </div>
   );
+}
+
+function Segmented({ label, mode, onChoose }: { label: string; mode: "pct" | "rp"; onChoose: (mode: "pct" | "rp") => void }) {
+  const button = (value: "pct" | "rp", text: string) => (
+    <button type="button" aria-pressed={mode === value} className={`min-h-11 min-w-11 rounded-md px-3 text-[13px] ${mode === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`} onClick={() => onChoose(value)}>{text}</button>
+  );
+  return <div role="group" aria-label={`${label} satuan`} className="flex shrink-0 rounded-lg bg-muted p-1">{button("pct", "%")}{button("rp", "Rp")}</div>;
 }
 
 function TotalTick({ value }: { value: number }) {

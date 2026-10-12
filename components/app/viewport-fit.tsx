@@ -16,8 +16,19 @@ export function ViewportFit() {
       root.style.setProperty("--vv-height", `${height}px`);
       root.style.setProperty("--vv-bottom", `${bottom}px`);
       root.style.setProperty("--kb", `${bottom}px`);
+      applyKeyboard(bottom);
       if (reveal && Math.abs(height - lastHeight) > 40) revealField();
       lastHeight = height;
+    }
+
+    function fieldFocused() {
+      const active = document.activeElement;
+      return active instanceof HTMLElement && active.matches("input, textarea");
+    }
+
+    function applyKeyboard(bottom: number) {
+      if (fieldFocused() || bottom > 24) root.dataset.keyboard = "open";
+      else delete root.dataset.keyboard;
     }
 
     function onPointer(event: PointerEvent) {
@@ -38,7 +49,15 @@ export function ViewportFit() {
     function onFocusIn(event: FocusEvent) {
       const target = event.target;
       if (!(target instanceof HTMLElement) || !target.matches("input, textarea")) return;
+      root.dataset.keyboard = "open";
       window.requestAnimationFrame(() => revealField());
+    }
+
+    function onFocusOut() {
+      window.setTimeout(() => {
+        const raw = root.style.getPropertyValue("--kb");
+        applyKeyboard(Number.parseFloat(raw) || 0);
+      }, 0);
     }
 
     function onResize() { sync(true); }
@@ -51,6 +70,7 @@ export function ViewportFit() {
     window.addEventListener("pointerdown", onPointer, true);
     window.addEventListener("keydown", onKey, true);
     document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
     return () => {
       window.visualViewport?.removeEventListener("resize", onResize);
       window.visualViewport?.removeEventListener("scroll", onScroll);
@@ -58,6 +78,8 @@ export function ViewportFit() {
       window.removeEventListener("pointerdown", onPointer, true);
       window.removeEventListener("keydown", onKey, true);
       document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+      delete root.dataset.keyboard;
       root.style.removeProperty("--vv-top");
       root.style.removeProperty("--vv-height");
       root.style.removeProperty("--vv-bottom");

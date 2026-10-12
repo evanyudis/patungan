@@ -1,8 +1,32 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { animate, motion, useIsPresent, useMotionValue, useReducedMotion } from "motion/react";
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
+
+const STEP = 12;
+
+function feedPlan(distance: number, duration: number) {
+  const hidden = -distance;
+  const count = Math.max(1, Math.floor(Math.max(0, distance - 8) / STEP) || 1);
+  const span = duration <= 0.5 ? Math.max(0.2, Math.min(0.5, duration)) : Math.min(4.6, Math.max(3, 2.15 + count * 0.02));
+  const frames = [hidden];
+  const times = [0];
+  for (let index = 1; index <= count; index += 1) {
+    const target = Math.max(hidden, Math.min(-8, hidden + index * STEP));
+    const moveAt = (index - 0.38) / count;
+    const holdAt = index / count;
+    if (frames[frames.length - 1] !== target) {
+      frames.push(target);
+      times.push(moveAt);
+    }
+    frames.push(target);
+    times.push(holdAt);
+  }
+  const shake = frames.map((_, index) => (index === frames.length - 1 ? 0 : (index % 2 === 0 ? -1 : 1)));
+  return { frames, times, span, shake };
+}
 
 const easeOut = "cubic-bezier(0.23,1,0.32,1)";
 type ReceiptPrinterProps = ComponentProps<"div"> & {
@@ -17,8 +41,10 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
   const paper = useRef<HTMLDivElement>(null);
   const animations = useRef<Animation[]>([]);
   const stopFeed = useRef<(() => void) | null>(null);
-  const y = useMotionValue("calc(-100% + 2px)");
+  const y = useMotionValue(-4000);
+  const jitter = useMotionValue(0);
   const completed = useRef(false);
+  const rolled = useRef(false);
   const waitingSkip = useRef(false);
   const readyRef = useRef(ready);
   readyRef.current = ready;
@@ -35,8 +61,12 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     stopFeed.current = null;
     // Finish every compositor animation so the hand-off keeps its final value.
     animations.current.forEach((animation) => { try { animation.finish(); } catch { /* A detached animation may already be idle. */ } });
-    y.set("0px");
-    window.dispatchEvent(new CustomEvent("patungan-grand-total", { detail: { roll: !skipped } }));
+    if (!rolled.current) {
+      rolled.current = true;
+      window.dispatchEvent(new CustomEvent("patungan-grand-total", { detail: { roll: !skipped } }));
+    }
+    jitter.set(0);
+    y.set(0);
     if (paper.current) {
       paper.current.style.willChange = "auto";
       const heading = paper.current.querySelector<HTMLElement>("[data-step-heading]");
@@ -50,17 +80,17 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     if (!skipped && !reduced && "vibrate" in navigator) navigator.vibrate(8);
     setPrinting(false);
     callback.current?.(false);
-  }, [reduced, y]);
+  }, [jitter, reduced, y]);
   const finish = useCallback(() => {
+    if (completed.current) return;
     if (!readyRef.current) {
       waitingSkip.current = true;
       setPrinting(false);
       callback.current?.(false);
       return;
     }
-    y.set("0px");
     complete(true);
-  }, [complete, y]);
+  }, [complete]);
 
   useLayoutEffect(() => {
     if (finishRef) finishRef.current = finish;
@@ -74,29 +104,47 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
     const machine = sheet.closest<HTMLElement>(".printer");
     if (machine) machine.style.transform = "none";
     completed.current = false;
+    rolled.current = false;
     setPrinting(true);
     callback.current?.(true);
     sheet.style.willChange = reduced ? "auto" : "transform";
-    const hidden = -(Math.max(sheet.offsetHeight, 1) - 2);
-    y.set(`${hidden}px`);
+    const paperHeight = Math.max(sheet.offsetHeight, 1);
+    const distance = paperHeight - 2;
+    y.set(-distance);
+    jitter.set(0);
+    const grand = sheet.querySelector<HTMLElement>("[data-feed=grand]");
+    let line = Number.POSITIVE_INFINITY;
+    if (grand) {
+      let top = 0;
+      let node: HTMLElement | null = grand;
+      while (node && node !== sheet) {
+        top += node.offsetTop;
+        const parent: Element | null = node.offsetParent;
+        node = parent instanceof HTMLElement ? parent : null;
+      }
+      line = top + grand.offsetHeight;
+    }
+    const unlisten = y.on("change", (value) => {
+      if (rolled.current || completed.current) return;
+      if (paperHeight + value >= line) {
+        rolled.current = true;
+        window.dispatchEvent(new CustomEvent("patungan-grand-total", { detail: { roll: true } }));
+      }
+    });
     if (waitingSkip.current || reduced) {
       waitingSkip.current = false;
-      y.set("0px");
       complete(true);
     } else {
-      const cap = Math.min(1.6, Math.max(0.2, duration));
-      const settle = cap <= 0.5 ? 0.1 : 0.28;
-      const feedTime = Math.max(0.16, cap - settle);
-      const ratios = [1, 0.91, 0.91, 0.8, 0.8, 0.68, 0.68, 0.54, 0.54, 0.4, 0.4, 0.26, 0.26, 0.14, 0.14, 0.04, 0.04];
-      const times = [0, 0.08, 0.11, 0.19, 0.22, 0.3, 0.33, 0.41, 0.44, 0.52, 0.55, 0.63, 0.66, 0.74, 0.77, 0.9, 1];
-      const frames = ratios.map((ratio) => `${Math.round(hidden * ratio)}px`);
-      let playback = animate(y, frames, { duration: feedTime, ease: "linear", times });
-      stopFeed.current = () => playback.stop();
+      const { frames, times, span, shake } = feedPlan(distance, duration);
+      const playback = animate(y, frames, { duration: span, ease: "linear", times });
+      const buzz = animate(jitter, shake, { duration: span, ease: "linear", times });
+      stopFeed.current = () => { playback.stop(); buzz.stop(); };
       void playback.then(() => {
         if (completed.current) return;
-        playback = animate(y, "0px", { type: "spring", duration: settle, bounce: 0.12 });
-        stopFeed.current = () => playback.stop();
-        return playback.then(() => { if (!completed.current) complete(false); });
+        jitter.set(0);
+        const settle = animate(y, 0, { type: "spring", duration: 0.34, bounce: 0.1 });
+        stopFeed.current = () => settle.stop();
+        return settle.then(() => { if (!completed.current) complete(false); });
       });
       if (origin && machine) {
         const offset = origin.top - head.getBoundingClientRect().top;
@@ -125,29 +173,30 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
         animation.cancel();
       });
       animations.current = [];
+      unlisten();
       sheet.style.willChange = "auto";
       window.removeEventListener("wheel", skip); window.removeEventListener("touchmove", skip); window.removeEventListener("keydown", key);
       callback.current?.(false);
     };
-  }, [printKey, duration, ready, present, reduced, complete, finish, origin, y]);
+  }, [printKey, duration, ready, present, reduced, complete, finish, origin, y, jitter]);
 
   return <div {...props} className={`printer receipt-printer-${layout} ${className}`} data-printing={printing}>
-    <div className="printer-body">
+    <motion.div className="printer-body" style={{ x: jitter }}>
       <div className="printer-screen">
         <span className="printer-screen-side" aria-hidden="true" />
-        <p className="printer-status">{printing ? "Mencetak…" : "Selesai"}</p>
+        <p className="printer-status">{printing ? "Mencetak…" : <><Check className="size-3.5" aria-hidden="true" /> Selesai</>}</p>
         <span className="printer-screen-side">{printing ? <Button variant="ghost" size="sm" className="printer-skip" onClick={finish}>Lewati cetak</Button> : null}</span>
       </div>
       <div ref={slot} className="printer-slot" aria-hidden="true" />
-    </div>
+    </motion.div>
     <div className="paper-window" role="region" aria-label="Struk tercetak" onPointerDownCapture={finish} onClickCapture={(event) => {
       finish();
       if (!(event.target as Element).closest("button, a, input, textarea")) {
         paper.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true });
       }
     }}>
+      <div className="printer-mouth" aria-hidden="true" />
       <motion.div ref={paper} className="paper-sheet" style={{ y, opacity: ready ? 1 : 0 }}>
-        <div className="printer-mouth" aria-hidden="true" />
         <div className="thermal-paper">{children}</div>
       </motion.div>
     </div>

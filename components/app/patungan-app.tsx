@@ -122,6 +122,7 @@ export function PatunganApp() {
     setPrintDuration(nextState.printedAt ? 0.45 : 1.6);
     currentStep.current = restored;
     setStep(restored);
+    setPrinting(restored === 5);
     setReady(true);
   }, []);
 
@@ -161,7 +162,7 @@ export function PatunganApp() {
   }, [ready, step]);
 
   const invalidReason = getInvalidReason(state, step);
-  const ctaLabel = invalidReason || (step === 5 ? (printing ? "Mencetak…" : "Bagikan struk") : step === 4 ? "Cetak struk" : step === 1 ? "Lanjut ke teman" : "Lanjut");
+  const ctaLabel = invalidReason || (step === 5 ? "Bagikan struk" : step === 4 ? "Cetak struk" : step === 1 ? "Lanjut ke teman" : "Lanjut");
 
   function goTo(next: StepIndex) {
     if (next < 0 || next > 5 || next === currentStep.current) return;
@@ -403,11 +404,11 @@ export function PatunganApp() {
           </AnimatePresence>
         </div>
 
-        {step > 0 ? <div ref={bottomBar} data-parked={photoOpen} inert={photoOpen} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
+        {step > 0 ? <div ref={bottomBar} data-parked={photoOpen} data-hold={step === 5 && printing} inert={photoOpen || (step === 5 && printing)} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
           {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-destructive">{shareError}</p> : null}
           {step === 1 ? <ItemTotals state={state} onPatch={(patch) => setState((current) => ({ ...current, ...patch }))} /> : null}
           {step === 3 || step === 4 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[13px] tabular-nums">Total <span className="text-[17px]">{currency.format(result.roundedTotal)}</span> · {state.people.length} orang</p> : null}
-          <Button size="lg" ref={cta} type="button" onClick={nextStep} disabled={Boolean(invalidReason)} aria-label={ctaLabel} className="relative h-14 w-full rounded-2xl px-5 text-[17px] font-semibold">
+          <Button size="lg" ref={cta} type="button" onClick={nextStep} disabled={Boolean(invalidReason)} aria-label={ctaLabel} className="relative h-11 w-full rounded-2xl px-5 text-[17px] font-semibold">
             <AnimatePresence mode="popLayout" initial={false}><FadingLabel key={ctaLabel} text={ctaLabel} /></AnimatePresence>
           </Button>
         </div> : null}
@@ -498,10 +499,6 @@ function ItemsStep({ state, setState, ocr, progress, warnings, photoUrl, onPhoto
     {(state.taxDetected || state.serviceDetected) ? <div className="flex gap-2">{state.taxDetected ? <Badge>Terdeteksi</Badge> : null}{state.serviceDetected ? <Badge variant="secondary">Service terdeteksi</Badge> : null}</div> : null}
     {ocr.status === "reading" ? null : <>
       <ItemEditor items={state.items} onChange={setItems} onRemove={onRemove} />
-      <div className="flex items-center gap-3 border-t border-[rgba(0,0,0,.08)] pt-3">
-        <Label htmlFor="discount" className="shrink-0">Diskon</Label>
-        <PriceInput id="discount" name="diskon" aria-label="Diskon" autoComplete="off" value={state.discount ?? 0} onChange={(discount) => setState((current) => ({ ...current, discount }))} />
-      </div>
     </>}
   </div>;
 }
