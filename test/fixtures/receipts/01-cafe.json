@@ -1,0 +1,13 @@
+{
+  "merchant": "Windy's Cafe",
+  "date": "10/01/2020 12:30",
+  "items": [
+    { "label": "Paru Goreng", "qty": 1, "unit": 21000 },
+    { "label": "Sambal Ijo", "qty": 1, "unit": 8000 },
+    { "label": "Es Teh", "qty": 1, "unit": 15000 }
+  ],
+  "service": { "pct": 5, "amount": 2200 },
+  "tax": { "pct": 10, "amount": 4620 },
+  "total": 50820,
+  "warnings": []
+}

@@ -1,0 +1,10 @@
+{
+  "merchant": "Kopi Kita",
+  "items": [
+    { "label": "Kopi Susu", "qty": 1, "unit": 28000 },
+    { "label": "Roti Bakar", "qty": 1, "unit": 15000 }
+  ],
+  "discount": 5000,
+  "total": 38000,
+  "warnings": []
+}

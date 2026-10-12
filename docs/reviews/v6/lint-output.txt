@@ -1,0 +1,5 @@
+
+> patungan@0.1.0 lint
+> tsc --noEmit --noUnusedLocals --noUnusedParameters && node scripts/check-css-dupes.mjs
+
+CSS selector check passed.

@@ -1,10 +1,13 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { flushSync } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { RollingNumber } from "@/components/craft/rolling-number";
+import { avatarPair } from "@/lib/avatar";
 import { currency, type PersonShare, type SplitResult, type SplitState } from "@/lib/split";
 
 type ReceiptContextValue = {
@@ -12,7 +15,7 @@ type ReceiptContextValue = {
   result: SplitResult;
   href: string;
   expanded: Set<string>;
-  onOpenChange: (id: string, open: boolean) => void;
+  onOpenChange: (ids: string[]) => void;
   toggleAll: () => void;
   allOpen: boolean;
 };
@@ -27,35 +30,24 @@ function useReceipt() {
 export function PrintedReceipt({ state, result, href }: { state: SplitState; result: SplitResult; href: string }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const root = useRef<HTMLDivElement>(null);
-  const printing = useRef(false);
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  const printExpanded = useRef<Set<string>>(new Set());
+
   const allOpen = result.shares.length > 0 && result.shares.every((share) => expanded.has(share.id));
 
   useEffect(() => {
-    let previous: HTMLDetailsElement[] = [];
     function beforePrint() {
-      const details = [...(root.current?.querySelectorAll("details") ?? [])];
-      previous = details.filter((element) => element.open);
-      printing.current = true;
-      details.forEach((element) => { element.open = true; });
+      printExpanded.current = expandedRef.current;
+      flushSync(() => setExpanded(new Set(result.shares.map((share) => share.id))));
     }
-    function afterPrint() {
-      root.current?.querySelectorAll("details").forEach((element) => { element.open = previous.includes(element); });
-      printing.current = false;
-    }
+    function afterPrint() { setExpanded(printExpanded.current); }
     window.addEventListener("beforeprint", beforePrint);
     window.addEventListener("afterprint", afterPrint);
     return () => { window.removeEventListener("beforeprint", beforePrint); window.removeEventListener("afterprint", afterPrint); };
-  }, []);
+  }, [result.shares]);
 
-  function onOpenChange(id: string, open: boolean) {
-    if (printing.current) return;
-    setExpanded((current) => {
-      if (current.has(id) === open) return current;
-      const next = new Set(current);
-      if (open) next.add(id); else next.delete(id);
-      return next;
-    });
-  }
+  function onOpenChange(ids: string[]) { setExpanded(new Set(ids)); }
 
   return (
     <ReceiptContext.Provider value={{ state, result, href, expanded, onOpenChange, allOpen,
@@ -72,11 +64,12 @@ export function PrintedReceipt({ state, result, href }: { state: SplitState; res
 
 function ReceiptHeader() {
   const { state } = useReceipt();
-  const date = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
+  const printed = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
+  const place = state.merchant || state.eventName;
   return <header className="thermal-header">
     <h1 data-step-heading tabIndex={-1}>PATUNGAN</h1>
-    {state.eventName ? <p>{state.eventName}</p> : null}
-    <p>{date}</p>
+    {place ? <p>{place}</p> : null}
+    <p>{state.date || printed}</p>
     <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
   </header>;
 }
@@ -87,35 +80,34 @@ function ReceiptSummary() {
     state.servicePct > 0 && !state.serviceIncluded ? `Service ${state.servicePct}%` : ""].filter(Boolean);
   const status = added.length ? `+ ${added.join(" · ")}` : state.taxPct > 0 && state.taxIncluded ? "Sudah termasuk pajak" : "Belum termasuk pajak";
   return <section className="thermal-group-summary" aria-label="Ringkasan patungan">
-    {result.shares.map((share) => <ReceiptLine key={share.id} label={share.name}>
+    {result.shares.map((share) => <ReceiptLine key={share.id} label={share.name} feed="person">
       <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
     </ReceiptLine>)}
     <p className="thermal-note">{status}</p>
-    <motion.div className="thermal-line thermal-grand-total" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] as const }}>
-      <span>Grand total</span><i aria-hidden="true" /><RollingNumber value={result.roundedTotal} className="thermal-amount" />
-    </motion.div>
+    <GrandTotal value={result.roundedTotal} />
   </section>;
 }
 
 function ReceiptDetails() {
-  const { result, allOpen, toggleAll } = useReceipt();
+  const { result, expanded, onOpenChange, allOpen, toggleAll } = useReceipt();
   return <section className="thermal-details" aria-label="Rincian per orang">
-    {result.shares.length ? <button type="button" className="thermal-details-toggle" onClick={toggleAll} aria-expanded={allOpen}>
+    {result.shares.length ? <Button variant="link" className="thermal-details-toggle" onClick={toggleAll} aria-expanded={allOpen}>
       {allOpen ? "Tutup rincian" : "Lihat rincian"}
-    </button> : null}
-    {result.shares.map((share) => <ReceiptPersonDetail key={share.id} share={share} />)}
+    </Button> : null}
+    <Accordion type="multiple" value={[...expanded]} onValueChange={onOpenChange}>
+      {result.shares.map((share) => <ReceiptPersonDetail key={share.id} share={share} />)}
+    </Accordion>
   </section>;
 }
 
 function ReceiptPersonDetail({ share }: { share: PersonShare }) {
-  const { state, expanded, onOpenChange } = useReceipt();
-  return <details className="thermal-person" open={expanded.has(share.id)} onToggle={(event) => onOpenChange(share.id, event.currentTarget.open)}>
-    <summary className="thermal-line">
-      <ChevronDown className="detail-chevron size-4 shrink-0" aria-hidden="true" />
+  const { state } = useReceipt();
+  return <AccordionItem value={share.id} className="thermal-person">
+    <AccordionTrigger className="thermal-line thermal-trigger">
       <span className="thermal-person-name" title={share.name}>{share.name}</span><i aria-hidden="true" />
       <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
-    </summary>
-    <div className="thermal-detail-content">
+    </AccordionTrigger>
+    <AccordionContent className="thermal-detail-content">
       <p className="thermal-full-name">{share.name}</p>
       <div className="thermal-column-labels"><span>Item</span><span>Qty</span><span>Jumlah</span></div>
       {share.lines.map((line) => <div key={line.id} className="thermal-item">
@@ -123,12 +115,13 @@ function ReceiptPersonDetail({ share }: { share: PersonShare }) {
         <span>{line.quantity}</span><span>{currency.format(line.amount)}</span>
       </div>)}
       <div className="thermal-breakdown">
-        <ReceiptLine label="Subtotal"><span>{currency.format(share.subtotal)}</span></ReceiptLine>
+        {share.discount > 0 ? <ReceiptLine label="Diskon"><span>-{currency.format(Math.round(share.discount))}</span></ReceiptLine> : null}
+        <ReceiptLine label="Subtotal"><span>{currency.format(share.discount > 0 ? share.subtotal - share.discount : share.subtotal)}</span></ReceiptLine>
         {state.servicePct > 0 ? <ReceiptLine label={`Service ${state.servicePct}%`}><span>{currency.format(share.service)}</span></ReceiptLine> : null}
         {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%`}><span>{currency.format(share.tax)}</span></ReceiptLine> : null}
       </div>
-    </div>
-  </details>;
+    </AccordionContent>
+  </AccordionItem>;
 }
 
 function ReceiptFooter() {
@@ -145,6 +138,28 @@ function ReceiptFooter() {
   </footer>;
 }
 
-function ReceiptLine({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="thermal-line"><span title={label}>{label}</span><i aria-hidden="true" />{children}</div>;
+function GrandTotal({ value }: { value: number }) {
+  const reduced = useReducedMotion();
+  const [landed, setLanded] = useState(false);
+  const [snap, setSnap] = useState(false);
+  useEffect(() => {
+    if (reduced) return;
+    const land = (event: Event) => {
+      setSnap((event as CustomEvent<{ roll?: boolean }>).detail?.roll === false);
+      setLanded(true);
+    };
+    window.addEventListener("patungan-grand-total", land);
+    return () => window.removeEventListener("patungan-grand-total", land);
+  }, [reduced]);
+  const shown = reduced || landed ? value : 0;
+  return <motion.div className="thermal-line thermal-grand-total" data-feed="grand" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] as const }}>
+    <span title="Grand total">Grand total</span><i aria-hidden="true" /><RollingNumber value={shown} duration={snap || reduced ? 0 : 0.3} label={currency.format(value)} className="thermal-amount" />
+  </motion.div>;
+}
+
+function ReceiptLine({ label, children, feed }: { label: string; children: ReactNode; feed?: "person" }) {
+  return <div className="thermal-line" data-feed={feed}>
+    <span title={label}>{feed === "person" ? <span className="thermal-avatar" style={{ background: avatarPair(label).bg }} aria-hidden="true" /> : null}{label}</span>
+    <i aria-hidden="true" />{children}
+  </div>;
 }
