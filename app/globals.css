@@ -44,6 +44,8 @@ html {
 body {
   min-height: 100dvh;
   margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
   background: #fff;
   color: var(--ink);
   font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
@@ -144,7 +146,7 @@ select {
   flex: 1;
   color: var(--ink);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 24px;
 }
 
@@ -243,3 +245,5 @@ button:active { opacity: 0.8; }
 @media (prefers-reduced-motion: reduce) { .printer-feed-mask, .thermal-paper { will-change: auto; } }
 
 .thermal-qr { display: block; width: min(100%, 220px); height: auto; margin: 24px auto 0; }
+
+.step-title { font-size: 32px; line-height: 1.18; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }

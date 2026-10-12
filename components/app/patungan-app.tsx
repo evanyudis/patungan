@@ -193,7 +193,7 @@ export function PatunganApp() {
     }
   }
 
-  if (!ready) return <main className="safe-page mx-auto max-w-[440px]" aria-busy="true"><p role="status" className="text-sm text-[var(--muted)]">Menyiapkan Patungan…</p></main>;
+  if (!ready) return <main className="safe-page mx-auto max-w-[440px]" aria-busy="true"><p role="status" className="text-[13px] text-[var(--muted)]">Menyiapkan Patungan…</p></main>;
 
   return (
     <main className={`safe-page safe-page-bottom mx-auto flex w-full max-w-[440px] flex-col ${step === 3 ? "print-page" : "min-h-dvh"}`}>
@@ -204,9 +204,9 @@ export function PatunganApp() {
           </button>
           <div className="text-center">
             <p className="text-[17px] font-semibold leading-6">{steps[step]}</p>
-            {step < 3 ? <p className="font-numeric text-xs text-[var(--muted)]">{step + 1} dari 3</p> : null}
+            {step < 3 ? <p className="font-numeric text-[13px] text-[var(--muted)]">{step + 1} dari 3</p> : null}
           </div>
-          <a href="/craft" className="inline-flex min-h-11 items-center justify-self-end rounded-full px-3 py-2 text-sm font-medium text-[var(--accent)]">
+          <a href="/craft" className="inline-flex min-h-11 items-center justify-self-end rounded-full px-3 py-2 text-[13px] font-normal text-[var(--accent)]">
             Craft
           </a>
         </div>
@@ -227,7 +227,7 @@ export function PatunganApp() {
       </section>
 
       <div className="safe-bottom-bar fixed z-20 mx-auto w-full max-w-[408px]">
-        {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-sm text-[var(--danger)]">{shareError}</p> : null}
+        {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-[var(--danger)]">{shareError}</p> : null}
         <button
           type={step === 1 || step === 2 ? "submit" : "button"}
           form={step === 1 ? "order-step" : step === 2 ? "fees-step" : undefined}
@@ -276,7 +276,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
 
       <AnimatePresence>
         {deletedPerson ? (
-          <motion.div initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="status" className="flex items-center justify-between rounded-[16px] bg-[var(--ink)] py-2 pl-4 pr-2 text-sm text-white">
+          <motion.div initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="status" className="flex items-center justify-between rounded-[16px] bg-[var(--ink)] py-2 pl-4 pr-2 text-[13px] text-white">
             <span>{deletedPerson.person.name} dihapus</span>
             <button type="button" onClick={undoRemovePerson} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold">
               <Undo2 className="size-4" aria-hidden="true" />
@@ -321,7 +321,7 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
               <div className="row border-b border-[var(--line)]">
                 <label className="min-w-0 flex-1">
                   <span className="row-label">Item {index + 1}</span>
-                  <input value={item.label} onChange={(event) => updateItem(item.id, { label: event.target.value })} placeholder="Nama pesanan" autoCapitalize="words" autoComplete="off" enterKeyHint="next" className="mt-1 w-full bg-transparent text-[17px] font-medium" />
+                  <input value={item.label} onChange={(event) => updateItem(item.id, { label: event.target.value })} placeholder="Nama pesanan" autoCapitalize="words" autoComplete="off" enterKeyHint="next" className="mt-1 w-full bg-transparent text-[17px] font-normal" />
                 </label>
                 <button type="button" aria-label={`Hapus ${item.label || `item ${index + 1}`}`} onClick={() => removeItem(item.id)} className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--danger)]">
                   <Trash2 className="size-4" aria-hidden="true" />
@@ -330,7 +330,7 @@ function OrderStep({ state, setState, setMode, updateItem, addItem, removeItem, 
               <NumberField label="Harga per porsi" value={item.amount} onChange={(amount) => updateItem(item.id, { amount })} />
               <NumberField label="Jumlah" value={item.quantity ?? 1} onChange={(quantity) => updateItem(item.id, { quantity })} />
               <div className="px-3 pb-3">
-                <p className="mb-2 text-sm font-medium text-[var(--muted)]">Dibagi ke</p>
+                <p className="mb-2 text-[13px] font-normal text-[var(--muted)]">Dibagi ke</p>
                 <AssigningChips people={state.people} value={item.people} onChange={(people) => updateItem(item.id, { people })} />
               </div>
             </div>
@@ -371,9 +371,9 @@ function ReceiptStep({ state, result, goTo, href, duration }: {
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <nav className="flex shrink-0 justify-center gap-2" aria-label="Edit struk">
-        <button type="button" onClick={() => goTo(0)} className="min-h-11 px-1 text-sm text-[var(--muted)]">Ubah orang</button>
-        <button type="button" onClick={() => goTo(1)} className="min-h-11 px-1 text-sm text-[var(--muted)]">Ubah pesanan</button>
-        <button type="button" onClick={() => goTo(2)} className="min-h-11 px-1 text-sm text-[var(--muted)]">Ubah biaya</button>
+        <button type="button" onClick={() => goTo(0)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah orang</button>
+        <button type="button" onClick={() => goTo(1)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah pesanan</button>
+        <button type="button" onClick={() => goTo(2)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah biaya</button>
       </nav>
       <ReceiptPrinter className="receipt-printer-app" duration={duration}>
         <PrintedReceipt state={state} result={result} href={href} />
@@ -385,7 +385,7 @@ function ReceiptStep({ state, result, goTo, href, duration }: {
 function StepIntro({ title, body }: { title: string; body: string }) {
   return (
     <div>
-      <h1 className="text-[28px] font-semibold leading-[34px] text-balance">{title}</h1>
+      <h1 className="step-title">{title}</h1>
       <p className="mt-2 text-[17px] leading-6 text-[var(--muted)] text-pretty">{body}</p>
     </div>
   );
@@ -434,7 +434,7 @@ function FeeRow({ label, enabled, value, onEnabledChange, onValueChange, include
 
 function ModeButton({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className={`min-h-11 rounded-[12px] px-4 text-sm font-semibold transition-colors ${active ? "bg-[var(--paper-raised)] text-[var(--ink)] shadow-sm" : "text-[var(--muted)]"}`}>
+    <button type="button" aria-pressed={active} onClick={onClick} className={`min-h-11 rounded-[12px] px-4 text-[13px] font-semibold transition-colors ${active ? "bg-[var(--paper-raised)] text-[var(--ink)] shadow-sm" : "text-[var(--muted)]"}`}>
       {children}
     </button>
   );
