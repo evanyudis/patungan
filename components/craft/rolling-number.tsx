@@ -39,11 +39,11 @@ export function RollingNumber({ value, className = "text-4xl md:text-5xl" }: { v
   );
 
   return (
-    <span role="img" className={`font-numeric flex justify-center font-semibold leading-none ${className}`} aria-label={text}>
+    <span role="img" className={`rolling-number flex justify-center font-semibold leading-none ${className}`} aria-label={text}>
       {text.split("").map((char, position) => {
         const digit = /^\d$/.test(char);
         return (
-          <span key={text.length - position} aria-hidden="true" className="relative inline-block h-[1em] overflow-hidden" style={{ width: digit ? "0.64em" : char === "." ? "0.28em" : undefined }}>
+          <span key={text.length - position} aria-hidden="true" className="rolling-char relative inline-block h-[1em] overflow-hidden" style={{ width: digit ? "0.64em" : char === "." ? "0.28em" : undefined }}>
             {digit ? (
               <motion.span
                 initial={false}

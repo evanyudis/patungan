@@ -7,6 +7,7 @@ import { AssigningChips } from "@/components/craft/assigning-chips";
 import { PersonChips } from "@/components/craft/add-person-flow";
 import { ReceiptPrinter } from "@/components/craft/receipt-printer";
 import { PrintedReceipt } from "./printed-receipt";
+import { receiptFont } from "@/lib/receipt-font";
 import { calculateSplit, createId, decodeState, encodeState, initialState, restorePerson, type BillItem, type Person, type SplitMode, type SplitState } from "@/lib/split";
 
 const storageKey = "patungan:last-state";
@@ -375,7 +376,7 @@ function ReceiptStep({ state, result, goTo, href, duration }: {
         <button type="button" onClick={() => goTo(1)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah pesanan</button>
         <button type="button" onClick={() => goTo(2)} className="min-h-11 px-1 text-[13px] text-[var(--muted)]">Ubah biaya</button>
       </nav>
-      <ReceiptPrinter className="receipt-printer-app" duration={duration}>
+      <ReceiptPrinter className={`receipt-printer-app ${receiptFont.variable}`} duration={duration}>
         <PrintedReceipt state={state} result={result} href={href} />
       </ReceiptPrinter>
     </div>

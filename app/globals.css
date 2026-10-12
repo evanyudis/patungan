@@ -247,3 +247,19 @@ button:active { opacity: 0.8; }
 .thermal-qr { display: block; width: min(100%, 220px); height: auto; margin: 24px auto 0; }
 
 .step-title { font-size: 32px; line-height: 1.18; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+
+/* Receipt typography is scoped to the paper, including numeric reels. */
+.rolling-number { font-variant-numeric: tabular-nums; }
+.thermal-paper {
+  font-family: var(--font-receipt, "Courier New"), monospace;
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-ligatures: none;
+  font-kerning: none;
+  letter-spacing: 0;
+  color: #2b2b2b;
+}
+.thermal-paper .rolling-char { width: 1ch !important; flex: 0 0 1ch; }
+.thermal-paper .rolling-number { font-family: inherit; font-weight: inherit; }
+.font-lab-grid { display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.font-lab-paper { max-width: 390px; margin-inline: auto; }

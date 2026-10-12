@@ -40,7 +40,7 @@ New bills use a `v3.` prefix and UTF-8 base64url JSON in `s`, reducing the URL l
 
 ## Fonts
 
-Inter is loaded through `next/font/google` and served locally in the build. Amounts use tabular numerals. Surfaces are white with neutral portfolio-style fills and one blue accent.
+Inter is loaded through `next/font/google` and served locally in the build. App amounts use tabular numerals; receipt amounts use fixed monospace cells. Surfaces are white with neutral portfolio-style fills and one blue accent.
 
 ## Offline
 
@@ -58,3 +58,9 @@ Share links are snapshots: edits on another phone stay there until it shares an 
 An optional event name, print timestamp, and receipt number travel with the shared state. Quantity multiplies the unit price; assigned people split that item evenly. Tax and service use the same pre-fee menu base. When fees are included, that base is extracted from the menu price and those fees are itemized without being added twice.
 
 Each final person total is rounded down, and the payer receives the remainder so the person totals reconcile to the rounded grand total. QR codes are generated locally with `qrcode.react`; very large bills fall back to the share link. No external QR service receives bill data. PNG export is omitted.
+
+## Receipt typography (v4)
+
+App chrome uses Inter 400/600. Receipt paper uses **DotGothic16**, loaded and self-hosted by `next/font/google` under the SIL Open Font License. Its compact raster-shaped Latin glyphs resemble Indonesian POS output more closely than VT323's terminal letters, Courier Prime's typewriter serifs, or the smoother Space Mono and IBM Plex Mono. No blur or image font is used.
+
+Compare the same receipt in all five candidates at `/lab/receipt-font`. All use 14px text, the same columns, and the same bill. To switch the app and craft default, change the font import and loader in `lib/receipt-font.ts`, keeping `variable: "--font-receipt"` and `preload: false`. Font rules apply only to `.thermal-paper`; it is not preloaded for steps 1–3. The other four candidates belong only to the lab route. Copyable printer code accepts the host's `--font-receipt` variable and falls back to Courier New; supply your own licensed monospace font when embedding it.
