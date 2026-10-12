@@ -67,6 +67,7 @@ function ReceiptHeader() {
   const printed = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
   const place = state.merchant || state.eventName;
   return <header className="thermal-header">
+    <span className="thermal-mark" aria-hidden="true" />
     <h1 data-step-heading tabIndex={-1}>PATUNGAN</h1>
     {place ? <p>{place}</p> : null}
     <p>{state.date || printed}</p>
