@@ -1,0 +1,26 @@
+{
+  "errors": [],
+  "notes": {
+    "ocr": {
+      "hits": [
+        "Paru",
+        "Sambal",
+        "Teh"
+      ],
+      "labels": [
+        "Paru GorengRp 21.000 × 1 = Rp 21.000",
+        "Sambal IjoRp 8.000 × 1 = Rp 8.000",
+        "Es TehRp 15.000 × 1 = Rp 15.000"
+      ]
+    },
+    "reduced": {
+      "transform": "matrix(1, 0, 0, 1, 0, 0)",
+      "animations": [
+        [
+          "0",
+          "1"
+        ]
+      ]
+    }
+  }
+}

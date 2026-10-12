@@ -1,0 +1,210 @@
+
+> patungan@0.1.0 pretest
+> node scripts/generate-craft-source.mjs
+
+
+> patungan@0.1.0 test
+> node --test test/*.test.mjs
+
+TAP version 13
+# (node:7674) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all four copyable entries contain current real source and compile without private imports
+ok 1 - all four copyable entries contain current real source and compile without private imports
+  ---
+  duration_ms: 208.131159
+  ...
+# (node:7675) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: each step explains why lanjut is blocked
+ok 2 - each step explains why lanjut is blocked
+  ---
+  duration_ms: 0.590947
+  ...
+# (node:7681) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: receipt fixtures parse items, fees, and warnings
+ok 3 - receipt fixtures parse items, fees, and warnings
+  ---
+  duration_ms: 11.227912
+  ...
+# Subtest: garbage OCR text does not throw
+ok 4 - garbage OCR text does not throw
+  ---
+  duration_ms: 0.203402
+  ...
+# Subtest: offline shell includes scripts, styles and fonts, and shared URLs reuse cached pages
+ok 5 - offline shell includes scripts, styles and fonts, and shared URLs reuse cached pages
+  ---
+  duration_ms: 22.480742
+  ...
+# Subtest: activation deletes older caches and a cached reader works offline
+ok 6 - activation deletes older caches and a cached reader works offline
+  ---
+  duration_ms: 2.431362
+  ...
+# Subtest: price input supports controlled and uncontrolled values and retains input semantics
+ok 7 - price input supports controlled and uncontrolled values and retains input semantics
+  ---
+  duration_ms: 104.420369
+  ...
+# (node:7729) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: receipt puts the group summary before collapsed details and names the real payer
+ok 8 - receipt puts the group summary before collapsed details and names the real payer
+  ---
+  duration_ms: 483.518483
+  ...
+# (node:7740) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rounding remainder goes to payer
+ok 9 - rounding remainder goes to payer
+  ---
+  duration_ms: 1.315089
+  ...
+# Subtest: URL state round-trips compact bill data
+ok 10 - URL state round-trips compact bill data
+  ---
+  duration_ms: 0.503761
+  ...
+# Subtest: even mode splits the manual total and ignores items
+ok 11 - even mode splits the manual total and ignores items
+  ---
+  duration_ms: 0.19328
+  ...
+# Subtest: legacy URL state decodes without mode
+ok 12 - legacy URL state decodes without mode
+  ---
+  duration_ms: 0.107222
+  ...
+# Subtest: legacy complete bill links still decode enough to show a receipt
+ok 13 - legacy complete bill links still decode enough to show a receipt
+  ---
+  duration_ms: 0.110752
+  ...
+# Subtest: new bills keep fees off and empty people survive persistence
+ok 14 - new bills keep fees off and empty people survive persistence
+  ---
+  duration_ms: 0.29133
+  ...
+# Subtest: duplicate assignments do not charge a person twice
+ok 15 - duplicate assignments do not charge a person twice
+  ---
+  duration_ms: 0.155548
+  ...
+# Subtest: undo restores only a removed person and preserves subsequent edits
+ok 16 - undo restores only a removed person and preserves subsequent edits
+  ---
+  duration_ms: 1.043785
+  ...
+# Subtest: invalid and duplicate-id links are rejected
+ok 17 - invalid and duplicate-id links are rejected
+  ---
+  duration_ms: 0.314163
+  ...
+# Subtest: undo restores the removed payer unless another payer was selected
+ok 18 - undo restores the removed payer unless another payer was selected
+  ---
+  duration_ms: 0.340049
+  ...
+# Subtest: quantities and shared items carry per-person service and tax
+ok 19 - quantities and shared items carry per-person service and tax
+  ---
+  duration_ms: 0.223072
+  ...
+# Subtest: included fees are itemized without charging them twice
+ok 20 - included fees are itemized without charging them twice
+  ---
+  duration_ms: 0.084326
+  ...
+# Subtest: tax included and service added uses the pre-fee menu base
+ok 21 - tax included and service added uses the pre-fee menu base
+  ---
+  duration_ms: 0.140272
+  ...
+# Subtest: shared fractional totals reconcile to the payer after fees
+ok 22 - shared fractional totals reconcile to the payer after fees
+  ---
+  duration_ms: 0.212731
+  ...
+# Subtest: v3 receipt metadata, included fees, and quantities survive URL sharing
+ok 23 - v3 receipt metadata, included fees, and quantities survive URL sharing
+  ---
+  duration_ms: 0.234514
+  ...
+# Subtest: v3 share URLs are compact and malformed base64 is rejected
+ok 24 - v3 share URLs are compact and malformed base64 is rejected
+  ---
+  duration_ms: 0.318095
+  ...
+# Subtest: old links with paid status still open and discard the removed capability
+ok 25 - old links with paid status still open and discard the removed capability
+  ---
+  duration_ms: 0.20297
+  ...
+# Subtest: fresh bills have no implicit participant or item assignment
+ok 26 - fresh bills have no implicit participant or item assignment
+  ---
+  duration_ms: 0.071563
+  ...
+# Subtest: the second participant receives only a nonnegative rounding remainder
+ok 27 - the second participant receives only a nonnegative rounding remainder
+  ---
+  duration_ms: 0.293928
+  ...
+# Subtest: discount is split pro-rata across three people
+ok 28 - discount is split pro-rata across three people
+  ---
+  duration_ms: 0.120967
+  ...
+# Subtest: discount combined with included tax stays inside the menu price
+ok 29 - discount combined with included tax stays inside the menu price
+  ---
+  duration_ms: 0.067038
+  ...
+# Subtest: v3 links still decode after the v4 codec bump
+ok 30 - v3 links still decode after the v4 codec bump
+  ---
+  duration_ms: 0.212776
+  ...
+# Subtest: bagi rata assigns every item to everyone
+ok 31 - bagi rata assigns every item to everyone
+  ---
+  duration_ms: 0.114672
+  ...
+# Subtest: legacy Aku entries are ordinary participants and unknown payers fall back to the first
+ok 32 - legacy Aku entries are ordinary participants and unknown payers fall back to the first
+  ---
+  duration_ms: 0.327692
+  ...
+# (node:7746) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: price edits preserve the digit position from the right
+ok 33 - price edits preserve the digit position from the right
+  ---
+  duration_ms: 9.920955
+  ...
+# Subtest: font loading settles within 1.6 seconds even when the font promise hangs
+ok 34 - font loading settles within 1.6 seconds even when the font promise hangs
+  ---
+  duration_ms: 1502.906426
+  ...
+# Subtest: the CSS check rejects repeated selectors and permits media alternatives
+ok 35 - the CSS check rejects repeated selectors and permits media alternatives
+  ---
+  duration_ms: 3.212113
+  ...
+# Subtest: print skip handlers only observe intentional gestures and settle final ink
+ok 36 - print skip handlers only observe intentional gestures and settle final ink
+  ---
+  duration_ms: 1.84616
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2148.500337
