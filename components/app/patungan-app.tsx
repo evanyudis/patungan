@@ -1,12 +1,13 @@
 "use client";
 
-import { Camera, Check, ChevronLeft, Image as ImageIcon, Minus, Percent, Plus, Trash2, Wallet, X } from "lucide-react";
-import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion, type Variants } from "motion/react";
+import { Check, ChevronLeft, Percent, Plus, Trash2, Wallet, X } from "lucide-react";
+import { AnimatePresence, LayoutGroup, motion, useIsPresent, useMotionValue, useReducedMotion, type MotionValue, type Variants } from "motion/react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { toast } from "sonner";
-import { ReceiptPrinter } from "@/components/craft/receipt-printer";
-import { RollingNumber } from "@/components/craft/rolling-number";
-import { PrintedReceipt } from "./printed-receipt";
+import { withoutRow } from "@/lib/entry";
+import { ItemEditor, ItemTotals, blankItem } from "./item-editor";
+import { OcrMeter } from "./ocr-meter";
 import { PriceInput } from "./price-input";
 import { Toaster } from "@/components/ui/sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,21 +16,28 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { prefetchReader } from "@/lib/ocr/prefetch";
 import { avatarPair, initials } from "@/lib/avatar";
-import { getInvalidReason, shouldSkipFees, type StepIndex } from "@/lib/flow";
+import { getInvalidReason, type StepIndex } from "@/lib/flow";
 import type { ParsedReceipt } from "@/lib/ocr/parse";
 import { receiptFont } from "@/lib/receipt-font";
 import { waitForReceiptFont } from "@/lib/receipt-font-gate";
 import { assignEveryone, calculateSplit, createId, currency, decodeState, encodeState, initialState, restorePerson, type BillItem, type Person, type SplitState } from "@/lib/split";
 
+const ReceiptStep = dynamic(() => import("./receipt-step").then((mod) => mod.ReceiptStep), { ssr: false });
+
 const storageKey = "patungan:last-state";
 const stepParam = "step";
+
+function buzz() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  navigator.vibrate?.(8);
+}
 
 type OcrStatus = { status: "idle" | "reading" | "failed" | "offline" | "done"; progress: number };
 type Flight = { id: string; personId: string; itemId: string; phase: "from" | "to"; top: number; left: number };
@@ -66,20 +74,18 @@ export function PatunganApp() {
   const [printing, setPrinting] = useState(false);
   const finishPrint = useRef<(() => void) | null>(null);
   const [personName, setPersonName] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [printDuration, setPrintDuration] = useState(2.2);
+  const [printDuration, setPrintDuration] = useState(1.6);
   const [ready, setReady] = useState(false);
   const [shareError, setShareError] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
   const [ocr, setOcr] = useState<OcrStatus>({ status: "idle", progress: 0 });
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [even, setEven] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
-  const [fieldFocused, setFieldFocused] = useState(false);
   const photoUrlRef = useRef("");
+  const ocrProgress = useMotionValue(0);
   const workerRef = useRef<{ terminate: () => Promise<unknown> } | null>(null);
   const cancelled = useRef(false);
   const evenSnapshot = useRef<Map<string, string[]>>(new Map());
@@ -113,7 +119,7 @@ export function PatunganApp() {
     setState(isCompleteBill(nextState) && !nextState.printedAt
       ? { ...nextState, printedAt: new Date().toISOString(), receiptId: createId("struk").toUpperCase() }
       : nextState);
-    setPrintDuration(nextState.printedAt ? 0.45 : 2.2);
+    setPrintDuration(nextState.printedAt ? 0.45 : 1.6);
     currentStep.current = restored;
     setStep(restored);
     setReady(true);
@@ -121,31 +127,16 @@ export function PatunganApp() {
 
   useEffect(() => {
     if (!ready) return;
-    const encoded = encodeState(state);
-    try { window.localStorage.setItem(storageKey, encoded); } catch { /* URL persistence still works. */ }
-    const url = new URL(window.location.href);
-    url.searchParams.set("s", encoded);
-    url.searchParams.set(stepParam, String(step));
-    window.history.replaceState(null, "", url);
+    const handle = window.setTimeout(() => {
+      const encoded = encodeState(state);
+      try { window.localStorage.setItem(storageKey, encoded); } catch { /* URL persistence still works. */ }
+      const url = new URL(window.location.href);
+      url.searchParams.set("s", encoded);
+      url.searchParams.set(stepParam, String(step));
+      window.history.replaceState(null, "", url);
+    }, 300);
+    return () => window.clearTimeout(handle);
   }, [state, step, ready]);
-
-  useEffect(() => {
-    function field(target: EventTarget | null) {
-      return target instanceof HTMLElement && target.matches("input, textarea, select");
-    }
-    function onFocusIn(event: FocusEvent) {
-      if (field(event.target)) setFieldFocused(true);
-    }
-    function onFocusOut() {
-      window.setTimeout(() => setFieldFocused(field(document.activeElement)), 0);
-    }
-    document.addEventListener("focusin", onFocusIn);
-    document.addEventListener("focusout", onFocusOut);
-    return () => {
-      document.removeEventListener("focusin", onFocusIn);
-      document.removeEventListener("focusout", onFocusOut);
-    };
-  }, []);
 
   const loadReceiptFont = useCallback(async () => {
     try {
@@ -170,7 +161,7 @@ export function PatunganApp() {
   }, [ready, step]);
 
   const invalidReason = getInvalidReason(state, step);
-  const ctaLabel = invalidReason || (step === 5 ? (printing ? "Mencetak…" : copied ? "Link tersalin" : "Bagikan struk") : step === 4 ? "Cetak struk" : "Lanjut");
+  const ctaLabel = invalidReason || (step === 5 ? (printing ? "Mencetak…" : "Bagikan struk") : step === 4 ? "Cetak struk" : step === 1 ? "Lanjut ke teman" : "Lanjut");
 
   function goTo(next: StepIndex) {
     if (next < 0 || next > 5 || next === currentStep.current) return;
@@ -191,11 +182,11 @@ export function PatunganApp() {
       else void copyLink();
       return;
     }
-    const destination = (step === 3 && shouldSkipFees(state) ? 5 : step + 1) as StepIndex;
+    const destination = (step === 3 ? 5 : step + 1) as StepIndex;
     if (destination === 5) {
       const edge = cta.current?.getBoundingClientRect();
       setPrintOrigin(edge ? { top: edge.top, left: edge.left, width: edge.width } : undefined);
-      setPrintDuration(state.printedAt ? 0.45 : 2.2);
+      setPrintDuration(state.printedAt ? 0.45 : 1.6);
       setPrinting(true);
       setState((current) => ({ ...current, printedAt: new Date().toISOString(), receiptId: current.receiptId || createId("struk").toUpperCase() }));
     }
@@ -208,6 +199,7 @@ export function PatunganApp() {
     const person = { id: createId(name), name };
     setState((current) => ({ ...current, people: [...current.people, person], payerId: current.payerId || person.id }));
     setPersonName("");
+    document.getElementById("teman-label")?.focus();
   }
 
   function removePerson(id: string) {
@@ -223,20 +215,26 @@ export function PatunganApp() {
         items: current.items.map((item) => ({ ...item, people: item.people.filter((personId) => personId !== id) })),
       };
     });
-    toast(`${removed.name} dihapus`, { action: { label: "Undo", onClick: () => setState((current) => restorePerson(current, previous, removed)) } });
+    buzz();
+    toast(`${removed.name} dihapus`, { duration: 4000, action: { label: "Urungkan", onClick: () => setState((current) => restorePerson(current, previous, removed)) } });
   }
 
-  function updateItem(id: string, next: Partial<BillItem>) {
-    setState((current) => ({ ...current, items: current.items.map((item) => (item.id === id ? { ...item, ...next } : item)) }));
-  }
+  const setItems = useCallback((items: BillItem[]) => {
+    setState((current) => ({ ...current, items }));
+  }, []);
 
-  function addItem() {
-    setState((current) => ({ ...current, items: [...current.items, { id: createId("item"), label: "", amount: 0, quantity: 1, people: [] }] }));
-  }
-
-  function removeItem(id: string) {
-    setState((current) => ({ ...current, items: current.items.filter((item) => item.id !== id) }));
-    setEditingId(null);
+  function removeRow(id: string, reason: "swipe" | "blur") {
+    const removed = state.items.find((item) => item.id === id);
+    if (!removed) return;
+    const empty = !removed.label.trim() && !removed.amount;
+    if (empty) {
+      if (reason === "blur" && state.items[state.items.length - 1]?.id !== id) setItems(state.items.filter((item) => item.id !== id));
+      return;
+    }
+    const snapshot = state.items;
+    setItems(withoutRow(state.items, id, blankItem));
+    buzz();
+    toast("Item dihapus", { duration: 4000, action: { label: "Urungkan", onClick: () => setItems(snapshot) } });
   }
 
   function startManual() {
@@ -254,6 +252,7 @@ export function PatunganApp() {
     setPhotoUrl(url);
     setWarnings([]);
     cancelled.current = false;
+    ocrProgress.set(0);
     setOcr({ status: "reading", progress: 0 });
     try {
       if (typeof WebAssembly === "undefined" || typeof Worker === "undefined") throw new Error("unsupported");
@@ -264,7 +263,7 @@ export function PatunganApp() {
       }
       const { recognizeReceipt } = await import("@/lib/ocr/recognize");
       const parsed = await recognizeReceipt(file, {
-        onProgress: (progress) => { if (!cancelled.current) setOcr({ status: "reading", progress }); },
+        onProgress: (progress) => { if (!cancelled.current) ocrProgress.set(progress); },
         isCancelled: () => cancelled.current,
         onWorker: (worker) => { workerRef.current = worker; },
       });
@@ -364,21 +363,19 @@ export function PatunganApp() {
     }
     try {
       await navigator.clipboard.writeText(shareHref);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      toast("Link disalin", { duration: 2500 });
     } catch {
       setShareError("Link belum dibagikan. Salin alamat halaman dari browser.");
     }
   }
 
   if (!ready) return <main className="safe-page mx-auto max-w-[440px]" aria-busy="true"><p role="status" className="text-[13px] text-muted-foreground">Menyiapkan Patungan…</p></main>;
-  const editing = state.items.find((item) => item.id === editingId) ?? null;
 
   return (
     <LayoutGroup id="patungan-flow">
       <Toaster position="top-center" />
       <main className={`safe-page mx-auto flex min-h-dvh w-full max-w-[440px] flex-col ${step === 0 ? "pb-8" : "patungan-shell"}`}>
-        <header ref={header} className="app-header sticky top-0 z-[var(--z-header)] -mx-4 bg-background px-4 pb-3 pt-[env(safe-area-inset-top,0px)]">
+        <header ref={header} className="app-header sticky top-0 z-[var(--z-header)] -mx-4 px-4 pb-3 pt-[env(safe-area-inset-top,0px)]">
           <div className="grid grid-cols-[44px_1fr_44px] items-center">
             <Button variant="ghost" size="icon" type="button" onClick={() => goTo((step - 1) as StepIndex)} disabled={step === 0} aria-label="Kembali">
               <ChevronLeft className="size-6" aria-hidden="true" />
@@ -397,29 +394,25 @@ export function PatunganApp() {
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             <StepBody scrollTop={restoreScroll.current} key={step} step={step} direction={direction} reduced={Boolean(reduceMotion)}>
               {step === 0 ? <StartStep state={state} total={result.roundedTotal} onPhoto={(file) => void onPhoto(file)} onManual={startManual} onResume={() => goTo(state.items.some((item) => item.amount > 0) ? 1 : 2)} /> : null}
-              {step === 1 ? <ScanStep state={state} setState={setState} ocr={ocr} warnings={warnings} photoUrl={photoUrl} onPhoto={(file) => void onPhoto(file)} onCancel={cancelScan} onManual={startManual} onEdit={setEditingId} onAdd={addItem} onOpenPhoto={() => setPhotoOpen(true)} /> : null}
-              {step === 2 ? <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setPayer={(payerId) => setState((current) => ({ ...current, payerId }))} reduced={Boolean(reduceMotion)} /> : null}
-              {step === 3 ? <AssignStep state={state} selected={selectedItems} setSelected={setSelectedItems} even={even} onEven={toggleEven} onAvatar={toggleAssignee} flights={flights} reduced={Boolean(reduceMotion)} /> : null}
+              {step === 1 ? <ItemsStep state={state} setState={setState} ocr={ocr} progress={ocrProgress} warnings={warnings} photoUrl={photoUrl} onPhoto={(file) => void onPhoto(file)} onCancel={cancelScan} onManual={startManual} onOpenPhoto={() => setPhotoOpen(true)} setItems={setItems} onRemove={removeRow} /> : null}
+              {step === 2 ? <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setPayer={(payerId) => { buzz(); setState((current) => ({ ...current, payerId })); }} reduced={Boolean(reduceMotion)} /> : null}
+              {step === 3 ? <AssignStep state={state} selected={selectedItems} setSelected={setSelectedItems} even={even} onEven={toggleEven} onAvatar={toggleAssignee} onAll={(itemId) => setState((current) => ({ ...current, items: current.items.map((item) => item.id === itemId ? { ...item, people: current.people.map((person) => person.id) } : item) }))} flights={flights} reduced={Boolean(reduceMotion)} /> : null}
               {step === 4 ? <FeesStep state={state} setState={setState} /> : null}
               {step === 5 ? <ReceiptStep state={state} result={result} href={shareHref} duration={printDuration} origin={printOrigin} fontStatus={fontStatus} onRetryFont={loadReceiptFont} onPrintingChange={setPrinting} finishRef={finishPrint} goTo={goTo} /> : null}
             </StepBody>
           </AnimatePresence>
         </div>
 
-        {step > 0 ? <div ref={bottomBar} data-parked={Boolean(editing) || photoOpen || fieldFocused} inert={Boolean(editing) || photoOpen || fieldFocused} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
+        {step > 0 ? <div ref={bottomBar} data-parked={photoOpen} inert={photoOpen} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
           {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-destructive">{shareError}</p> : null}
-          {step === 3 || step === 4 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[13px] tabular-nums">Total <RollingNumber value={result.roundedTotal} className="text-[17px]" /> · {state.people.length} orang</p> : null}
+          {step === 1 ? <ItemTotals state={state} onPatch={(patch) => setState((current) => ({ ...current, ...patch }))} /> : null}
+          {step === 3 || step === 4 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[13px] tabular-nums">Total <span className="text-[17px]">{currency.format(result.roundedTotal)}</span> · {state.people.length} orang</p> : null}
           <Button size="lg" ref={cta} type="button" onClick={nextStep} disabled={Boolean(invalidReason)} aria-label={ctaLabel} className="relative h-14 w-full rounded-2xl px-5 text-[17px] font-semibold">
             <AnimatePresence mode="popLayout" initial={false}><FadingLabel key={ctaLabel} text={ctaLabel} /></AnimatePresence>
           </Button>
         </div> : null}
       </main>
 
-      <Sheet open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditingId(null); }}>
-        <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          {editing ? <ItemSheet item={editing} onChange={(next) => updateItem(editing.id, next)} onDelete={() => removeItem(editing.id)} /> : null}
-        </SheetContent>
-      </Sheet>
       <Sheet open={photoOpen} onOpenChange={setPhotoOpen}>
         <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
           <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-background px-4 pt-3 pb-1">
@@ -451,73 +444,46 @@ function StepBody({ scrollTop, step, direction, reduced, children, ref }: {
   }, [step, present, scrollTop]);
   const variants: Variants = {
     enter: (dir: number) => ({ opacity: 0, transform: reduced ? "none" : `translateX(${24 * dir}px)` }),
-    visible: { opacity: 1, transform: reduced ? "none" : "translateX(0px)", transition: reduced ? { duration: 0.15, ease: [0.23, 1, 0.32, 1] } : { type: "spring", duration: 0.35, bounce: 0 } },
-    exit: (dir: number) => ({ opacity: 0, transform: reduced ? "none" : `translateX(${-24 * dir}px)`, transition: reduced ? { duration: 0.15, ease: [0.23, 1, 0.32, 1] } : { type: "spring", duration: 0.25, bounce: 0 } }),
+    visible: { opacity: 1, transform: reduced ? "none" : "translateX(0px)", transition: { duration: reduced ? 0.15 : 0.3, ease: [0.32, 0.72, 0, 1] } },
+    exit: (dir: number) => ({ opacity: 0, transform: reduced ? "none" : `translateX(${-24 * dir}px)`, transition: { duration: reduced ? 0.12 : 0.22, ease: [0.32, 0.72, 0, 1] } }),
   };
   return <motion.section ref={(node) => { element.current = node; if (typeof ref === "function") ref(node); else if (ref) ref.current = node; }} className="flow-body relative min-h-[calc(100dvh-var(--header-height,80px)-var(--cta-height,110px)-48px)] py-5" data-step={step} data-direction={direction} inert={!present} aria-hidden={!present} custom={direction} variants={variants} initial="enter" animate="visible" exit="exit">{children}</motion.section>;
 }
 
 function StartStep({ state, total, onPhoto, onManual, onResume }: { state: SplitState; total: number; onPhoto: (file: File | undefined) => void; onManual: () => void; onResume: () => void }) {
-  return <div className="space-y-6">
-    <div className="pt-2 text-center">
-      <ScanIllustration />
-      <h1 className="mt-4 text-[32px] font-semibold tracking-[-0.03em]" data-step-heading tabIndex={-1}>Patungan</h1>
-      <p className="mt-2 text-[17px] text-muted-foreground">Foto bonnya, kami hitung bagiannya.</p>
-    </div>
-    <div className="grid grid-cols-2 gap-3">
-      <PhotoTile label="Ambil Foto" icon={<Camera aria-hidden="true" />} capture onPhoto={onPhoto} />
-      <PhotoTile label="Pilih Foto" icon={<ImageIcon aria-hidden="true" />} onPhoto={onPhoto} />
-    </div>
-    <div className="text-center"><Button variant="link" type="button" onClick={onManual}>Isi manual</Button></div>
-    {hasSavedBill(state) ? <Card><CardContent className="space-y-2 px-4">
-      <p className="font-semibold">Lanjutkan tagihan terakhir</p>
-      <p>{state.merchant || state.eventName || "Tanpa nama"}</p>
-      <p className="tabular-nums">{currency.format(total)}{state.date ? ` · ${state.date}` : ""}</p>
-      <Button type="button" variant="outline" onClick={onResume}>Lanjutkan</Button>
-    </CardContent></Card> : null}
-    <p className="text-center text-[13px] text-muted-foreground">Foto diproses di HP kamu, tidak diunggah.</p>
+  return <div className="space-y-4 pt-4">
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Patungan</h1>
+    <Button size="lg" className="h-14 w-full text-[17px]" asChild>
+      <label onPointerEnter={() => prefetchReader()} onTouchStart={() => prefetchReader()}>
+        Upload struk
+        <input className="sr-only" type="file" accept="image/*" onChange={(event) => { onPhoto(event.target.files?.[0]); event.target.value = ""; }} />
+      </label>
+    </Button>
+    <Button type="button" variant="ghost" className="h-11 w-full" onClick={onManual}>Isi manual</Button>
+    {hasSavedBill(state) ? <button type="button" onClick={onResume} className="w-full border-t border-[rgba(0,0,0,.08)] py-3 text-left">
+      <span className="block text-[17px]">Lanjutkan tagihan terakhir</span>
+      <span className="block text-[13px] tabular-nums text-muted-foreground">{state.merchant || state.eventName || "Tanpa nama"} · {currency.format(total)}</span>
+    </button> : null}
+    <p className="text-[13px] text-muted-foreground">Foto diproses di HP kamu, tidak diunggah.</p>
   </div>;
 }
 
-function PhotoTile({ label, icon, capture, onPhoto }: { label: string; icon: React.ReactNode; capture?: boolean; onPhoto: (file: File | undefined) => void }) {
-  return <Button variant="outline" size="lg" asChild className="h-auto min-h-24 flex-col gap-2 whitespace-normal">
-    <label>
-      {icon}
-      {label}
-      <input className="sr-only" type="file" accept="image/*" capture={capture ? "environment" : undefined} onChange={(event) => { onPhoto(event.target.files?.[0]); event.target.value = ""; }} />
-    </label>
-  </Button>;
-}
-
-function ScanIllustration() {
-  return <svg viewBox="0 0 160 180" className="mx-auto h-40 w-36" aria-hidden="true">
-    <rect x="46" y="18" width="68" height="128" rx="12" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    <rect x="58" y="48" width="44" height="62" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M66 62h28M66 74h20M66 86h28" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M40 40h16M40 40v16M120 40h-16M120 40v16M40 124v16h16M120 124v16h-16" fill="none" stroke="var(--primary)" strokeWidth="1.5" />
-  </svg>;
-}
-
-function ScanStep({ state, setState, ocr, warnings, photoUrl, onPhoto, onCancel, onManual, onEdit, onAdd, onOpenPhoto }: {
-  state: SplitState; setState: React.Dispatch<React.SetStateAction<SplitState>>; ocr: OcrStatus; warnings: string[]; photoUrl: string;
-  onPhoto: (file: File | undefined) => void; onCancel: () => void; onManual: () => void; onEdit: (id: string) => void; onAdd: () => void; onOpenPhoto: () => void;
+function ItemsStep({ state, setState, ocr, progress, warnings, photoUrl, onPhoto, onCancel, onManual, onOpenPhoto, setItems, onRemove }: {
+  state: SplitState; setState: React.Dispatch<React.SetStateAction<SplitState>>; ocr: OcrStatus; progress: MotionValue<number>; warnings: string[]; photoUrl: string;
+  onPhoto: (file: File | undefined) => void; onCancel: () => void; onManual: () => void; onOpenPhoto: () => void; setItems: (items: BillItem[]) => void; onRemove: (id: string, reason: "swipe" | "blur") => void;
 }) {
   const retry = useRef<HTMLInputElement>(null);
   return <div className="space-y-4">
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Item di bon</h1>
-      <p className="mt-1 text-[13px] text-muted-foreground">Hasil pemindaian bisa dikoreksi manual.</p>
-    </div>
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Menu</h1>
     <div className="grid gap-3">
-      <div><Label htmlFor="merchant">Tempat</Label><Input id="merchant" value={state.merchant || ""} onChange={(event) => setState((current) => ({ ...current, merchant: event.target.value, eventName: event.target.value }))} placeholder="Nama tempat" className="mt-1" /></div>
-      <div><Label htmlFor="bill-date">Tanggal</Label><Input id="bill-date" value={state.date || ""} onChange={(event) => setState((current) => ({ ...current, date: event.target.value }))} placeholder="10/01/2020" className="mt-1" /></div>
+      <div><Label htmlFor="merchant">Tempat</Label><Input id="merchant" name="tempat" autoComplete="off" autoCorrect="off" spellCheck={false} value={state.merchant || ""} onChange={(event) => setState((current) => ({ ...current, merchant: event.target.value, eventName: event.target.value }))} placeholder="Nama tempat" className="mt-1" /></div>
+      <div><Label htmlFor="bill-date">Tanggal</Label><Input id="bill-date" name="tanggal-bon" autoComplete="off" value={state.date || ""} onChange={(event) => setState((current) => ({ ...current, date: event.target.value }))} placeholder="10/01/2020" className="mt-1" /></div>
     </div>
     {photoUrl ? <button type="button" onClick={onOpenPhoto} className="block"><img src={photoUrl} alt="Foto bon" className="h-16 w-16 rounded-lg object-cover" /></button> : null}
-    {ocr.status === "reading" ? <div className="space-y-3" role="status">
-      <p>Membaca bon… {Math.round(ocr.progress * 100)}%</p>
-      <Progress value={Math.round(ocr.progress * 100)} />
-      <div className="flex gap-2"><Button type="button" variant="outline" onClick={onCancel}>Batal</Button><Button type="button" variant="link" onClick={onManual}>Isi manual</Button></div>
-      <Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" />
+    {ocr.status === "reading" ? <div className="space-y-3">
+      <OcrMeter progress={progress} />
+      <div className="flex gap-2"><Button type="button" variant="outline" onClick={onCancel}>Batal</Button><Button type="button" variant="ghost" onClick={onManual}>Isi manual</Button></div>
+      <Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-full" />
     </div> : null}
     {ocr.status === "failed" ? <div role="alert" className="space-y-3">
       <p>Bonnya belum kebaca. Isi manual aja, atau coba foto lagi dengan cahaya terang.</p>
@@ -530,46 +496,13 @@ function ScanStep({ state, setState, ocr, warnings, photoUrl, onPhoto, onCancel,
     <input ref={retry} className="sr-only" type="file" accept="image/*" onChange={(event) => { onPhoto(event.target.files?.[0]); event.target.value = ""; }} />
     {warnings.map((warning) => <p role="status" key={warning} className="text-[13px]">{warning}</p>)}
     {(state.taxDetected || state.serviceDetected) ? <div className="flex gap-2">{state.taxDetected ? <Badge>Terdeteksi</Badge> : null}{state.serviceDetected ? <Badge variant="secondary">Service terdeteksi</Badge> : null}</div> : null}
-    {ocr.status === "reading" ? null : <div className="space-y-3">
-      {state.items.map((item) => {
-        const low = (item.confidence ?? 100) < 70;
-        const qty = item.quantity ?? 1;
-        return <Card key={item.id} className={`py-0 shadow-none ${low ? "border-l-4 border-l-[oklch(0.72_0.14_75)]" : ""}`}>
-          <button type="button" className="w-full px-4 py-3 text-left" onClick={() => onEdit(item.id)}>
-            <span className="block text-[17px]">{item.label || "Item baru"}</span>
-            <span className="mt-1 block text-[13px] tabular-nums text-muted-foreground">{currency.format(item.amount)} × {qty} = {currency.format(item.amount * qty)}</span>
-            {low ? <span className="mt-1 block text-[13px]">Cek lagi</span> : null}
-          </button>
-        </Card>;
-      })}
-      <Card className="py-0 shadow-none"><CardContent className="flex items-center justify-between gap-3 px-4 py-3">
-        <Label htmlFor="discount">Diskon</Label>
-        <span className="text-[oklch(0.42_0.12_145)] tabular-nums">-{currency.format(state.discount ?? 0)}</span>
-      </CardContent>
-      <div className="px-4 pb-3"><PriceInput id="discount" aria-label="Diskon" value={state.discount ?? 0} onChange={(discount) => setState((current) => ({ ...current, discount }))} /></div></Card>
-      <Button type="button" variant="ghost" onClick={onAdd} className="min-h-12 w-full text-primary"><Plus aria-hidden="true" /> Tambah item</Button>
-    </div>}
-  </div>;
-}
-
-function ItemSheet({ item, onChange, onDelete }: { item: BillItem; onChange: (next: Partial<BillItem>) => void; onDelete: () => void }) {
-  const qty = item.quantity ?? 1;
-  return <div className="space-y-4 px-4">
-    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-background pt-3 pb-1">
-      <SheetTitle className="text-[17px]">Edit item</SheetTitle>
-      <SheetClose className="grid size-11 shrink-0 place-items-center rounded-full outline-none"><X className="size-4" aria-hidden="true" /><span className="sr-only">Tutup</span></SheetClose>
-    </div>
-    <div><Label htmlFor="line-label">Nama</Label><Input id="line-label" name="line-label" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" value={item.label} onChange={(event) => onChange({ label: event.target.value })} className="mt-1" /></div>
-    <div><Label htmlFor="line-price">Harga satuan</Label><div className="mt-1"><PriceInput id="line-price" name="line-price" autoComplete="off" value={item.amount} onChange={(amount) => onChange({ amount })} /></div></div>
-    <div>
-      <Label htmlFor="line-qty">Jumlah</Label>
-      <div className="mt-1 flex items-center gap-2">
-        <Button type="button" variant="outline" size="icon" aria-label="Kurangi jumlah" onClick={() => onChange({ quantity: Math.max(1, qty - 1) })}><Minus aria-hidden="true" /></Button>
-        <Input id="line-qty" name="line-qty" autoComplete="off" inputMode="numeric" value={String(qty)} onChange={(event) => { const quantity = Number(event.target.value); if (Number.isSafeInteger(quantity) && quantity > 0) onChange({ quantity }); }} className="w-20 text-center tabular-nums" />
-        <Button type="button" variant="outline" size="icon" aria-label="Tambah jumlah" onClick={() => onChange({ quantity: qty + 1 })}><Plus aria-hidden="true" /></Button>
+    {ocr.status === "reading" ? null : <>
+      <ItemEditor items={state.items} onChange={setItems} onRemove={onRemove} />
+      <div className="flex items-center gap-3 border-t border-[rgba(0,0,0,.08)] pt-3">
+        <Label htmlFor="discount" className="shrink-0">Diskon</Label>
+        <PriceInput id="discount" name="diskon" aria-label="Diskon" autoComplete="off" value={state.discount ?? 0} onChange={(discount) => setState((current) => ({ ...current, discount }))} />
       </div>
-    </div>
-    <Button type="button" variant="ghost" className="h-11 px-3 text-destructive" onClick={onDelete}>Hapus item</Button>
+    </>}
   </div>;
 }
 
@@ -580,14 +513,14 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
   return <div className="space-y-5">
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Teman</h1>
     <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); addPerson(); }}>
-      <div className="min-w-0 flex-1"><Label htmlFor="teman-label">Nama teman</Label><Input id="teman-label" name="teman-label" value={personName} onChange={(event) => setPersonName(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="words" enterKeyHint="done" className="mt-1" /></div>
+      <div className="min-w-0 flex-1"><Label htmlFor="teman-label">Nama teman</Label><Input id="teman-label" name="teman-label" value={personName} onChange={(event) => setPersonName(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="words" enterKeyHint="next" data-1p-ignore="true" data-lpignore="true" className="mt-1" /></div>
       <Button type="submit" aria-label="Tambah teman"><Plus aria-hidden="true" /></Button>
     </form>
     <ul className="divide-y divide-border">
       <AnimatePresence initial={false}>
         {state.people.map((person) => {
           const payer = state.payerId === person.id;
-          return <motion.li key={person.id} className="overflow-hidden" initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }} animate={reduced ? { opacity: 1 } : { opacity: 1, height: "auto" }} exit={reduced ? { opacity: 0, transition: { duration: 0.15, ease } } : { opacity: 0, height: 0, transition: { duration: 0.15, ease } }} transition={{ duration: 0.2, ease }}>
+          return <motion.li key={person.id} className="overflow-hidden" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12, ease } }} transition={{ duration: 0.15, ease }}>
             <div className="flex items-center gap-3 py-2">
               <PersonFace name={person.name} className="size-12" />
               <span className="min-w-0 flex-1 break-words text-[17px]">{person.name}{payer ? <Badge className="ml-2 align-middle">Yang bayar</Badge> : null}</span>
@@ -601,9 +534,9 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
   </div>;
 }
 
-function AssignStep({ state, selected, setSelected, even, onEven, onAvatar, flights, reduced }: {
+function AssignStep({ state, selected, setSelected, even, onEven, onAvatar, onAll, flights, reduced }: {
   state: SplitState; selected: string[]; setSelected: React.Dispatch<React.SetStateAction<string[]>>; even: boolean; onEven: (on: boolean) => void;
-  onAvatar: (personId: string, rect?: DOMRect) => void; flights: Flight[]; reduced: boolean;
+  onAvatar: (personId: string, rect?: DOMRect) => void; onAll: (itemId: string) => void; flights: Flight[]; reduced: boolean;
 }) {
   const suppress = useRef(false);
   return <div className="space-y-4">
@@ -624,23 +557,27 @@ function AssignStep({ state, selected, setSelected, even, onEven, onAvatar, flig
       const on = selected.includes(item.id);
       const qty = item.quantity ?? 1;
       const shared = item.people.length > 1 ? Math.floor(item.amount * qty / item.people.length) : 0;
-      return <Card key={item.id} className={`py-0 shadow-none ${on ? "bg-accent" : ""}`}>
-        <button type="button" aria-pressed={on} className="flex w-full items-center gap-3 px-4 py-3 text-left" onClick={() => { if (suppress.current) { suppress.current = false; return; } setSelected((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]); }}
-          onPointerDown={() => { const timer = window.setTimeout(() => { suppress.current = true; setSelected([item.id]); }, 450); const clear = () => window.clearTimeout(timer); window.addEventListener("pointerup", clear, { once: true }); window.addEventListener("pointercancel", clear, { once: true }); }}>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[17px]">{item.label || "Item"}</span>
-            <span className="block text-[13px] tabular-nums text-muted-foreground">{currency.format(item.amount)} × {qty} = {currency.format(item.amount * qty)}</span>
-            <span className="mt-2 flex items-center gap-2">{even ? <span className="text-[13px]">Semua</span> : <AvatarStack people={state.people.filter((person) => item.people.includes(person.id))} flights={flights.filter((flight) => flight.itemId === item.id && flight.phase === "to")} />}{shared > 0 && !even ? <span className="text-[13px] tabular-nums">{currency.format(shared)}/orang</span> : null}</span>
-          </span>
-          {on ? <Check className="size-5 text-primary" aria-hidden="true" /> : null}
-        </button>
-      </Card>;
+      const everyone = state.people.length > 1 && state.people.every((person) => item.people.includes(person.id));
+      return <div key={item.id} className={`border-b border-[rgba(0,0,0,.08)] ${on ? "bg-accent" : ""}`}>
+        <div className="flex items-center gap-2">
+          <button type="button" aria-pressed={on} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-3 text-left transition-transform duration-150 active:scale-[0.97]" onClick={() => { if (suppress.current) { suppress.current = false; return; } setSelected((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]); }}
+            onPointerDown={() => { const timer = window.setTimeout(() => { suppress.current = true; setSelected([item.id]); }, 450); const clear = () => window.clearTimeout(timer); window.addEventListener("pointerup", clear, { once: true }); window.addEventListener("pointercancel", clear, { once: true }); }}>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[17px]">{item.label || "Item"}</span>
+              <span className="block text-[13px] tabular-nums text-muted-foreground">{currency.format(item.amount)} × {qty} = {currency.format(item.amount * qty)}</span>
+              <span className="mt-2 flex items-center gap-2">{even || everyone ? <span className="text-[13px]">Semua</span> : <AvatarStack people={state.people.filter((person) => item.people.includes(person.id))} flights={flights.filter((flight) => flight.itemId === item.id && flight.phase === "to")} />}{shared > 0 && !even && !everyone ? <span className="text-[13px] tabular-nums">{currency.format(shared)}/orang</span> : null}</span>
+            </span>
+            {on ? <Check className="size-5 text-primary" aria-hidden="true" /> : null}
+          </button>
+          <button type="button" className="min-h-11 shrink-0 px-2 text-[13px] text-primary disabled:opacity-40" disabled={even || state.people.length < 2} onClick={() => onAll(item.id)}>Semua</button>
+        </div>
+      </div>;
     })}
     {flights.filter((flight) => flight.phase === "from").map((flight) => {
       const person = state.people.find((entry) => entry.id === flight.personId);
       if (!person || reduced) return null;
       const pair = avatarPair(person.name);
-      return <motion.span key={flight.id} layoutId={flight.id} className="pointer-events-none fixed z-[var(--z-toast)] flex size-5 items-center justify-center rounded-full text-[10px] font-semibold" style={{ top: flight.top, left: flight.left, background: pair.bg, color: pair.ink }} transition={{ type: "spring", duration: 0.35, bounce: 0 }}>{initials(person.name)}</motion.span>;
+      return <motion.span key={flight.id} layoutId={flight.id} className="pointer-events-none fixed z-[var(--z-toast)] flex size-5 items-center justify-center rounded-full text-[10px] font-semibold" style={{ top: flight.top, left: flight.left, background: pair.bg, color: pair.ink }} transition={{ type: "spring", duration: 0.35, bounce: reduced ? 0 : 0.12 }}>{initials(person.name)}</motion.span>;
     })}
   </div>;
 }
@@ -701,22 +638,6 @@ function FeeRow({ label, enabled, detected, value, included, onEnabled, onValue,
         <ToggleGroupItem value="included" className="min-h-11 flex-1 text-[13px] data-[state=on]:bg-background">Sudah termasuk</ToggleGroupItem>
       </ToggleGroup>
     </> : null}
-  </div>;
-}
-
-function ReceiptStep({ state, result, href, duration, origin, fontStatus, onRetryFont, onPrintingChange, finishRef, goTo }: {
-  state: SplitState; result: ReturnType<typeof calculateSplit>; href: string; duration: number; origin?: { top: number; left: number; width: number };
-  fontStatus: "loading" | "ready" | "error"; onRetryFont: () => void; onPrintingChange: (printing: boolean) => void; finishRef: React.RefObject<(() => void) | null>; goTo: (step: StepIndex) => void;
-}) {
-  return <div className="receipt-step space-y-3" style={fontStatus === "error" ? { "--font-receipt": '"Courier New"' } as React.CSSProperties : undefined}>
-    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Struk</h1>
-    {fontStatus === "error" ? <div role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground"><span>Font struk belum termuat</span><Button variant="link" type="button" onClick={onRetryFont}>Coba lagi</Button></div> : null}
-    <Card className="border bg-background py-3 shadow-none"><CardContent className="px-2"><ReceiptPrinter layout="document" origin={origin} duration={duration} ready={fontStatus !== "loading"} onPrintingChange={onPrintingChange} finishRef={finishRef}><PrintedReceipt state={state} result={result} href={href} /></ReceiptPrinter></CardContent></Card>
-    <div className="flex flex-wrap justify-center gap-2">
-      <Button type="button" variant="ghost" onClick={() => goTo(1)}>Ubah item</Button>
-      <Button type="button" variant="ghost" onClick={() => goTo(2)}>Ubah teman</Button>
-      <Button type="button" variant="ghost" onClick={() => goTo(4)}>Ubah biaya</Button>
-    </div>
   </div>;
 }
 

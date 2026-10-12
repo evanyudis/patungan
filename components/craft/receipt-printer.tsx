@@ -112,10 +112,10 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
       let holdScale = 1;
       let feedScale = 1;
       const wanted = wantedHold.reduce((sum, value) => sum + value, 0) + wantedFeed.reduce((sum, value) => sum + value, 0);
-      if (wanted > 1960) {
+      if (wanted > 1360) {
         const holdSum = wantedHold.reduce((sum, value) => sum + value, 0);
         const feedSum = wantedFeed.reduce((sum, value) => sum + value, 0);
-        let overflow = wanted - 1960;
+        let overflow = wanted - 1360;
         const holdCut = Math.min(overflow, Math.max(0, holdSum - count * 40));
         holdScale = holdSum > 0 ? (holdSum - holdCut) / holdSum : 1;
         overflow -= holdCut;
@@ -170,10 +170,7 @@ export function ReceiptPrinter({ children, printKey = 0, duration = 1.5, classNa
         function haptics() {
           if (completed.current) return;
           const time = Number(feedAnimation.currentTime ?? 0);
-          if (pulse < starts.length && time >= starts[pulse]) {
-            if (canVibrate) navigator.vibrate?.(3);
-            pulse += 1;
-          }
+          if (pulse < starts.length && time >= starts[pulse]) pulse += 1;
           if (!grandPulsed && time >= grandAt) {
             grandPulsed = true;
             if (canVibrate) navigator.vibrate?.(8);

@@ -79,8 +79,14 @@ html:not([data-modality="keyboard"]) :is(a, button, input, textarea, select, [ro
 [id] { scroll-margin-top: 88px; }
 .font-numeric, .rolling-number { font-variant-numeric: tabular-nums; }
 .safe-page { padding: calc(1.25rem + env(safe-area-inset-top,0px)) calc(1rem + env(safe-area-inset-right,0px)) 0 calc(1rem + env(safe-area-inset-left,0px)); }
-.safe-bottom-bar { left: 50%; width: calc(100% - 2rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)); transform: translateX(-50%); bottom: calc(.75rem + env(safe-area-inset-bottom,0px)); }
+.safe-bottom-bar { left: 50%; width: calc(100% - 2rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)); transform: translateX(-50%) translateY(calc(-1 * var(--kb, 0px))); bottom: calc(.75rem + env(safe-area-inset-bottom,0px)); }
 .app-bottom-bar[data-parked="true"] { visibility: hidden; }
+.app-header { background: color-mix(in oklch, var(--background) 88%, transparent); backdrop-filter: blur(12px); }
+[data-row] { scroll-margin-bottom: calc(var(--cta-height, 140px) + var(--kb, 0px) + 16px); touch-action: pan-y; }
+html:not([data-modality="keyboard"]) [data-row]:focus-within { background: color-mix(in oklch, var(--accent) 65%, transparent); }
+@media (prefers-reduced-transparency: reduce) {
+  .app-header { background: var(--background); backdrop-filter: none; }
+}
 [data-slot="sheet-overlay"],
 [data-slot="sheet-content"] { transition: none; }
 [data-slot="sheet-content"][data-side="bottom"] {
@@ -89,7 +95,7 @@ html:not([data-modality="keyboard"]) :is(a, button, input, textarea, select, [ro
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.patungan-shell { padding-bottom: calc(var(--cta-height,110px) + 24px + env(safe-area-inset-bottom,0px)); }
+.patungan-shell { padding-bottom: calc(var(--cta-height,110px) + 24px + env(safe-area-inset-bottom,0px) + var(--kb, 0px)); }
 
 .printer { position: relative; isolation: isolate; padding-top: 20px; }
 .printer-status { position: absolute; top: 0; right: 0; left: 0; height: 20px; margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 20px; text-align: center; pointer-events: none; user-select: none; }

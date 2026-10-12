@@ -42,6 +42,8 @@ export async function recognizeReceipt(file: Blob, hooks: RecognizeHooks): Promi
   return parsed;
 }
 
+export { prefetchReader } from "./prefetch";
+
 export async function tesseractCached() {
   if (!("caches" in globalThis)) return false;
   const keys = await caches.keys();

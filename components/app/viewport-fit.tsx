@@ -15,10 +15,8 @@ export function ViewportFit() {
       root.style.setProperty("--vv-top", `${top}px`);
       root.style.setProperty("--vv-height", `${height}px`);
       root.style.setProperty("--vv-bottom", `${bottom}px`);
-      if (reveal && Math.abs(height - lastHeight) > 40) {
-        const active = document.activeElement;
-        if (active instanceof HTMLElement && active.matches("input, textarea")) active.scrollIntoView({ block: "nearest" });
-      }
+      root.style.setProperty("--kb", `${bottom}px`);
+      if (reveal && Math.abs(height - lastHeight) > 40) revealField();
       lastHeight = height;
     }
 
@@ -30,10 +28,17 @@ export function ViewportFit() {
       if (event.key === "Tab") root.dataset.modality = "keyboard";
     }
 
+    function revealField() {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !active.matches("input, textarea")) return;
+      const row = active.closest("[data-row]");
+      (row instanceof HTMLElement ? row : active).scrollIntoView({ block: "nearest" });
+    }
+
     function onFocusIn(event: FocusEvent) {
       const target = event.target;
       if (!(target instanceof HTMLElement) || !target.matches("input, textarea")) return;
-      window.requestAnimationFrame(() => target.scrollIntoView({ block: "nearest" }));
+      window.requestAnimationFrame(() => revealField());
     }
 
     function onResize() { sync(true); }
@@ -56,6 +61,7 @@ export function ViewportFit() {
       root.style.removeProperty("--vv-top");
       root.style.removeProperty("--vv-height");
       root.style.removeProperty("--vv-bottom");
+      root.style.removeProperty("--kb");
     };
   }, []);
   return null;

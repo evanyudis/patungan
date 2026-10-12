@@ -1,4 +1,4 @@
-const CACHE = "patungan-v7";
+const CACHE = "patungan-v8";
 // Pinned with the app: tesseract.js 7.0.0, tesseract.js-core 7.0.0, tessdata 4.0.0_best_int.
 const SHELL = ["/", "/craft", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png", "/craft/receipt-printer", "/craft/rolling-number", "/craft/assigning-chips", "/craft/add-person-flow"];
 
