@@ -39,7 +39,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${inter.variable} ${receiptFont.variable}`}>
+    <html lang="id" className={`${inter.variable} ${receiptFont.variable} font-sans antialiased`}>
       <body>
         <ServiceWorkerRegister />
         {children}

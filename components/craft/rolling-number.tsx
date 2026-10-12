@@ -3,6 +3,8 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+
 const amounts = [42000, 57500, 91333, 128000];
 
 export function RollingNumberDemo() {
@@ -10,17 +12,17 @@ export function RollingNumberDemo() {
   const value = amounts[index];
 
   return (
-    <div className="grid min-h-72 place-items-center rounded-[16px] bg-[var(--paper)] p-6">
+    <div className="grid min-h-72 place-items-center rounded-[16px] bg-[var(--background)] p-6">
       <div className="text-center">
-        <p className="mb-3 text-sm text-[var(--muted)]">Bayar per orang</p>
+        <p className="mb-3 text-sm text-[var(--muted-foreground)]">Bayar per orang</p>
         <RollingNumber value={value} />
-        <button
+        <Button
           type="button"
           onClick={() => setIndex((current) => (current + 1) % amounts.length)}
-          className="primary-action mt-6 min-h-11 rounded-full bg-[var(--ink)] px-4 text-sm font-normal text-[var(--paper)] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
+          className="mt-6 min-h-11 rounded-full bg-[var(--foreground)] px-4 text-sm font-normal text-[var(--background)] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[var(--ease-out)]"
         >
           Hitung ulang
-        </button>
+        </Button>
       </div>
     </div>
   );
