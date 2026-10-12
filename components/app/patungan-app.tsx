@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, ChevronLeft, Image as ImageIcon, Minus, Percent, Plus, X } from "lucide-react";
+import { Camera, Check, ChevronLeft, Image as ImageIcon, Minus, Percent, Plus, Trash2, Wallet, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion, type Variants } from "motion/react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Toggle } from "@/components/ui/toggle";
@@ -30,7 +30,6 @@ import { assignEveryone, calculateSplit, createId, currency, decodeState, encode
 
 const storageKey = "patungan:last-state";
 const stepParam = "step";
-const steps = ["Mulai", "Pindai", "Teman", "Siapa makan apa", "Pajak & service", "Struk"] as const;
 
 type OcrStatus = { status: "idle" | "reading" | "failed" | "offline" | "done"; progress: number };
 type Flight = { id: string; personId: string; itemId: string; phase: "from" | "to"; top: number; left: number };
@@ -79,6 +78,7 @@ export function PatunganApp() {
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [even, setEven] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
+  const [fieldFocused, setFieldFocused] = useState(false);
   const photoUrlRef = useRef("");
   const workerRef = useRef<{ terminate: () => Promise<unknown> } | null>(null);
   const cancelled = useRef(false);
@@ -130,19 +130,20 @@ export function PatunganApp() {
   }, [state, step, ready]);
 
   useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    function updateKeyboardInset() {
-      const inset = viewport!.scale === 1 ? Math.max(0, window.innerHeight - viewport!.height - viewport!.offsetTop) : 0;
-      document.documentElement.style.setProperty("--keyboard-inset", `${inset}px`);
+    function field(target: EventTarget | null) {
+      return target instanceof HTMLElement && target.matches("input, textarea, select");
     }
-    updateKeyboardInset();
-    viewport.addEventListener("resize", updateKeyboardInset);
-    viewport.addEventListener("scroll", updateKeyboardInset);
+    function onFocusIn(event: FocusEvent) {
+      if (field(event.target)) setFieldFocused(true);
+    }
+    function onFocusOut() {
+      window.setTimeout(() => setFieldFocused(field(document.activeElement)), 0);
+    }
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
     return () => {
-      viewport.removeEventListener("resize", updateKeyboardInset);
-      viewport.removeEventListener("scroll", updateKeyboardInset);
-      document.documentElement.style.removeProperty("--keyboard-inset");
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
     };
   }, []);
 
@@ -382,14 +383,13 @@ export function PatunganApp() {
             <Button variant="ghost" size="icon" type="button" onClick={() => goTo((step - 1) as StepIndex)} disabled={step === 0} aria-label="Kembali">
               <ChevronLeft className="size-6" aria-hidden="true" />
             </Button>
-            <p className="text-center text-[17px] font-semibold leading-6">{steps[step]}</p>
+            <div className="flex justify-center gap-2" role="img" aria-label={`Langkah ${Math.min(step + 1, 5)} dari 5`}>
+              {[0, 1, 2, 3, 4].map((index) => {
+                const filled = step === 5 || index <= step;
+                return <span key={index} className={`rounded-full ${index === step && step < 5 ? "size-2" : "size-1.5"} ${filled ? "bg-primary" : "bg-border"}`} />;
+              })}
+            </div>
             <span className="block size-11" aria-hidden="true" />
-          </div>
-          <div className="mt-2 flex justify-center gap-2" role="img" aria-label={`Langkah ${Math.min(step + 1, 5)} dari 5`}>
-            {[0, 1, 2, 3, 4].map((index) => {
-              const filled = step === 5 || index <= step;
-              return <span key={index} className={`rounded-full ${index === step && step < 5 ? "size-2" : "size-1.5"} ${filled ? "bg-primary" : "bg-border"}`} />;
-            })}
           </div>
         </header>
 
@@ -406,7 +406,7 @@ export function PatunganApp() {
           </AnimatePresence>
         </div>
 
-        {step > 0 ? <div ref={bottomBar} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
+        {step > 0 ? <div ref={bottomBar} data-parked={Boolean(editing) || photoOpen || fieldFocused} inert={Boolean(editing) || photoOpen || fieldFocused} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
           {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-destructive">{shareError}</p> : null}
           {step === 3 || step === 4 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[13px] tabular-nums">Total <RollingNumber value={result.roundedTotal} className="text-[17px]" /> · {state.people.length} orang</p> : null}
           <Button size="lg" ref={cta} type="button" onClick={nextStep} disabled={Boolean(invalidReason)} aria-label={ctaLabel} className="relative h-14 w-full rounded-2xl px-5 text-[17px] font-semibold">
@@ -416,13 +416,16 @@ export function PatunganApp() {
       </main>
 
       <Sheet open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditingId(null); }}>
-        <SheetContent side="bottom" className="rounded-t-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {editing ? <ItemSheet item={editing} onChange={(next) => updateItem(editing.id, next)} onDelete={() => removeItem(editing.id)} /> : null}
         </SheetContent>
       </Sheet>
       <Sheet open={photoOpen} onOpenChange={setPhotoOpen}>
-        <SheetContent side="bottom" className="rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
-          <SheetHeader><SheetTitle>Foto bon</SheetTitle></SheetHeader>
+        <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-background px-4 pt-3 pb-1">
+            <SheetTitle>Foto bon</SheetTitle>
+            <SheetClose className="grid size-11 shrink-0 place-items-center rounded-full outline-none"><X className="size-4" aria-hidden="true" /><span className="sr-only">Tutup</span></SheetClose>
+          </div>
           {photoUrl ? <img src={photoUrl} alt="Foto bon untuk dibandingkan dengan item" className="max-h-[70dvh] w-full object-contain" style={{ touchAction: "pinch-zoom" }} /> : null}
         </SheetContent>
       </Sheet>
@@ -552,45 +555,49 @@ function ScanStep({ state, setState, ocr, warnings, photoUrl, onPhoto, onCancel,
 function ItemSheet({ item, onChange, onDelete }: { item: BillItem; onChange: (next: Partial<BillItem>) => void; onDelete: () => void }) {
   const qty = item.quantity ?? 1;
   return <div className="space-y-4 px-4">
-    <SheetHeader className="px-0"><SheetTitle>Edit item</SheetTitle></SheetHeader>
-    <div><Label htmlFor="item-name">Nama</Label><Input id="item-name" value={item.label} onChange={(event) => onChange({ label: event.target.value })} className="mt-1" /></div>
-    <div><Label htmlFor="item-price">Harga satuan</Label><div className="mt-1"><PriceInput id="item-price" value={item.amount} onChange={(amount) => onChange({ amount })} /></div></div>
+    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-background pt-3 pb-1">
+      <SheetTitle className="text-[17px]">Edit item</SheetTitle>
+      <SheetClose className="grid size-11 shrink-0 place-items-center rounded-full outline-none"><X className="size-4" aria-hidden="true" /><span className="sr-only">Tutup</span></SheetClose>
+    </div>
+    <div><Label htmlFor="line-label">Nama</Label><Input id="line-label" name="line-label" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" value={item.label} onChange={(event) => onChange({ label: event.target.value })} className="mt-1" /></div>
+    <div><Label htmlFor="line-price">Harga satuan</Label><div className="mt-1"><PriceInput id="line-price" name="line-price" autoComplete="off" value={item.amount} onChange={(amount) => onChange({ amount })} /></div></div>
     <div>
-      <Label htmlFor="item-qty">Jumlah</Label>
+      <Label htmlFor="line-qty">Jumlah</Label>
       <div className="mt-1 flex items-center gap-2">
         <Button type="button" variant="outline" size="icon" aria-label="Kurangi jumlah" onClick={() => onChange({ quantity: Math.max(1, qty - 1) })}><Minus aria-hidden="true" /></Button>
-        <Input id="item-qty" inputMode="numeric" value={String(qty)} onChange={(event) => { const quantity = Number(event.target.value); if (Number.isSafeInteger(quantity) && quantity > 0) onChange({ quantity }); }} className="w-20 text-center tabular-nums" />
+        <Input id="line-qty" name="line-qty" autoComplete="off" inputMode="numeric" value={String(qty)} onChange={(event) => { const quantity = Number(event.target.value); if (Number.isSafeInteger(quantity) && quantity > 0) onChange({ quantity }); }} className="w-20 text-center tabular-nums" />
         <Button type="button" variant="outline" size="icon" aria-label="Tambah jumlah" onClick={() => onChange({ quantity: qty + 1 })}><Plus aria-hidden="true" /></Button>
       </div>
     </div>
-    <Button type="button" variant="destructive" onClick={onDelete}>Hapus item</Button>
+    <Button type="button" variant="ghost" className="h-11 px-3 text-destructive" onClick={onDelete}>Hapus item</Button>
   </div>;
 }
 
 function PeopleStep({ state, personName, setPersonName, addPerson, removePerson, setPayer, reduced }: {
   state: SplitState; personName: string; setPersonName: (value: string) => void; addPerson: () => void; removePerson: (id: string) => void; setPayer: (id: string) => void; reduced: boolean;
 }) {
+  const ease = [0.23, 1, 0.32, 1] as const;
   return <div className="space-y-5">
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Teman</h1>
     <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); addPerson(); }}>
-      <div className="min-w-0 flex-1"><Label htmlFor="person-name">Nama teman</Label><Input id="person-name" value={personName} onChange={(event) => setPersonName(event.target.value)} autoComplete="off" autoCapitalize="words" enterKeyHint="done" className="mt-1" /></div>
+      <div className="min-w-0 flex-1"><Label htmlFor="teman-label">Nama teman</Label><Input id="teman-label" name="teman-label" value={personName} onChange={(event) => setPersonName(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="words" enterKeyHint="done" className="mt-1" /></div>
       <Button type="submit" aria-label="Tambah teman"><Plus aria-hidden="true" /></Button>
     </form>
-    <div className="flex gap-6 overflow-x-auto pb-2">
+    <ul className="divide-y divide-border">
       <AnimatePresence initial={false}>
-        {state.people.map((person) => <motion.div key={person.id} layout={reduced ? false : "position"} initial={reduced ? { opacity: 0 } : { opacity: 0, transform: "scale(0.95)" }} animate={{ opacity: 1, transform: "scale(1)" }} exit={reduced ? { opacity: 0 } : { opacity: 0, transform: "scale(0.95)", transition: { duration: 0.15, ease: [0.23, 1, 0.32, 1] } }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} className="relative w-12 shrink-0 text-center">
-          <PersonFace name={person.name} className="size-12" />
-          <Button type="button" variant="secondary" size="icon" aria-label={`Hapus ${person.name}`} onClick={() => removePerson(person.id)} className="absolute -right-4 -top-3 size-11 rounded-full"><X className="size-4" aria-hidden="true" /></Button>
-          <span className="mt-1 block truncate text-[13px]">{person.name}</span>
-        </motion.div>)}
+        {state.people.map((person) => {
+          const payer = state.payerId === person.id;
+          return <motion.li key={person.id} className="overflow-hidden" initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }} animate={reduced ? { opacity: 1 } : { opacity: 1, height: "auto" }} exit={reduced ? { opacity: 0, transition: { duration: 0.15, ease } } : { opacity: 0, height: 0, transition: { duration: 0.15, ease } }} transition={{ duration: 0.2, ease }}>
+            <div className="flex items-center gap-3 py-2">
+              <PersonFace name={person.name} className="size-12" />
+              <span className="min-w-0 flex-1 break-words text-[17px]">{person.name}{payer ? <Badge className="ml-2 align-middle">Yang bayar</Badge> : null}</span>
+              <Button type="button" size="icon" variant={payer ? "default" : "ghost"} aria-pressed={payer} aria-label={payer ? `${person.name} yang bayar` : `Jadikan ${person.name} yang bayar`} onClick={() => setPayer(person.id)}><Wallet className="size-5" aria-hidden="true" /></Button>
+              <Button type="button" size="icon" variant="ghost" aria-label={`Hapus ${person.name}`} onClick={() => removePerson(person.id)}><Trash2 className="size-5" aria-hidden="true" /></Button>
+            </div>
+          </motion.li>;
+        })}
       </AnimatePresence>
-    </div>
-    <div className="space-y-2">
-      <p id="payer-label">Siapa yang bayar ke kasir?</p>
-      <ToggleGroup type="single" value={state.payerId} onValueChange={(payerId) => { if (payerId) setPayer(payerId); }} aria-labelledby="payer-label" className="flex flex-wrap justify-start gap-2">
-        {state.people.map((person) => <ToggleGroupItem key={person.id} value={person.id} className="min-h-11 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">{state.payerId === person.id ? <Check className="size-4" aria-hidden="true" /> : null}{person.name}</ToggleGroupItem>)}
-      </ToggleGroup>
-    </div>
+    </ul>
   </div>;
 }
 
@@ -600,7 +607,7 @@ function AssignStep({ state, selected, setSelected, even, onEven, onAvatar, flig
 }) {
   const suppress = useRef(false);
   return <div className="space-y-4">
-    <h1 className="sr-only" data-step-heading tabIndex={-1}>Siapa makan apa</h1>
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Siapa makan apa</h1>
     <div className="sticky top-[var(--header-height,80px)] z-[6] -mx-1 bg-background px-1 pb-3 pt-1">
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto">
@@ -702,7 +709,7 @@ function ReceiptStep({ state, result, href, duration, origin, fontStatus, onRetr
   fontStatus: "loading" | "ready" | "error"; onRetryFont: () => void; onPrintingChange: (printing: boolean) => void; finishRef: React.RefObject<(() => void) | null>; goTo: (step: StepIndex) => void;
 }) {
   return <div className="receipt-step space-y-3" style={fontStatus === "error" ? { "--font-receipt": '"Courier New"' } as React.CSSProperties : undefined}>
-    <h1 className="sr-only" data-step-heading tabIndex={-1}>Struk</h1>
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Struk</h1>
     {fontStatus === "error" ? <div role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground"><span>Font struk belum termuat</span><Button variant="link" type="button" onClick={onRetryFont}>Coba lagi</Button></div> : null}
     <Card className="border bg-background py-3 shadow-none"><CardContent className="px-2"><ReceiptPrinter layout="document" origin={origin} duration={duration} ready={fontStatus !== "loading"} onPrintingChange={onPrintingChange} finishRef={finishRef}><PrintedReceipt state={state} result={result} href={href} /></ReceiptPrinter></CardContent></Card>
     <div className="flex flex-wrap justify-center gap-2">

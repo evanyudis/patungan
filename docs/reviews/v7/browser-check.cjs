@@ -11,6 +11,10 @@ function shot(page, name) {
   return page.screenshot({ path: path.join(outDir, name) });
 }
 
+function blur(page) {
+  return page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+}
+
 async function fillPrice(page, selector, digits) {
   const input = page.locator(selector);
   await input.click();
@@ -36,15 +40,16 @@ async function manualBill(page, width) {
   assert.equal(await page.getByRole("button", { name: "Tambah minimal 1 item" }).isDisabled(), true);
   await page.getByRole("button", { name: /Item baru/ }).click();
   await page.getByLabel("Nama", { exact: true }).fill("Nasi goreng");
-  assert.equal(await fillPrice(page, "#item-price", "35000"), "35.000");
+  assert.equal(await fillPrice(page, "#line-price", "35000"), "35.000");
   await page.getByRole("button", { name: "Tutup" }).click();
   await page.getByRole("button", { name: "Tambah item" }).click();
   await page.getByRole("button", { name: /Item baru/ }).click();
   await page.getByLabel("Nama", { exact: true }).fill("Es teh");
-  assert.equal(await fillPrice(page, "#item-price", "15000"), "15.000");
+  assert.equal(await fillPrice(page, "#line-price", "15000"), "15.000");
   await page.getByRole("button", { name: "Tutup" }).click();
   await page.getByLabel("Tempat", { exact: true }).fill("Windy's");
   await shot(page, `02-pindai-${width}.png`);
+  await blur(page);
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
 
   await page.getByRole("heading", { name: "Teman" }).waitFor();
@@ -53,13 +58,15 @@ async function manualBill(page, width) {
     await page.getByLabel("Nama teman", { exact: true }).fill(name);
     await page.getByRole("button", { name: "Tambah teman" }).click();
   }
-  assert.equal(await page.locator("[data-slot=toggle-group-item][data-state=on]").count(), 1);
-  await page.locator("[data-slot=toggle-group-item]", { hasText: "Dimas" }).click();
-  assert.match(await page.locator("[data-slot=toggle-group-item][data-state=on]").innerText(), /Dimas/);
+  await page.getByRole("button", { name: "Fara yang bayar" }).waitFor();
+  await page.getByRole("button", { name: "Jadikan Dimas yang bayar" }).click();
+  await page.getByRole("button", { name: "Dimas yang bayar" }).waitFor();
+  assert.equal(await page.getByText("Yang bayar", { exact: true }).count(), 1);
   await page.getByRole("button", { name: "Hapus Sari" }).click();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await page.getByText("Sari", { exact: true }).first().waitFor();
   await shot(page, `03-teman-${width}.png`);
+  await blur(page);
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
 
   await page.getByRole("heading", { name: "Siapa makan apa" }).waitFor();
@@ -82,6 +89,7 @@ async function manualBill(page, width) {
   await page.getByRole("button", { name: "Bagi ke Dimas" }).click();
   await page.getByRole("button", { name: "Bagi ke Sari" }).click();
   await shot(page, `04-assign-${width}.png`);
+  await blur(page);
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
 
   await page.getByRole("heading", { name: "Pajak & service" }).waitFor();
@@ -230,17 +238,20 @@ async function manualBill(page, width) {
   await offlinePage.getByRole("button", { name: "Isi manual" }).click();
   await offlinePage.getByRole("button", { name: /Item baru/ }).click();
   await offlinePage.getByLabel("Nama", { exact: true }).fill("Kopi");
-  await fillPrice(offlinePage, "#item-price", "20000");
+  await fillPrice(offlinePage, "#line-price", "20000");
   await offlinePage.getByRole("button", { name: "Tutup" }).click();
+  await blur(offlinePage);
   await offlinePage.getByRole("button", { name: "Lanjut", exact: true }).click();
   for (const name of ["Adi", "Bima"]) {
     await offlinePage.getByLabel("Nama teman", { exact: true }).fill(name);
     await offlinePage.getByRole("button", { name: "Tambah teman" }).click();
   }
+  await blur(offlinePage);
   await offlinePage.getByRole("button", { name: "Lanjut", exact: true }).click();
   await offlinePage.getByRole("button", { name: /Kopi/ }).click();
   await offlinePage.getByRole("button", { name: "Bagi ke Adi" }).click();
   await offlinePage.getByRole("button", { name: "Bagi ke Bima" }).click();
+  await blur(offlinePage);
   await offlinePage.getByRole("button", { name: "Lanjut", exact: true }).click();
   await offlinePage.getByRole("button", { name: "Cetak struk" }).click();
   await offlinePage.locator(".printer[data-printing=true]").waitFor();

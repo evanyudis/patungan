@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/app/service-worker-register";
+import { ViewportFit } from "@/components/app/viewport-fit";
 import { receiptFont } from "@/lib/receipt-font";
 import "./globals.css";
 
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="id" className={`${inter.variable} ${receiptFont.variable} font-sans antialiased`}>
       <body>
         <ServiceWorkerRegister />
+        <ViewportFit />
         {children}
       </body>
     </html>

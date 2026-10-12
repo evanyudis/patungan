@@ -66,15 +66,29 @@
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; font-synthesis: none; }
 html, body { background: var(--background); color: var(--foreground); font-family: var(--font-inter), Inter, system-ui, sans-serif; overscroll-behavior: none; }
 body { margin: 0; min-height: 100dvh; font-size: 17px; line-height: 1.5; }
-button, a, input, select { touch-action: manipulation; }
+button, a, input, select, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button { user-select: none; }
-input, select { font-size: 16px; }
-:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+input, select, textarea { font-size: 16px; }
+html[data-modality="keyboard"] :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+html:not([data-modality="keyboard"]) :is(:focus, :focus-visible) { outline: none; }
+html:not([data-modality="keyboard"]) :is(a, button, input, textarea, select, [role="button"], [role="switch"], [role="radio"]):is(:focus, :focus-visible) {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
 ::selection { background: var(--accent); }
 [id] { scroll-margin-top: 88px; }
 .font-numeric, .rolling-number { font-variant-numeric: tabular-nums; }
 .safe-page { padding: calc(1.25rem + env(safe-area-inset-top,0px)) calc(1rem + env(safe-area-inset-right,0px)) 0 calc(1rem + env(safe-area-inset-left,0px)); }
-.safe-bottom-bar { left: 50%; width: calc(100% - 2rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)); transform: translateX(-50%); bottom: calc(var(--keyboard-inset,0px) + .75rem + env(safe-area-inset-bottom,0px)); }
+.safe-bottom-bar { left: 50%; width: calc(100% - 2rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)); transform: translateX(-50%); bottom: calc(.75rem + env(safe-area-inset-bottom,0px)); }
+.app-bottom-bar[data-parked="true"] { visibility: hidden; }
+[data-slot="sheet-overlay"],
+[data-slot="sheet-content"] { transition: none; }
+[data-slot="sheet-content"][data-side="bottom"] {
+  bottom: var(--vv-bottom, 0px);
+  max-height: max(0px, calc(var(--vv-height, 100dvh) - env(safe-area-inset-top, 0px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .patungan-shell { padding-bottom: calc(var(--cta-height,110px) + 24px + env(safe-area-inset-bottom,0px)); }
 
 .printer { position: relative; isolation: isolate; padding-top: 20px; }

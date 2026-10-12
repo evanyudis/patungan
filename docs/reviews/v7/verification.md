@@ -47,6 +47,18 @@ The cafe fixture image recognized Paru Goreng, Sambal Ijo, and Es Teh (3/3). Bat
 
 360×740 shots: `01` through `06` with the `-360` suffix. Same script, same assertions: no page overflow, 16px inputs, paper 16px narrower than the slot, footer above the CTA.
 
+## iPhone keyboard and Teman list
+
+WebKit, Playwright iPhone 15 (393×659, iOS 26 UA), against the production build.
+
+The edit sheet tracks `visualViewport`. Opening the keyboard (viewport height 360) keeps the sheet inside that height (`top: 0`, `height: 360`, `max-height: 360px`) with `transition: none`, so the height does not lag. The overlay covers the same rectangle. The footer CTA is `visibility: hidden` and `inert` while a sheet is open or an input is focused, so it does not climb over the sheet and the page padding does not jump. The sheet does not focus the name field on open. Item fields use `name="line-label"` / `line-price` / `line-qty` and `autocomplete="off"`. The person field is `teman-label`, also `autocomplete="off"`. Inputs stay at 16px. Touch focus draws no outline and no ring; a ring is reserved for `html[data-modality="keyboard"]`.
+
+Teman is a vertical list: name field and add button, then rows with the initial, the full name, a payer button (filled wallet plus `Yang bayar`, one payer), and a 44px delete button. The cashier segmented control and the avatar × badges are gone. The header shows the five dots only; the step title is the page `h1`. Hapus item is a ghost text button.
+
+[Sheet](ios-sheet-393.png) · [Keyboard](ios-sheet-keyboard-393.png) · [Teman](ios-teman-393.png)
+
+The round control on the right edge of the Vercel preview is the preview toolbar, not a control in this app. Localhost has no extra fixed button.
+
 ## Real device still needed
 
-Camera capture on iOS and Android. OCR speed on a mid-range Android, including the first traineddata download. Vibration feel. The install prompt and standalone display. VoiceOver and TalkBack on the scan sheet, payer control, and receipt.
+Camera capture on iOS and Android. OCR speed on a mid-range Android, including the first traineddata download. Vibration feel. The install prompt and standalone display. VoiceOver and TalkBack on the scan sheet, payer control, and receipt. A real iPhone still needs to confirm the keyboard, the URL pill, and contact autofill. The WebKit run shrinks the visual viewport; it does not open the iOS keyboard or the contact autofill sheet.
