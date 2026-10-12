@@ -1,0 +1,45 @@
+
+> patungan@0.1.0 pretest
+> node scripts/generate-craft-source.mjs
+
+
+> patungan@0.1.0 test
+> node --test test/*.test.mjs
+
+✔ all four copyable entries contain current real source and compile without private imports (219.812547ms)
+✔ continue explains empty participants and counts priced unassigned items (0.814585ms)
+✔ offline shell includes scripts, styles and fonts, and shared URLs reuse cached pages (66.363486ms)
+✔ price input supports controlled and uncontrolled values and retains input semantics (254.494564ms)
+✔ receipt puts the group summary before collapsed details and names the real payer (1210.6553ms)
+✔ rounding remainder goes to payer (3.069161ms)
+✔ URL state round-trips compact bill data (0.877799ms)
+✔ even mode splits the manual total and ignores items (0.237927ms)
+✔ legacy URL state decodes without mode (0.213232ms)
+✔ legacy complete bill links still decode enough to show a receipt (0.276083ms)
+✔ new bills keep fees off and empty people survive persistence (0.876557ms)
+✔ duplicate assignments do not charge a person twice (0.27456ms)
+✔ undo restores only a removed person and preserves subsequent edits (0.35501ms)
+✔ invalid and duplicate-id links are rejected (0.513882ms)
+✔ undo restores the removed payer unless another payer was selected (0.357265ms)
+✔ quantities and shared items carry per-person service and tax (0.322968ms)
+✔ included fees are itemized without charging them twice (3.551701ms)
+✔ tax included and service added uses the pre-fee menu base (0.307573ms)
+✔ shared fractional totals reconcile to the payer after fees (0.253124ms)
+✔ v3 receipt metadata, included fees, and quantities survive URL sharing (0.645212ms)
+✔ v3 share URLs are compact and malformed base64 is rejected (0.622391ms)
+✔ old links with paid status still open and discard the removed capability (0.442027ms)
+✔ fresh bills have no implicit participant or item assignment (0.150641ms)
+✔ the second participant receives only a nonnegative rounding remainder (0.50637ms)
+✔ legacy Aku entries are ordinary participants and unknown payers fall back to the first (0.827114ms)
+✔ price edits preserve the digit position from the right (26.93543ms)
+✔ font loading settles within 1.6 seconds even when the font promise hangs (1505.092318ms)
+✔ the CSS check rejects repeated selectors and permits media alternatives (7.138429ms)
+✔ print skip handlers only observe intentional gestures and settle final ink (3.178905ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5467.366401
