@@ -1,24 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Inter } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/app/service-worker-register";
 import "./globals.css";
 
-const geistSans = localFont({
-  src: "../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
-  variable: "--font-geist-sans",
-  fallback: ["system-ui", "sans-serif"],
-});
-
-const geistMono = localFont({
-  src: "../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
-  variable: "--font-geist-mono",
-  fallback: ["ui-monospace", "monospace"],
-});
-
-const geistPixel = localFont({
-  src: "../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Square.woff2",
-  variable: "--font-geist-pixel",
-  fallback: ["var(--font-geist-mono)", "monospace"],
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-inter",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -41,13 +30,13 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#faf7ee" }],
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${geistSans.variable} ${geistMono.variable} ${geistPixel.variable}`}>
-      <body className="font-[family-name:var(--font-geist-sans)]">
+    <html lang="id" className={inter.variable}>
+      <body>
         <ServiceWorkerRegister />
         {children}
       </body>

@@ -2,23 +2,23 @@
 
 :root {
   color-scheme: light;
-  --paper: oklch(0.972 0.005 92);
+  --paper: oklch(1 0 0);
   --paper-raised: oklch(1 0 0);
-  --paper-soft: oklch(0.946 0.006 92);
-  --fill: oklch(0.92 0.006 92);
-  --fill-strong: oklch(0.86 0.006 92);
-  --ink: oklch(0.19 0.012 78);
-  --muted: oklch(0.48 0.012 78);
-  --line: oklch(0.88 0.006 92);
-  --line-strong: oklch(0.76 0.008 92);
-  --accent: oklch(0.54 0.12 43);
-  --accent-soft: oklch(0.89 0.07 61);
-  --accent-dark: oklch(0.38 0.08 43);
-  --mint: var(--accent-soft);
-  --danger: oklch(0.58 0.16 25);
-  --surface-shadow: 0 0 0 1px rgb(0 0 0 / 0.04), 0 10px 26px -22px rgb(25 18 12 / 0.35);
-  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --paper-soft: oklch(0.97 0 0);
+  --fill: oklch(0.97 0 0);
+  --fill-strong: oklch(0.922 0 0);
+  --ink: oklch(0.145 0 0);
+  --muted: oklch(0.556 0 0);
+  --line: oklch(0.922 0 0);
+  --line-strong: oklch(0.708 0 0);
+  --accent: oklch(0.632 0.202 254.088);
+  --accent-soft: color-mix(in oklch, var(--accent) 10%, var(--paper));
+  --accent-dark: oklch(0.45 0.16 254.088);
+  --mint: var(--fill);
+  --danger: oklch(0.577 0.245 27.325);
+  --surface-shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.05), 0 1px 3px 0px hsl(0 0% 0% / 0.1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -30,15 +30,23 @@ html {
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
-  background: var(--paper);
+  background: #fff;
   color: var(--ink);
   overscroll-behavior-y: none;
+  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: none;
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  font-variant-ligatures: common-ligatures contextual;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   min-height: 100dvh;
   margin: 0;
-  background: var(--paper);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
 button,
@@ -99,12 +107,12 @@ select {
 }
 
 ::selection {
-  background: oklch(0.84 0.06 72 / 0.55);
+  background: color-mix(in oklch, var(--ink) 10%, var(--paper));
   color: inherit;
 }
 
 :focus-visible {
-  outline: 2px solid oklch(0.31 0.02 78);
+  outline: 2px solid var(--line-strong);
   outline-offset: 3px;
 }
 
@@ -112,19 +120,18 @@ select {
   scroll-margin-top: 88px;
 }
 
-.font-monoish {
-  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+.font-numeric {
+  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
-.font-pixel {
-  font-family: var(--font-geist-pixel), var(--font-geist-mono), ui-monospace, monospace;
+.font-monoish {
+  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
 }
 
 .group-list {
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--paper-raised);
   box-shadow: var(--surface-shadow);
 }
@@ -184,7 +191,7 @@ select {
   height: 1px;
   margin: 10px 0;
   border-top: 1px dashed var(--line-strong);
-  opacity: 0.65;
+  opacity: 0.8;
 }
 
 .receipt-paid-stub {
@@ -198,7 +205,7 @@ select {
 @media (hover: hover) and (pointer: fine) {
   .hover-lift:hover {
     transform: translateY(-1px);
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 2px 6px rgb(0 0 0 / 0.06), 0 18px 38px -24px rgb(62 38 13 / 0.42);
+    box-shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.08), 0 4px 12px -8px hsl(0 0% 0% / 0.18);
   }
 }
 
