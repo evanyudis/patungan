@@ -217,48 +217,56 @@ button:active { opacity: 0.8; }
 .printer-slot span { display: block; height: 5px; border-radius: 3px; background: #08090a; box-shadow: 0 1px 0 #4d5156; }
 .printer-viewport { position: absolute; inset: 13px 0 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding: 0 16px 36px; scrollbar-width: thin; scroll-padding-top: 20px; }
 .printer-feed-mask { padding-bottom: 18px; overflow: hidden; will-change: transform; filter: drop-shadow(0 2px 2px #0000000e); }
-.thermal-paper { background: #fff; padding: 36px 20px 28px; border-inline: 1px solid #e8e9eb; color: #36383b; font-size: 13px; line-height: 1.55; font-variant-numeric: tabular-nums; will-change: transform; clip-path: polygon(0 0, 2% 3px, 4% 0, 6% 3px, 8% 0, 10% 3px, 12% 0, 14% 3px, 16% 0, 18% 3px, 20% 0, 22% 3px, 24% 0, 26% 3px, 28% 0, 30% 3px, 32% 0, 34% 3px, 36% 0, 38% 3px, 40% 0, 42% 3px, 44% 0, 46% 3px, 48% 0, 50% 3px, 52% 0, 54% 3px, 56% 0, 58% 3px, 60% 0, 62% 3px, 64% 0, 66% 3px, 68% 0, 70% 3px, 72% 0, 74% 3px, 76% 0, 78% 3px, 80% 0, 82% 3px, 84% 0, 86% 3px, 88% 0, 90% 3px, 92% 0, 94% 3px, 96% 0, 98% 3px, 100% 0, 100% 100%, 98% calc(100% - 3px), 96% 100%, 94% calc(100% - 3px), 92% 100%, 90% calc(100% - 3px), 88% 100%, 86% calc(100% - 3px), 84% 100%, 82% calc(100% - 3px), 80% 100%, 78% calc(100% - 3px), 76% 100%, 74% calc(100% - 3px), 72% 100%, 70% calc(100% - 3px), 68% 100%, 66% calc(100% - 3px), 64% 100%, 62% calc(100% - 3px), 60% 100%, 58% calc(100% - 3px), 56% 100%, 54% calc(100% - 3px), 52% 100%, 50% calc(100% - 3px), 48% 100%, 46% calc(100% - 3px), 44% 100%, 42% calc(100% - 3px), 40% 100%, 38% calc(100% - 3px), 36% 100%, 34% calc(100% - 3px), 32% 100%, 30% calc(100% - 3px), 28% 100%, 26% calc(100% - 3px), 24% 100%, 22% calc(100% - 3px), 20% 100%, 18% calc(100% - 3px), 16% 100%, 14% calc(100% - 3px), 12% 100%, 10% calc(100% - 3px), 8% 100%, 6% calc(100% - 3px), 4% 100%, 2% calc(100% - 3px), 0 100%); }
-.thermal-header { text-align: center; padding-bottom: 24px; border-bottom: 1px dashed var(--line-strong); }
-.thermal-header h1, .thermal-header h3 { font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: 0.12em; margin-bottom: 10px; }
-.thermal-header p { overflow-wrap: anywhere; }
-.thermal-header p:last-child { font-size: 11px; margin-top: 4px; letter-spacing: 0.06em; }
-.thermal-person { padding: 16px 0 22px; border-bottom: 1px dashed var(--line-strong); }
-.thermal-person h2, .thermal-person h4 { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-.thermal-column-labels, .thermal-item { display: grid; grid-template-columns: minmax(0, 1fr) 24px auto; gap: 8px; align-items: baseline; }
-.thermal-column-labels { margin: 8px 0 6px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.thermal-paper {
+  background: #fff;
+  padding: 36px 16px 28px;
+  border-inline: 1px solid #e8e9eb;
+  color: #2b2b2b;
+  font-family: var(--font-receipt, "Courier New"), monospace;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+  font-kerning: none;
+  letter-spacing: 0;
+}
+.thermal-header { text-align: center; }
+.thermal-header h1, .thermal-header h3 { font-size: 22px; line-height: 1.2; font-weight: 400; letter-spacing: 0; margin-bottom: 8px; }
+.thermal-header p { text-transform: uppercase; overflow-wrap: anywhere; }
+.thermal-divider { overflow: hidden; white-space: nowrap; margin: 18px 0; line-height: 1; width: 100%; }
+.thermal-divider::before { content: "----------------------------------------------------------------"; }
+.thermal-divider-double::before { content: "================================================================"; }
+.thermal-person h2, .thermal-person h4 { font-size: 14px; font-weight: 400; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thermal-column-labels, .thermal-item { display: grid; grid-template-columns: minmax(0, 1fr) 3ch 15ch; gap: 1ch; align-items: baseline; }
+.thermal-column-labels { margin: 12px 0 6px; font-size: inherit; text-transform: uppercase; }
 .thermal-column-labels span:not(:first-child), .thermal-item span:not(:first-child) { text-align: right; white-space: nowrap; }
-.thermal-item { margin-bottom: 6px; }
-.thermal-item span:first-child { overflow-wrap: anywhere; }
-.thermal-breakdown { margin: 14px 0; }
-.thermal-line { display: flex; align-items: baseline; gap: 6px; margin: 5px 0; }
-.thermal-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.thermal-item { margin-bottom: 4px; }
+.thermal-item span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.thermal-breakdown { margin: 16px 0 10px; }
+.thermal-line { display: flex; align-items: baseline; gap: 0.5ch; margin: 4px 0; }
+.thermal-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
 .thermal-line > :last-child { flex-shrink: 0; white-space: nowrap; text-align: right; }
-.thermal-line i { flex: 1; min-width: 8px; border-bottom: 1px dotted var(--line-strong); }
+.thermal-line i { flex: 1; min-width: 1ch; overflow: hidden; font-style: normal; white-space: nowrap; line-height: inherit; }
+.thermal-line i::before { content: "........................................................"; }
+.thermal-amount { display: inline-flex; justify-content: flex-end; flex-shrink: 0; width: 15ch; font-size: inherit; }
 .thermal-total { font-weight: 600; font-size: 14px; }
-.thermal-note { font-size: 11px; line-height: 1.5; margin-top: 6px; color: var(--muted); }
-.thermal-footer { padding-top: 22px; }
-.thermal-grand-total { font-weight: 600; margin-bottom: 20px; }
-.thermal-digital-link { display: flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 20px; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
-.thermal-thanks { text-align: center; font-size: 11px; margin-top: 12px; }
+.thermal-note { font-size: 12px; line-height: 1.6; margin-top: 8px; text-transform: uppercase; overflow-wrap: anywhere; }
+.thermal-footer { padding-top: 2px; }
+.thermal-grand-total { font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+.thermal-payer { max-width: 15ch; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.thermal-digital-link { display: flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 12px; font-size: 12px; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
+.thermal-receipt-id, .thermal-thanks { text-align: center; font-size: 12px; margin-top: 12px; overflow-wrap: anywhere; }
 .printer-skip { position: absolute; top: 34px; right: 20px; min-height: 44px; padding: 0 12px; background: #fff; border: 1px solid var(--line); border-radius: 22px; font-size: 12px; z-index: 3; }
-@media (max-width: 360px) { .thermal-paper { padding-inline: 14px; } .thermal-item, .thermal-line { font-size: 12px; }  }
+@media (max-width: 360px) { .thermal-paper { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .printer-feed-mask, .thermal-paper { will-change: auto; } }
 
 .thermal-qr { display: block; width: min(100%, 220px); height: auto; margin: 24px auto 0; }
 
 .step-title { font-size: 32px; line-height: 1.18; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
 
-/* Receipt typography is scoped to the paper, including numeric reels. */
+/* Numeric cells inherit their surrounding type system. */
 .rolling-number { font-variant-numeric: tabular-nums; }
-.thermal-paper {
-  font-family: var(--font-receipt, "Courier New"), monospace;
-  font-size: 14px;
-  font-weight: 400;
-  font-variant-ligatures: none;
-  font-kerning: none;
-  letter-spacing: 0;
-  color: #2b2b2b;
-}
 .thermal-paper .rolling-char { width: 1ch !important; flex: 0 0 1ch; }
 .thermal-paper .rolling-number { font-family: inherit; font-weight: inherit; }
 .font-lab-grid { display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }

@@ -16,41 +16,44 @@ export function PrintedReceipt({ state, result, href }: {
         <h1>PATUNGAN</h1>
         {state.eventName ? <p>{state.eventName}</p> : null}
         <p>{date}</p>
-        <p>#{state.receiptId}</p>
+        <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
       </header>
       {result.shares.map((share) => (
         <section key={share.id} className="thermal-person" aria-label={`Bagian ${share.name}`}>
-          <h2>{share.name}</h2>
-          <div className="thermal-column-labels"><span>Pesanan</span><span>Qty</span><span>Bagian</span></div>
+          <h2 title={share.name}>{share.name}</h2>
+          <div className="thermal-column-labels"><span>ITEM</span><span>QTY</span><span>JUMLAH</span></div>
           {share.lines.map((line) => (
             <div key={line.id} className="thermal-item">
-              <span>{line.divisor > 1 ? `${line.divisor === 2 ? "½" : line.divisor === 4 ? "¼" : `1/${line.divisor}`} ` : ""}{line.label}</span>
+              <span title={line.label}>{line.divisor > 1 ? `${line.divisor === 2 ? "½" : line.divisor === 4 ? "¼" : `1/${line.divisor}`} ` : ""}{line.label}</span>
               <span>{line.quantity}</span>
               <span>{currency.format(line.amount)}</span>
             </div>
           ))}
           <div className="thermal-breakdown">
-            <ReceiptLine label="Subtotal" amount={share.subtotal} />
-            {state.servicePct > 0 ? <ReceiptLine label={`Service ${state.servicePct}%${state.serviceIncluded ? " (termasuk)" : ""}`} amount={share.service} /> : null}
-            {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%${state.taxIncluded ? " (termasuk)" : ""}`} amount={share.tax} /> : null}
-            <p className="thermal-note">{state.taxPct === 0 ? "Belum termasuk pajak" : state.taxIncluded ? "Sudah termasuk pajak" : "Pajak ditambahkan di atas harga menu"}</p>
-            {state.servicePct > 0 && state.serviceIncluded ? <p className="thermal-note">Sudah termasuk service</p> : null}
-            {share.id === result.payer.id && result.remainder > 0 ? <ReceiptLine label="Pembulatan" amount={result.remainder} plus /> : null}
+            <ReceiptLine label="SUBTOTAL" amount={share.subtotal} />
+            {state.servicePct > 0 ? <ReceiptLine label={`SERVICE ${state.servicePct}%`} amount={share.service} /> : null}
+            {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%`} amount={share.tax} /> : null}
+            <p className="thermal-note">{state.taxPct === 0 ? "BELUM TERMASUK PAJAK" : state.taxIncluded ? "SUDAH TERMASUK PAJAK" : "BELUM TERMASUK PAJAK — DITAMBAHKAN DI ATAS HARGA MENU"}</p>
+            {state.servicePct > 0 && state.serviceIncluded ? <p className="thermal-note">SUDAH TERMASUK SERVICE</p> : null}
+            {share.id === result.payer.id && result.remainder > 0 ? <ReceiptLine label="PEMBULATAN" amount={result.remainder} plus /> : null}
           </div>
-          <div className="thermal-line thermal-total"><span>Total {share.name}</span><i /><RollingNumber value={share.rounded} className="shrink-0 justify-end text-base" /></div>
+          <div className="thermal-line thermal-total"><span>TOTAL</span><i /><RollingNumber value={share.rounded} className="thermal-amount" /></div>
+          <div className="thermal-divider" aria-hidden="true" />
         </section>
       ))}
       <footer className="thermal-footer">
-        <div className="thermal-line thermal-grand-total"><span>Grand total</span><i /><RollingNumber value={result.roundedTotal} className="shrink-0 justify-end text-xl" /></div>
-        <div className="thermal-line"><span>Dibayar oleh</span><i /><strong>{result.payer.name}</strong></div>
-        <ReceiptLine label="Pembulatan" amount={result.remainder} plus />
+        <div className="thermal-line thermal-grand-total"><span>GRAND TOTAL</span><i /><RollingNumber value={result.roundedTotal} className="thermal-amount" /></div>
+        <div className="thermal-line"><span>DIBAYAR OLEH</span><i /><span className="thermal-payer" title={result.payer.name}>{result.payer.name}</span></div>
+        <ReceiptLine label="PEMBULATAN" amount={result.remainder} plus />
         <p className="thermal-note">Setiap bagian dibulatkan ke bawah. Sisa masuk ke {result.payer.name}.</p>
         {href ? <>
           {/* shortcut: large bills exceed one QR, compress state further if this becomes common. */}
           {href.length <= 2900 ? <QRCodeSVG value={href} level="L" size={220} marginSize={4} title="Pindai untuk membuka struk Patungan" className="thermal-qr" /> : <p className="thermal-note">Struk panjang. Gunakan Bagikan struk untuk mengirim link.</p>}
-          <a className="thermal-digital-link" href={href}>Buka struk digital · #{state.receiptId}</a>
+          <a className="thermal-digital-link" href={href}>Buka struk digital</a>
         </> : null}
-        <p className="thermal-thanks">Sampai makan berikutnya.</p>
+        <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
+        <p className="thermal-receipt-id">#{state.receiptId}</p>
+        <p className="thermal-thanks">TERIMA KASIH<br />SAMPAI MAKAN BERIKUTNYA.</p>
       </footer>
     </>
   );
