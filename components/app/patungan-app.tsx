@@ -25,7 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { prefetchReader } from "@/lib/ocr/prefetch";
-import { avatarPair, initials } from "@/lib/avatar";
+import { identityMap, initials, type Identity } from "@/lib/avatar";
 import { getInvalidReason, nextDestination, previousStep, type StepIndex } from "@/lib/flow";
 import type { ParsedReceipt } from "@/lib/ocr/parse";
 import { receiptFont } from "@/lib/receipt-font";
@@ -632,6 +632,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
   state: SplitState; personName: string; setPersonName: (value: string) => void; addPerson: () => void; removePerson: (id: string) => void; setPayer: (id: string) => void; reduced: boolean;
 }) {
   const ease = [0.23, 1, 0.32, 1] as const;
+  const colors = identityMap(state.people);
   return <div className="space-y-5">
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Teman</h1>
     <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); addPerson(); }}>
@@ -644,7 +645,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
           const payer = state.payerId === person.id;
           return <motion.li key={person.id} className="overflow-hidden" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12, ease } }} transition={{ duration: 0.15, ease }}>
             <div className="flex items-center gap-3 py-2">
-              <PersonFace name={person.name} className="size-12" />
+              <PersonFace name={person.name} color={colors.get(person.id)} className="size-12" />
               <span className="min-w-0 flex-1 break-words text-[17px]">{person.name}{payer ? <Badge className="ml-2 align-middle">Yang bayar</Badge> : null}</span>
               <Button type="button" size="icon" variant={payer ? "default" : "ghost"} aria-pressed={payer} aria-label={payer ? `${person.name} yang bayar` : `Jadikan ${person.name} yang bayar`} onClick={() => setPayer(person.id)}><Wallet className="size-5" aria-hidden="true" /></Button>
               <Button type="button" size="icon" variant="ghost" aria-label={`Hapus ${person.name}`} onClick={() => removePerson(person.id)}><Trash2 className="size-5" aria-hidden="true" /></Button>
@@ -667,34 +668,39 @@ function AssignStep({ state, even, onEven, onToggle, onUnits, onAll, reduced }: 
     if (!state.people.some((person) => person.id === activeId)) setActiveId(state.people[0]?.id ?? "");
   }, [state.people, activeId]);
   const active = state.people.find((person) => person.id === activeId) ?? state.people[0];
+  const colors = useMemo(() => identityMap(state.people), [state.people]);
   const subtotals = useMemo(() => new Map(state.people.map((person) => [person.id, personSubtotal(state, person.id)])), [state]);
   const rows = useMemo(() => state.items.filter((item) => item.amount > 0 || item.label), [state.items]);
   return <div className="space-y-4">
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Siapa makan apa</h1>
     <div className="sticky top-[var(--header-height,80px)] z-[6] -mx-1 bg-background px-1 pb-3 pt-1">
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1">
           {state.people.map((person) => {
             const selected = person.id === active?.id;
             const subtotal = subtotals.get(person.id) ?? 0;
-            return <button key={person.id} type="button" aria-pressed={selected} aria-label={`${person.name}, ${currency.format(subtotal)}`} data-person={person.id} onClick={() => setActiveId(person.id)} className={`w-[4.75rem] shrink-0 rounded-2xl px-1 py-2 text-center ${selected ? "bg-foreground text-background" : "bg-transparent text-foreground"}`}>
-              <PersonFace name={person.name} className="mx-auto size-12" />
-              <span className="mt-1 block truncate text-[13px] font-semibold">{person.name}</span>
-              <span className="block truncate text-[12px] tabular-nums">{currency.format(subtotal)}</span>
+            const color = colors.get(person.id);
+            return <button key={person.id} type="button" aria-pressed={selected} aria-label={`${person.name}, ${currency.format(subtotal)}`} data-person={person.id} onClick={() => setActiveId(person.id)} className={`flex shrink-0 flex-col items-center gap-1 rounded-2xl px-2 py-1 text-center active:bg-foreground/[0.06] ${selected ? "bg-foreground/[0.04]" : "bg-transparent"}`}>
+              <span className="rounded-full" style={selected && color ? { boxShadow: `0 0 0 2px ${color.ink}` } : undefined}>
+                <PersonFace name={person.name} color={color} className="size-12" />
+              </span>
+              <span className="max-w-32 truncate text-[13px] leading-4">
+                <span className={selected ? "font-semibold" : "font-normal"}>{person.name}</span>
+                <span className="font-normal text-muted-foreground"> · {currency.format(subtotal)}</span>
+              </span>
             </button>;
           })}
         </div>
         <Toggle pressed={even} onPressedChange={onEven} aria-label="Bagi Rata" className="shrink-0"><Percent aria-hidden="true" /> Bagi Rata</Toggle>
       </div>
-      {active ? <p className="mt-3 text-[15px]">Subtotal {active.name} <span className="font-semibold tabular-nums">{currency.format(subtotals.get(active.id) ?? 0)}</span></p> : null}
       {even ? <p className="mt-2 text-[13px] text-muted-foreground">Matikan Bagi Rata untuk atur per item</p> : null}
     </div>
-    {rows.map((item) => <AssignRow key={item.id} item={item} people={state.people} active={active} even={even} reduced={reduced} onToggle={onToggle} onUnits={onUnits} onAll={onAll} />)}
+    {rows.map((item) => <AssignRow key={item.id} item={item} people={state.people} colors={colors} active={active} even={even} reduced={reduced} onToggle={onToggle} onUnits={onUnits} onAll={onAll} />)}
   </div>;
 }
 
-const AssignRow = memo(function AssignRow({ item, people, active, even, reduced, onToggle, onUnits, onAll }: {
-  item: BillItem; people: Person[]; active?: Person; even: boolean; reduced: boolean;
+const AssignRow = memo(function AssignRow({ item, people, colors, active, even, reduced, onToggle, onUnits, onAll }: {
+  item: BillItem; people: Person[]; colors: Map<string, Identity>; active?: Person; even: boolean; reduced: boolean;
   onToggle: (itemId: string, personId: string) => void; onUnits: (itemId: string, personId: string, count: number) => void; onAll: (itemId: string) => void;
 }) {
   const qty = item.quantity ?? 1;
@@ -703,34 +709,40 @@ const AssignRow = memo(function AssignRow({ item, people, active, even, reduced,
   const count = active ? personUnits(item, active.id) : 0;
   const assigned = holderIds.reduce((sum, id) => sum + personUnits(item, id), 0);
   const on = count > 0;
-  return <div className={`border-b border-[rgba(0,0,0,.08)] ${on ? "bg-accent" : ""}`}>
-    <div className="flex items-center gap-2">
-      <button type="button" aria-pressed={on} disabled={even || !active} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-3 text-left disabled:opacity-60" onClick={() => { if (active) onToggle(item.id, active.id); }}>
+  const color = active ? colors.get(active.id) : undefined;
+  return <div className={`relative border-b border-foreground/10 ${on ? "bg-foreground/[0.04]" : ""}`}>
+    {on && color ? <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full" style={{ background: color.ink }} /> : null}
+    <div className="flex items-start gap-1 py-2 pr-1 pl-3">
+      <button type="button" aria-pressed={on} disabled={even || !active} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-1 text-left active:bg-foreground/[0.06] disabled:opacity-60" onClick={() => { if (active) onToggle(item.id, active.id); }}>
         <span className="min-w-0 flex-1">
           <span className="block text-[17px]">{item.label || "Item"}</span>
           <span className="block text-[13px] tabular-nums text-muted-foreground">{currency.format(item.amount)} × {qty} = {currency.format(item.amount * qty)}</span>
-          <span className="mt-2 flex items-center gap-2">{even ? <span className="text-[13px]">Semua</span> : <AvatarStack people={holders} reduced={reduced} />}</span>
+          <span className="mt-1 flex min-h-5 items-center">{even ? <span className="text-[13px] text-muted-foreground">Semua</span> : <AvatarStack people={holders} colors={colors} reduced={reduced} />}</span>
         </span>
-        <span className="grid size-6 shrink-0 place-items-center rounded-md border-2 border-current" aria-hidden="true">
-          {on ? <motion.span initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: reduced ? 0 : 0.15, ease: popEase }}><Check className="size-4" /></motion.span> : null}
+        <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${on ? "text-white" : "border border-foreground/25"}`} style={on && color ? { background: color.ink } : undefined}>
+          {on ? <motion.span initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: reduced ? 0 : 0.15, ease: popEase }}><Check className="size-3.5" /></motion.span> : null}
         </span>
       </button>
-      <button type="button" className="min-h-11 shrink-0 px-2 text-[13px] text-primary disabled:opacity-40" disabled={even || people.length < 2} onClick={() => onAll(item.id)}>Semua</button>
+      <button type="button" className="inline-flex h-11 shrink-0 items-center px-1 active:bg-foreground/[0.06] disabled:opacity-40" disabled={even || people.length < 2} onClick={() => onAll(item.id)}>
+        <span className="inline-flex h-8 items-center rounded-full border border-foreground/15 px-3 text-[13px] font-normal text-foreground">Semua</span>
+      </button>
     </div>
-    {qty > 1 && active ? <div className="flex items-center gap-2 pb-3 pl-1">
-      <button type="button" className="grid size-11 place-items-center rounded-full border border-border disabled:opacity-40" aria-label={`Kurangi ${item.label || "item"} untuk ${active.name}`} disabled={even || count <= 0} onClick={() => onUnits(item.id, active.id, count - 1)}><Minus className="size-4" aria-hidden="true" /></button>
-      <span className="w-6 text-center text-[17px] tabular-nums">{count}</span>
-      <button type="button" className="grid size-11 place-items-center rounded-full border border-border disabled:opacity-40" aria-label={`Tambah ${item.label || "item"} untuk ${active.name}`} disabled={even || assigned >= qty} onClick={() => onUnits(item.id, active.id, count + 1)}><Plus className="size-4" aria-hidden="true" /></button>
+    {qty > 1 && active ? <div className="flex justify-end pr-1 pb-2 pl-3">
+      <div className="inline-flex h-8 items-center rounded-full border border-foreground/15">
+        <button type="button" className="grid h-8 w-11 place-items-center rounded-full text-foreground active:bg-foreground/[0.06] disabled:opacity-40" aria-label={`Kurangi ${item.label || "item"} untuk ${active.name}`} disabled={even || count <= 0} onClick={() => onUnits(item.id, active.id, count - 1)}><Minus className="size-4" aria-hidden="true" /></button>
+        <span className="w-6 text-center text-[15px] tabular-nums">{count}</span>
+        <button type="button" className="grid h-8 w-11 place-items-center rounded-full text-foreground active:bg-foreground/[0.06] disabled:opacity-40" aria-label={`Tambah ${item.label || "item"} untuk ${active.name}`} disabled={even || assigned >= qty} onClick={() => onUnits(item.id, active.id, count + 1)}><Plus className="size-4" aria-hidden="true" /></button>
+      </div>
     </div> : null}
   </div>;
 });
 
-function AvatarStack({ people, reduced }: { people: Person[]; reduced: boolean }) {
+function AvatarStack({ people, colors, reduced }: { people: Person[]; colors: Map<string, Identity>; reduced: boolean }) {
   const shown = people.slice(0, 4);
   return <span className="flex items-center">
     <AnimatePresence initial={false}>
       {shown.map((person) => <motion.span key={person.id} className="inline-flex" layout={reduced ? false : "position"} initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.1 } }} transition={reduced ? { duration: 0 } : { duration: 0.15, ease: popEase, layout: { type: "spring", duration: 0.25, bounce: 0 } }}>
-        <PersonFace name={person.name} className="size-5 text-[10px] ring-2 ring-background" />
+        <PersonFace name={person.name} color={colors.get(person.id)} className="size-5 text-[10px] ring-2 ring-background" />
       </motion.span>)}
     </AnimatePresence>
     {people.length > 4 ? <span className="ml-1 text-[13px] tabular-nums">+{people.length - 4}</span> : null}
@@ -783,7 +795,6 @@ function FeeRow({ label, enabled, detected, value, included, onEnabled, onValue,
   </div>;
 }
 
-function PersonFace({ name, className = "" }: { name: string; className?: string }) {
-  const pair = avatarPair(name);
-  return <Avatar className={className}><AvatarFallback className="text-[13px] font-semibold" style={{ background: pair.bg, color: pair.ink }}>{initials(name)}</AvatarFallback></Avatar>;
+function PersonFace({ name, color, className = "" }: { name: string; color?: Identity; className?: string }) {
+  return <Avatar className={className}><AvatarFallback className="text-[13px] font-semibold" style={{ background: color?.bg, color: color?.ink }}>{initials(name)}</AvatarFallback></Avatar>;
 }

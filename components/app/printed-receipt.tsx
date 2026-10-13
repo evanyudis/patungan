@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { RollingNumber } from "@/components/craft/rolling-number";
-import { avatarPair } from "@/lib/avatar";
+import { identityMap } from "@/lib/avatar";
 import { currency, type PersonShare, type SplitResult, type SplitState } from "@/lib/split";
 import { destinationLabel, groupAccount, rekeningDigits, type Destination } from "@/lib/transfer";
 
@@ -78,11 +78,12 @@ function ReceiptHeader() {
 
 function ReceiptSummary() {
   const { state, result } = useReceipt();
+  const colors = identityMap(result.shares);
   const added = [state.taxPct > 0 && !state.taxIncluded ? `PB1 ${state.taxPct}%` : "",
     state.servicePct > 0 && !state.serviceIncluded ? `Service ${state.servicePct}%` : ""].filter(Boolean);
   const status = added.length ? `+ ${added.join(" · ")}` : state.taxPct > 0 && state.taxIncluded ? "Sudah termasuk pajak" : "Belum termasuk pajak";
   return <section className="thermal-group-summary" aria-label="Ringkasan patungan">
-    {result.shares.map((share) => <ReceiptLine key={share.id} label={share.name} feed="person">
+    {result.shares.map((share) => <ReceiptLine key={share.id} label={share.name} feed="person" dot={colors.get(share.id)?.bg}>
       <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
     </ReceiptLine>)}
     <p className="thermal-note">{status}</p>
@@ -177,9 +178,9 @@ function GrandTotal({ value }: { value: number }) {
   </motion.div>;
 }
 
-function ReceiptLine({ label, children, feed }: { label: string; children: ReactNode; feed?: "person" }) {
+function ReceiptLine({ label, children, feed, dot }: { label: string; children: ReactNode; feed?: "person"; dot?: string }) {
   return <div className="thermal-line" data-feed={feed}>
-    <span title={label}>{feed === "person" ? <span className="thermal-avatar" style={{ background: avatarPair(label).bg }} aria-hidden="true" /> : null}{label}</span>
+    <span title={label}>{feed === "person" && dot ? <span className="thermal-avatar" style={{ background: dot }} aria-hidden="true" /> : null}{label}</span>
     <i aria-hidden="true" />{children}
   </div>;
 }

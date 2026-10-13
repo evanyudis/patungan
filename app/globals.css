@@ -40,13 +40,13 @@
   --card-foreground: var(--foreground);
   --popover: var(--background);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.52 0.17 254);
+  --primary: var(--foreground);
   --primary-foreground: var(--background);
   --secondary: var(--card);
   --secondary-foreground: var(--foreground);
   --muted: var(--card);
   --muted-foreground: oklch(0.47 0.008 254);
-  --accent: oklch(0.95 0.02 254);
+  --accent: oklch(0.96 0.004 254);
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.88 0 0);
