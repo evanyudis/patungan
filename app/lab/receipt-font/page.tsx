@@ -32,14 +32,14 @@ export default function ReceiptFontLab() {
   const result = calculateSplit(sample);
   return (
     <main className="safe-page mx-auto max-w-[1200px] pb-12">
-      <Link href="/craft/receipt-printer" className="inline-flex min-h-11 items-center text-[12px] text-[var(--primary)]">Kembali ke printer</Link>
+      <Link href="/craft/receipt-printer" className="inline-flex min-h-11 items-center text-[13px] text-[var(--primary)]">Kembali ke printer</Link>
       <h1 className="step-title mt-4">Font struk</h1>
-      <p className="mt-2 max-w-xl text-[15px] text-[var(--muted-foreground)]">Struk yang sama dalam lima font. Angka minimal 16px, total 20px, tanpa mengubah hitungan.</p>
+      <p className="mt-2 max-w-xl text-[17px] text-[var(--muted-foreground)]">Struk yang sama dalam lima font. Angka minimal 16px, total 20px, tanpa mengubah hitungan.</p>
       <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-10">
         {candidates.map(({ name, font, note }) => (
           <section key={name} className={font.variable}>
             <h2 className="text-[19px] font-semibold">{name}{name === "DotGothic16" ? " · Default" : ""}</h2>
-            <p className="mb-4 mt-1 min-h-10 text-[12px] text-[var(--muted-foreground)]">{note}</p>
+            <p className="mb-4 mt-1 min-h-10 text-[13px] text-[var(--muted-foreground)]">{note}</p>
             <div className="thermal-paper mx-auto max-w-[390px]"><PrintedReceipt state={sample} result={result} href="https://patungan-silk.vercel.app" /></div>
           </section>
         ))}

@@ -41,7 +41,7 @@ export function PersonChips({ people, payerId, onPayerChange, onRemove, layoutId
               onPressedChange={() => onPayerChange?.(person.id)}
               className="grid h-auto min-h-16 min-w-11 justify-items-start gap-1 px-3 disabled:opacity-100 py-2 text-left font-normal data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
               <span className="max-w-[24ch] truncate" title={person.name}>{person.name}</span>
-              {onPayerChange ? <span className={`flex items-center gap-1 text-[12px] ${payerId === person.id ? "" : "text-muted-foreground"}`}>
+              {onPayerChange ? <span className={`flex items-center gap-1 text-[13px] ${payerId === person.id ? "" : "text-muted-foreground"}`}>
                 {payerId === person.id ? <Check className="size-3" aria-hidden="true" /> : null}
                 {payerId === person.id ? "Yang bayar" : "Jadikan pembayar"}
               </span> : null}

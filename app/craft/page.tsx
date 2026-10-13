@@ -11,14 +11,14 @@ export default function CraftPage() {
           Patungan
         </Link>
         <h1 className="mt-3 text-[34px] font-semibold leading-[40px] text-balance">Craft</h1>
-        <p className="mt-2 max-w-md text-[15px] leading-6 text-[var(--muted-foreground)] text-pretty">Empat interaksi dari app, dipisah jadi komponen kecil dengan demo hidup dan source asli.</p>
+        <p className="mt-2 max-w-md text-[17px] leading-6 text-[var(--muted-foreground)] text-pretty">Empat interaksi dari app, dipisah jadi komponen kecil dengan demo hidup dan source asli.</p>
       </header>
       <div className="space-y-10">
         {craftEntries.map((entry) => (
           <article key={entry.slug} className="border-t border-[var(--border)] pt-5">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="font-numeric text-[12px] text-[var(--muted-foreground)]">{entry.number} / <time dateTime={entry.date}>{entry.date}</time></p>
+                <p className="font-numeric text-[13px] text-[var(--muted-foreground)]">{entry.number} / <time dateTime={entry.date}>{entry.date}</time></p>
                 <Link href={`/craft/${entry.slug}`} className="inline-flex min-h-11 items-center">
                   <h2 className="text-[19px] font-semibold leading-6">{entry.title}</h2>
                 </Link>

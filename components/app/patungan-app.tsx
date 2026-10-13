@@ -508,14 +508,14 @@ export function PatunganApp() {
     }
   }
 
-  if (!ready) return <main className="safe-page mx-auto max-w-[440px]" aria-busy="true"><p role="status" className="text-[12px] text-muted-foreground">Menyiapkan Patungan…</p></main>;
+  if (!ready) return <main className="safe-page mx-auto max-w-[440px]" aria-busy="true"><p role="status" className="text-[13px] text-muted-foreground">Menyiapkan Patungan…</p></main>;
 
   return (
     <LayoutGroup id="patungan-flow">
       <Toaster position="top-center" />
       <main className={`safe-page mx-auto flex min-h-dvh w-full max-w-[440px] flex-col ${step === 0 || viewer ? "pb-8" : "patungan-shell"}`}>
         <header ref={header} className="app-header sticky top-0 z-[var(--z-header)] -mx-4 px-4 pb-3 pt-[env(safe-area-inset-top,0px)]">
-          {viewer ? <a href="/" onClick={leaveShare} className="inline-flex min-h-11 items-center text-[13px] text-muted-foreground underline underline-offset-4">Bikin tagihan sendiri</a> : <div className="grid grid-cols-[44px_1fr_44px] items-center">
+          {viewer ? <a href="/" onClick={leaveShare} className="inline-flex min-h-11 items-center text-[15px] text-muted-foreground underline underline-offset-4">Bikin tagihan sendiri</a> : <div className="grid grid-cols-[44px_1fr_44px] items-center">
             <Button variant="ghost" size="icon" type="button" onClick={() => goTo(previousStep(step))} disabled={step === 0} aria-label="Kembali">
               <ChevronLeft className="size-6" aria-hidden="true" />
             </Button>
@@ -544,10 +544,10 @@ export function PatunganApp() {
         </div>
 
         {step > 0 && !viewer ? <div ref={bottomBar} data-parked={photoOpen} data-hold={step === 6 && printing} inert={photoOpen || (step === 6 && printing)} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
-          {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[12px] text-destructive">{shareError}</p> : null}
+          {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-destructive">{shareError}</p> : null}
           {step === 1 ? <ItemTotals state={state} onPatch={(patch) => setState((current) => ({ ...current, ...patch }))} /> : null}
-          {step === 3 || step === 4 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[12px] tabular-nums">Total <span className="text-[15px]">{currency.format(result.roundedTotal)}</span> · {state.people.length} orang</p> : null}
-          <Button size="lg" ref={cta} type="button" onClick={nextStep} disabled={Boolean(invalidReason)} aria-label={ctaLabel} className="relative h-11 w-full rounded-2xl px-5 text-[15px] font-semibold">
+          {step === 3 || step === 4 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[13px] tabular-nums">Total <span className="text-[17px]">{currency.format(result.roundedTotal)}</span> · {state.people.length} orang</p> : null}
+          <Button size="lg" ref={cta} type="button" onClick={nextStep} disabled={Boolean(invalidReason)} aria-label={ctaLabel} className="relative h-11 w-full rounded-2xl px-5 text-[17px] font-semibold">
             <AnimatePresence mode="popLayout" initial={false}><FadingLabel key={ctaLabel} text={ctaLabel} /></AnimatePresence>
           </Button>
         </div> : null}
@@ -611,13 +611,13 @@ function StartStep({ ongoing, recent, onPhoto, onManual, onOpen }: {
   ongoing: BillRecord | null; recent: BillRecord[]; onPhoto: (file: File | undefined) => void; onManual: () => void; onOpen: (bill: BillRecord) => void;
 }) {
   return <div className="space-y-4 pt-4">
-    <h1 className="text-[25px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Patungan</h1>
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Patungan</h1>
     {ongoing ? <button type="button" onClick={() => onOpen(ongoing)} className="w-full rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.99]">
-      <span className="block text-[12px] text-muted-foreground">Tagihan berlangsung</span>
-      <span className="mt-1 block text-[15px]">{placeName(ongoing)}</span>
-      <span className="mt-1 block text-[12px] tabular-nums text-muted-foreground">{currency.format(calculateSplit(ongoing.state).roundedTotal)} · {stepLabel[ongoing.step] || "Menu"}</span>
+      <span className="block text-[13px] text-muted-foreground">Tagihan berlangsung</span>
+      <span className="mt-1 block text-[17px]">{placeName(ongoing)}</span>
+      <span className="mt-1 block text-[13px] tabular-nums text-muted-foreground">{currency.format(calculateSplit(ongoing.state).roundedTotal)} · {stepLabel[ongoing.step] || "Menu"}</span>
     </button> : null}
-    <Button size="lg" className="h-14 w-full text-[15px]" asChild>
+    <Button size="lg" className="h-14 w-full text-[17px]" asChild>
       <label onPointerEnter={() => prefetchReader()} onTouchStart={() => prefetchReader()}>
         Upload struk
         <input className="sr-only" type="file" accept="image/*" onChange={(event) => { onPhoto(event.target.files?.[0]); event.target.value = ""; }} />
@@ -625,17 +625,17 @@ function StartStep({ ongoing, recent, onPhoto, onManual, onOpen }: {
     </Button>
     <Button type="button" variant="ghost" className="h-11 w-full" onClick={onManual}>Isi manual</Button>
     {recent.length ? <div className="space-y-1 border-t border-[rgba(0,0,0,.08)] pt-4">
-      <p className="text-[12px] text-muted-foreground">Terbaru</p>
+      <p className="text-[13px] text-muted-foreground">Terbaru</p>
       <ul>
         {recent.map((bill) => <li key={bill.id}>
           <button type="button" onClick={() => onOpen(bill)} className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left">
-            <span className="min-w-0 truncate text-[13px]">{placeName(bill)}</span>
-            <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{currency.format(calculateSplit(bill.state).roundedTotal)} · {bill.status === "complete" ? "Selesai" : (stepLabel[bill.step] || "Menu")}</span>
+            <span className="min-w-0 truncate text-[15px]">{placeName(bill)}</span>
+            <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{currency.format(calculateSplit(bill.state).roundedTotal)} · {bill.status === "complete" ? "Selesai" : (stepLabel[bill.step] || "Menu")}</span>
           </button>
         </li>)}
       </ul>
     </div> : null}
-    <p className="text-[12px] text-muted-foreground">Foto diproses di HP kamu, tidak diunggah.</p>
+    <p className="text-[13px] text-muted-foreground">Foto diproses di HP kamu, tidak diunggah.</p>
   </div>;
 }
 
@@ -645,7 +645,7 @@ function ItemsStep({ state, setState, ocr, progress, warnings, photoUrl, onPhoto
 }) {
   const retry = useRef<HTMLInputElement>(null);
   return <div className="space-y-4">
-    <h1 className="text-[25px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Menu</h1>
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Menu</h1>
     <div className="grid gap-3">
       <div><Label htmlFor="merchant">Tempat</Label><Input id="merchant" name="tempat" autoComplete="off" autoCorrect="off" spellCheck={false} value={state.merchant || ""} onChange={(event) => setState((current) => ({ ...current, merchant: event.target.value, eventName: event.target.value }))} placeholder="Nama tempat" className="mt-1" /></div>
       <div><Label htmlFor="bill-date">Tanggal</Label><Input id="bill-date" name="tanggal-bon" autoComplete="off" value={state.date || ""} onChange={(event) => setState((current) => ({ ...current, date: event.target.value }))} placeholder="10/01/2020" className="mt-1" /></div>
@@ -665,7 +665,7 @@ function ItemsStep({ state, setState, ocr, progress, warnings, photoUrl, onPhoto
       <Button type="button" onClick={onManual}>Isi manual</Button>
     </div> : null}
     <input ref={retry} className="sr-only" type="file" accept="image/*" onChange={(event) => { onPhoto(event.target.files?.[0]); event.target.value = ""; }} />
-    {warnings.map((warning) => <p role="status" key={warning} className="text-[12px]">{warning}</p>)}
+    {warnings.map((warning) => <p role="status" key={warning} className="text-[13px]">{warning}</p>)}
     {(state.taxDetected || state.serviceDetected) ? <div className="flex gap-2">{state.taxDetected ? <Badge>{detectedChip("Pajak", state.taxPct)}</Badge> : null}{state.serviceDetected ? <Badge variant="secondary">{detectedChip("Service", state.servicePct)}</Badge> : null}</div> : null}
     {ocr.status === "reading" ? null : <>
       <ItemEditor items={state.items} onChange={setItems} onRemove={onRemove} />
@@ -679,7 +679,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
   const ease = [0.23, 1, 0.32, 1] as const;
   const colors = identityMap(state.people);
   return <div className="space-y-5">
-    <h1 className="text-[25px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Teman</h1>
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Teman</h1>
     <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); addPerson(); }}>
       <div className="min-w-0 flex-1"><Label htmlFor="teman-label">Nama teman</Label><Input id="teman-label" name="teman-label" value={personName} onChange={(event) => setPersonName(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="words" enterKeyHint="next" data-1p-ignore="true" data-lpignore="true" className="mt-1" /></div>
       <Button type="submit" aria-label="Tambah teman"><Plus aria-hidden="true" /></Button>
@@ -691,7 +691,7 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
           return <motion.li key={person.id} className="overflow-hidden" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12, ease } }} transition={{ duration: 0.15, ease }}>
             <div className="flex items-center gap-3 py-2">
               <PersonFace name={person.name} color={colors.get(person.id)} className="size-12" />
-              <span className="min-w-0 flex-1 break-words text-[15px]">{person.name}{payer ? <Badge className="ml-2 align-middle">Yang bayar</Badge> : null}</span>
+              <span className="min-w-0 flex-1 break-words text-[17px]">{person.name}{payer ? <Badge className="ml-2 align-middle">Yang bayar</Badge> : null}</span>
               <Button type="button" size="icon" variant={payer ? "default" : "ghost"} aria-pressed={payer} aria-label={payer ? `${person.name} yang bayar` : `Jadikan ${person.name} yang bayar`} onClick={() => setPayer(person.id)}><Wallet className="size-5" aria-hidden="true" /></Button>
               <Button type="button" size="icon" variant="ghost" aria-label={`Hapus ${person.name}`} onClick={() => removePerson(person.id)}><Trash2 className="size-5" aria-hidden="true" /></Button>
             </div>
@@ -717,7 +717,7 @@ function AssignStep({ state, even, onEven, onToggle, onUnits, onAll, reduced }: 
   const subtotals = useMemo(() => new Map(state.people.map((person) => [person.id, personSubtotal(state, person.id)])), [state]);
   const rows = useMemo(() => state.items.filter((item) => item.amount > 0 || item.label), [state.items]);
   return <div className="space-y-4">
-    <h1 className="text-[25px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Siapa makan apa</h1>
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Siapa makan apa</h1>
     <div className="sticky top-[var(--header-height,80px)] z-[6] -mx-1 bg-background px-1 pb-3 pt-1">
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1">
@@ -729,7 +729,7 @@ function AssignStep({ state, even, onEven, onToggle, onUnits, onAll, reduced }: 
               <span className="rounded-full" style={selected && color ? { boxShadow: `0 0 0 2px ${color.ink}` } : undefined}>
                 <PersonFace name={person.name} color={color} className="size-12" />
               </span>
-              <span className="max-w-32 truncate text-[12px] leading-4">
+              <span className="max-w-32 truncate text-[13px] leading-4">
                 <span className={selected ? "font-semibold" : "font-normal"}>{person.name}</span>
                 <span className="font-normal text-muted-foreground"> · {currency.format(subtotal)}</span>
               </span>
@@ -738,7 +738,7 @@ function AssignStep({ state, even, onEven, onToggle, onUnits, onAll, reduced }: 
         </div>
         <Toggle pressed={even} onPressedChange={onEven} aria-label="Bagi Rata" className="shrink-0"><Percent aria-hidden="true" /> Bagi Rata</Toggle>
       </div>
-      {even ? <p className="mt-2 text-[12px] text-muted-foreground">Matikan Bagi Rata untuk atur per item</p> : null}
+      {even ? <p className="mt-2 text-[13px] text-muted-foreground">Matikan Bagi Rata untuk atur per item</p> : null}
     </div>
     {rows.map((item) => <AssignRow key={item.id} item={item} people={state.people} colors={colors} active={active} even={even} reduced={reduced} onToggle={onToggle} onUnits={onUnits} onAll={onAll} />)}
   </div>;
@@ -760,22 +760,22 @@ const AssignRow = memo(function AssignRow({ item, people, colors, active, even, 
     <div className="flex items-start gap-1 py-2 pr-1 pl-3">
       <button type="button" aria-pressed={on} disabled={even || !active} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-1 text-left active:bg-foreground/[0.06] disabled:opacity-60" onClick={() => { if (active) onToggle(item.id, active.id); }}>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px]">{item.label || "Item"}</span>
-          <span className="block text-[12px] tabular-nums text-muted-foreground">{currency.format(item.amount)} × {qty} = {currency.format(item.amount * qty)}</span>
-          <span className="mt-1 flex min-h-5 items-center">{even ? <span className="text-[12px] text-muted-foreground">Semua</span> : <AvatarStack people={holders} colors={colors} reduced={reduced} />}</span>
+          <span className="block text-[17px]">{item.label || "Item"}</span>
+          <span className="block text-[13px] tabular-nums text-muted-foreground">{currency.format(item.amount)} × {qty} = {currency.format(item.amount * qty)}</span>
+          <span className="mt-1 flex min-h-5 items-center">{even ? <span className="text-[13px] text-muted-foreground">Semua</span> : <AvatarStack people={holders} colors={colors} reduced={reduced} />}</span>
         </span>
         <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${on ? "text-white" : "border border-foreground/25"}`} style={on && color ? { background: color.ink } : undefined}>
           {on ? <motion.span initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: reduced ? 0 : 0.15, ease: popEase }}><Check className="size-3.5" /></motion.span> : null}
         </span>
       </button>
       <button type="button" className="inline-flex h-11 shrink-0 items-center px-1 active:bg-foreground/[0.06] disabled:opacity-40" disabled={even || people.length < 2} onClick={() => onAll(item.id)}>
-        <span className="inline-flex h-8 items-center rounded-full border border-foreground/15 px-3 text-[12px] font-normal text-foreground">Semua</span>
+        <span className="inline-flex h-8 items-center rounded-full border border-foreground/15 px-3 text-[13px] font-normal text-foreground">Semua</span>
       </button>
     </div>
     {qty > 1 && active ? <div className="flex justify-end pr-1 pb-2 pl-3">
       <div className="inline-flex h-8 items-center rounded-full border border-foreground/15">
         <button type="button" className="grid h-8 w-11 place-items-center rounded-full text-foreground active:bg-foreground/[0.06] disabled:opacity-40" aria-label={`Kurangi ${item.label || "item"} untuk ${active.name}`} disabled={even || count <= 0} onClick={() => onUnits(item.id, active.id, count - 1)}><Minus className="size-4" aria-hidden="true" /></button>
-        <span className="w-6 text-center text-[13px] tabular-nums">{count}</span>
+        <span className="w-6 text-center text-[15px] tabular-nums">{count}</span>
         <button type="button" className="grid h-8 w-11 place-items-center rounded-full text-foreground active:bg-foreground/[0.06] disabled:opacity-40" aria-label={`Tambah ${item.label || "item"} untuk ${active.name}`} disabled={even || assigned >= qty} onClick={() => onUnits(item.id, active.id, count + 1)}><Plus className="size-4" aria-hidden="true" /></button>
       </div>
     </div> : null}
@@ -790,13 +790,13 @@ function AvatarStack({ people, colors, reduced }: { people: Person[]; colors: Ma
         <PersonFace name={person.name} color={colors.get(person.id)} className="size-5 text-[10px] ring-2 ring-background" />
       </motion.span>)}
     </AnimatePresence>
-    {people.length > 4 ? <span className="ml-1 text-[12px] tabular-nums">+{people.length - 4}</span> : null}
+    {people.length > 4 ? <span className="ml-1 text-[13px] tabular-nums">+{people.length - 4}</span> : null}
   </span>;
 }
 
 function FeesStep({ state, setState }: { state: SplitState; setState: React.Dispatch<React.SetStateAction<SplitState>> }) {
   return <div className="space-y-5">
-    <h1 className="text-[25px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Pajak & service</h1>
+    <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Pajak & service</h1>
     <Card className="py-0 shadow-none"><CardContent className="space-y-4 p-4">
       <FeeRow label="Pajak / PB1" enabled={state.taxPct > 0 || Boolean(state.taxDetected)} detected={Boolean(state.taxDetected)} value={state.taxPct} included={Boolean(state.taxIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, taxPct: enabled ? current.taxPct || 10 : 0, taxDetected: enabled ? current.taxDetected : false }))} onValue={(taxPct) => setState((current) => ({ ...current, taxPct }))} onIncluded={(taxIncluded) => setState((current) => ({ ...current, taxIncluded }))} />
       <FeeRow label="Service" enabled={state.servicePct > 0 || Boolean(state.serviceDetected)} detected={Boolean(state.serviceDetected)} value={state.servicePct} included={Boolean(state.serviceIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, servicePct: enabled ? current.servicePct || 5 : 0, serviceDetected: enabled ? current.serviceDetected : false }))} onValue={(servicePct) => setState((current) => ({ ...current, servicePct }))} onIncluded={(serviceIncluded) => setState((current) => ({ ...current, serviceIncluded }))} />
@@ -814,7 +814,7 @@ function FeeRow({ label, enabled, detected, value, included, onEnabled, onValue,
   useEffect(() => { if (document.activeElement !== input.current) setDraft(value ? String(value) : ""); }, [value, enabled]);
   return <div className="space-y-3">
     <div className="flex min-h-11 items-center gap-3">
-      <Label htmlFor={`${id}-switch`} className="flex-1 text-[15px]">{label}</Label>
+      <Label htmlFor={`${id}-switch`} className="flex-1 text-[17px]">{label}</Label>
       {detected ? <Badge>{detectedChip(label.startsWith("Pajak") ? "Pajak" : label, value)}</Badge> : null}
       <Switch id={`${id}-switch`} checked={enabled} onCheckedChange={onEnabled} />
     </div>
@@ -833,13 +833,13 @@ function FeeRow({ label, enabled, detected, value, included, onEnabled, onValue,
         </span>
       </div>
       <ToggleGroup type="single" value={included ? "included" : "added"} onValueChange={(next) => { if (next) onIncluded(next === "included"); }} aria-label={`Cara hitung ${label}`} className="w-full rounded-xl bg-muted p-1">
-        <ToggleGroupItem value="added" className="min-h-11 flex-1 text-[12px] data-[state=on]:bg-background">Tambah di atas</ToggleGroupItem>
-        <ToggleGroupItem value="included" className="min-h-11 flex-1 text-[12px] data-[state=on]:bg-background">Sudah termasuk</ToggleGroupItem>
+        <ToggleGroupItem value="added" className="min-h-11 flex-1 text-[13px] data-[state=on]:bg-background">Tambah di atas</ToggleGroupItem>
+        <ToggleGroupItem value="included" className="min-h-11 flex-1 text-[13px] data-[state=on]:bg-background">Sudah termasuk</ToggleGroupItem>
       </ToggleGroup>
     </> : null}
   </div>;
 }
 
 function PersonFace({ name, color, className = "" }: { name: string; color?: Identity; className?: string }) {
-  return <Avatar className={className}><AvatarFallback className="text-[12px] font-semibold" style={{ background: color?.bg, color: color?.ink }}>{initials(name)}</AvatarFallback></Avatar>;
+  return <Avatar className={className}><AvatarFallback className="text-[13px] font-semibold" style={{ background: color?.bg, color: color?.ink }}>{initials(name)}</AvatarFallback></Avatar>;
 }
