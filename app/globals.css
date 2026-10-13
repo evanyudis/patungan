@@ -62,6 +62,20 @@
   --z-toast: 30;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: oklch(0.16 0.006 254);
+    --foreground: oklch(0.93 0.006 254);
+    --card: oklch(0.22 0.006 254);
+    --muted: var(--card);
+    --muted-foreground: oklch(0.72 0.012 254);
+    --accent: oklch(0.28 0.008 254);
+    --border: oklch(0.34 0.006 254);
+    --primary-foreground: var(--background);
+  }
+}
+
 * { box-sizing: border-box; border-color: var(--border); }
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; font-synthesis: none; }
 html, body { background: var(--background); color: var(--foreground); font-family: var(--font-inter), Inter, system-ui, sans-serif; overscroll-behavior: none; }
@@ -118,54 +132,76 @@ html:not([data-modality="keyboard"]) [data-row]:focus-within { background: color
 .paper-sheet { position: relative; margin-inline: 28px; box-shadow: 0 8px 24px rgba(0, 0, 0, .16); transform: translateY(calc(-100% + 2px)); }
 .printer-skip { position: static; z-index: var(--z-printer-ui); height: 44px; min-height: 44px; color: rgba(255, 255, 255, .9); }
 
-.thermal-paper { position: relative; background: oklch(0.975 0.008 95); padding: 32px 24px 40px; border-inline: 0; color: oklch(0.29 0 0); font-family: var(--font-receipt), "Courier New", monospace; font-size: 16px; font-weight: 400; line-height: 1.6; font-variant-numeric: tabular-nums; font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; font-synthesis: none; mask-image: linear-gradient(black, black), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0H8V2L6 4L4 2L2 4L0 2Z' fill='black'/%3E%3C/svg%3E"); mask-size: 100% calc(100% - 4px), 8px 4px; mask-position: top, bottom; mask-repeat: no-repeat, repeat-x; border: 0; }
-.thermal-mark { display: block; width: 28px; height: 28px; margin: 0 auto 12px; border: 1.5px solid currentColor; border-radius: 999px; position: relative; }
+.thermal-paper { --receipt-paper: oklch(0.975 0.008 95); --receipt-ink: oklch(0.25 0.008 80); --receipt-muted: oklch(0.46 0.014 75); --receipt-rule: color-mix(in oklch, var(--receipt-ink) 36%, transparent); position: relative; background: var(--receipt-paper); padding: 32px 20px 40px; border-inline: 0; color: var(--receipt-ink); font-family: var(--font-receipt), "Courier New", monospace; font-size: 16px; font-weight: 400; line-height: 1.5; font-variant-numeric: tabular-nums; font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; font-synthesis: none; mask-image: linear-gradient(black, black), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0H8V2L6 4L4 2L2 4L0 2Z' fill='black'/%3E%3C/svg%3E"); mask-size: 100% calc(100% - 4px), 8px 4px; mask-position: top, bottom; mask-repeat: no-repeat, repeat-x; border: 0; }
+.thermal-mark { display: block; width: 28px; height: 28px; margin: 0 auto 14px; border: 1.5px solid currentColor; border-radius: 999px; position: relative; }
 .thermal-mark::before { content: ""; position: absolute; inset: 6px; border: 1.5px solid currentColor; border-radius: inherit; }
-.thermal-header { text-align: center; }
-.thermal-header h1, .thermal-header h3 { font-size: 22px; line-height: 1.2; font-weight: 400; letter-spacing: 0; margin-bottom: 8px; }
-.thermal-header p { text-transform: uppercase; overflow-wrap: anywhere; }
-.thermal-divider { overflow: hidden; white-space: nowrap; margin: 18px 0; line-height: 1; width: 100%; }
-.thermal-divider::before { content: "----------------------------------------------------------------"; }
-.thermal-divider-double::before { content: "================================================================"; }
-.thermal-person h2, .thermal-person h4 { font-size: 16px; font-weight: 400; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.thermal-column-labels, .thermal-item { display: grid; grid-template-columns: minmax(0, 1fr) 3ch 15ch; gap: 1ch; align-items: baseline; }
-.thermal-column-labels { margin: 12px 0 6px; font-size: inherit; text-transform: uppercase; }
-.thermal-column-labels span:not(:first-child), .thermal-item span:not(:first-child) { text-align: right; white-space: nowrap; }
-.thermal-item { margin-bottom: 4px; }
+.thermal-header { margin-bottom: 22px; text-align: center; }
+.thermal-header h1, .thermal-header h3 { color: var(--receipt-ink); font-size: 24px; line-height: 1.1; font-weight: 400; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 8px; }
+.thermal-place { margin: 0; color: var(--receipt-ink); font-size: 16px; line-height: 1.3; letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.thermal-divider { height: 0; margin: 22px 0; border: 0; border-top: 1px dashed var(--receipt-rule); }
+.thermal-divider-double { height: 5px; border-top: 1px dashed var(--receipt-rule); border-bottom: 1px dashed var(--receipt-rule); }
+.thermal-divider-tight { margin: 14px 0; }
+.thermal-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 8px; margin: 0; color: var(--receipt-muted); font-size: 13px; line-height: 1.4; text-align: start; }
+.thermal-meta > span:nth-child(odd) { min-width: 0; color: var(--receipt-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.thermal-meta > span:nth-child(even) { color: var(--receipt-muted); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.thermal-person h2, .thermal-person h4 { margin: 0 0 8px; color: var(--receipt-ink); font-size: 18px; line-height: 1.25; font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thermal-column-labels, .thermal-item { display: grid; grid-template-columns: minmax(0, 1fr) 4ch minmax(8ch, max-content); gap: 1ch; align-items: baseline; }
+.thermal-column-labels { margin: 12px 0 8px; color: var(--receipt-muted); font-size: 13px; line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase; }
+.thermal-column-labels span:not(:first-child), .thermal-item span:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.thermal-item { margin-bottom: 6px; color: var(--receipt-ink); font-size: 15px; line-height: 1.45; }
 .thermal-item span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.thermal-breakdown { margin: 16px 0 10px; }
-.thermal-line { display: flex; align-items: baseline; gap: 0.5ch; margin: 4px 0; }
-.thermal-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
-.thermal-line > :last-child { flex-shrink: 0; white-space: nowrap; text-align: right; }
-.thermal-line i { flex: 1; min-width: 0; overflow: hidden; font-style: normal; white-space: nowrap; line-height: inherit; }
+.thermal-fraction, .thermal-qty { color: var(--receipt-muted); font-size: 13px; }
+.thermal-breakdown { display: flex; flex-direction: column; gap: 4px; margin: 0 0 4px; }
+.thermal-line { display: flex; align-items: baseline; gap: 0.75ch; margin: 0; color: var(--receipt-ink); }
+.thermal-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.03em; text-transform: uppercase; }
+.thermal-line > :last-child:not(svg) { flex-shrink: 0; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.thermal-line i { flex: 1; min-width: 1ch; overflow: hidden; color: var(--receipt-rule); font-style: normal; white-space: nowrap; line-height: inherit; }
 .thermal-line i::before { content: "........................................................"; }
-.thermal-amount { display: inline-flex; justify-content: flex-end; flex-shrink: 0; width: 15ch; font-size: inherit; }
-.thermal-total { font-synthesis: none; font-weight: 400; font-size: 20px; }
-.thermal-note { font-size: 16px; line-height: 1.6; margin-top: 8px; text-transform: uppercase; overflow-wrap: anywhere; }
-.thermal-footer { padding-top: 20px; }
-.thermal-grand-total { font-synthesis: none; font-weight: 400; font-size: 20px; margin: 20px 0; }
-.thermal-payer { max-width: 15ch; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
-.thermal-digital-link { display: flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 12px; font-size: 16px; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
-.thermal-receipt-id, .thermal-thanks { text-align: center; font-size: 14px; margin-top: 12px; overflow-wrap: anywhere; text-transform: uppercase; }
-.thermal-transfer { margin-top: 18px; text-align: center; text-transform: uppercase; }
-.thermal-transfer > p { margin-bottom: 8px; }
-.thermal-destination { margin-top: 12px; }
+.thermal-secondary { color: var(--receipt-ink); font-size: 13px; line-height: 1.45; }
+.thermal-secondary > span:first-child { color: var(--receipt-muted); letter-spacing: 0.04em; }
+.thermal-secondary > :last-child:not(svg) { font-size: 14px; }
+.thermal-amount { display: inline-flex; justify-content: flex-end; flex-shrink: 0; width: auto; font-size: inherit; font-variant-numeric: tabular-nums; }
+.thermal-total { font-size: 18px; line-height: 1.2; font-weight: 400; }
+.thermal-note { margin: 2px 0 0; color: var(--receipt-muted); font-size: 13px; line-height: 1.45; letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.thermal-footer { display: flex; flex-direction: column; gap: 16px; padding-top: 0; }
+.thermal-footer .thermal-divider { margin: 6px 0; }
+.thermal-grand-total { margin: 0; font-size: 18px; line-height: 1.15; font-weight: 400; }
+.thermal-payer { max-width: 18ch; overflow: hidden; color: var(--receipt-ink); font-size: 16px; line-height: 1.3; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.thermal-meta > .thermal-payer { color: var(--receipt-ink); font-size: 16px; }
+.thermal-digital-link { display: flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 0; color: var(--receipt-ink); font-size: 16px; text-transform: uppercase; text-decoration: underline; text-decoration-skip-ink: auto; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.thermal-thanks { margin: 0; color: var(--receipt-muted); font-size: 13px; line-height: 1.5; text-align: center; letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.thermal-transfer { margin-top: 4px; color: var(--receipt-ink); text-align: center; text-transform: uppercase; }
+.thermal-transfer > p { margin: 0 0 10px; color: var(--receipt-ink); font-size: 16px; line-height: 1.25; letter-spacing: 0.05em; }
+.thermal-destination { margin-top: 12px; color: var(--receipt-muted); font-size: 13px; line-height: 1.45; }
 .thermal-destination p { overflow-wrap: anywhere; }
-.thermal-copy { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 4px; font-family: inherit; font-size: 16px; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
+.thermal-destination-method, .thermal-destination-holder { color: var(--receipt-muted); }
+.thermal-destination-account { color: var(--receipt-ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+.thermal-copy { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 2px; color: var(--receipt-ink); font-family: inherit; font-size: 16px; text-transform: uppercase; text-decoration: underline; text-decoration-skip-ink: auto; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .thermal-paper .rolling-char { width: 1ch !important; flex: 0 0 1ch; }
-.thermal-paper .rolling-number { font-family: inherit; font-weight: inherit; }
-.thermal-paper :is(.thermal-item > span:not(:first-child), .thermal-line > :last-child) { font-variant-numeric: tabular-nums; }
-.thermal-person-amount { flex-shrink: 0; font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.thermal-paper .rolling-number { font-family: inherit; font-size: inherit; font-weight: inherit; line-height: 1; }
+.thermal-person-amount { flex-shrink: 0; color: var(--receipt-ink); font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .thermal-avatar { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 999px; vertical-align: 1px; }
-.thermal-grand-total .thermal-amount { font-size: 20px; width: auto; }
-.thermal-grand-total > span:first-child { font-size: 16px; flex-shrink: 1; }
-.thermal-person { border-bottom: 1px dotted oklch(0.7 0 0); break-inside: avoid; }
-.thermal-person-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
-.thermal-detail-content { padding-bottom: 12px; }
-.thermal-full-name { text-transform: uppercase; overflow-wrap: break-word; }
-.thermal-details-toggle { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; font-family: inherit; font-size: 16px; font-weight: 400; color: inherit; text-transform: uppercase; }
-.thermal-receipt-id { overflow-wrap: break-word; font-size: 16px; }
-.thermal-trigger { min-width: 0; width: 100%; font-family: inherit; font-size: 16px; font-weight: 400; min-height: 56px; margin: 0; padding: 12px 0; align-items: center; gap: .5ch; text-decoration: none; border-radius: 0; }
+.thermal-grand-total .thermal-amount { width: auto; font-size: 26px; line-height: 1; }
+.thermal-grand-total > span:first-child { flex-shrink: 1; font-size: 16px; letter-spacing: 0.04em; }
+.thermal-group-summary { display: flex; flex-direction: column; gap: 12px; }
+.thermal-group-summary > .thermal-divider { margin: 10px 0; }
+.thermal-details > .thermal-divider { margin-top: 4px; }
+.thermal-paper [data-slot="accordion-item"].thermal-person { border-bottom: 0; break-inside: avoid; }
+.thermal-person + .thermal-person { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--receipt-rule); }
+.thermal-person-name { min-width: 0; overflow: hidden; color: var(--receipt-ink); font-size: 18px; line-height: 1.25; letter-spacing: 0.03em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.thermal-detail-content { padding-bottom: 4px; }
+.thermal-full-name { margin: 2px 0 0; color: var(--receipt-ink); font-size: 16px; line-height: 1.35; letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: break-word; }
+.thermal-details-toggle { min-height: 44px; margin-bottom: 4px; color: var(--receipt-ink); font-family: inherit; font-size: 16px; font-weight: 400; text-transform: uppercase; text-decoration: underline; text-decoration-skip-ink: auto; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.thermal-receipt-id { overflow-wrap: anywhere; font-size: 13px; text-align: right; }
+.thermal-trigger { min-width: 0; width: 100%; align-items: center; gap: .75ch; margin: 0; padding: 8px 0; border-radius: 0; font-family: inherit; font-size: 18px; font-weight: 400; line-height: 1.2; min-height: 52px; text-decoration: none; }
+.thermal-trigger > svg { width: 16px; height: 16px; flex: none; align-self: center; color: var(--receipt-muted); }
+.thermal-paper :is(.thermal-item > span:last-child, .thermal-person-amount, .thermal-amount, .thermal-secondary > :last-child) { font-variant-numeric: tabular-nums; }
+
+@media (prefers-color-scheme: dark) {
+  .thermal-paper { --receipt-paper: oklch(0.28 0.012 85); --receipt-ink: oklch(0.94 0.01 95); --receipt-muted: oklch(0.76 0.016 85); }
+  .printer-body { background: #3a3a3a; }
+  .paper-sheet { box-shadow: 0 10px 28px rgba(0, 0, 0, .5); }
+}
 
 @media print {
   .app-header, .app-bottom-bar, .receipt-step > nav, .printer-body, .printer-screen, .printer-slot, .printer-mouth, .printer-skip, .printer-status, .thermal-details-toggle, .thermal-copy { display: none !important; }
@@ -173,7 +209,7 @@ html:not([data-modality="keyboard"]) [data-row]:focus-within { background: color
   .flow-body { min-height: 0; padding: 0; transform: none !important; }
   .paper-window { overflow: visible; margin-top: 0; }
   .paper-sheet { transform: none !important; box-shadow: none; margin-inline: 0; }
-  .thermal-paper { mask-image: none; transform: none !important; opacity: 1 !important; }
+  .thermal-paper { --receipt-paper: oklch(0.975 0.008 95); --receipt-ink: oklch(0.25 0.008 80); --receipt-muted: oklch(0.46 0.014 75); mask-image: none; background: var(--receipt-paper) !important; color: var(--receipt-ink) !important; transform: none !important; opacity: 1 !important; }
   .thermal-paper * { opacity: 1 !important; }
   .thermal-person { break-inside: avoid; }
 }

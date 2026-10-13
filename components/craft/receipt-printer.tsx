@@ -235,28 +235,29 @@ export function ReceiptPrinterDemo() {
   return (
     <div className="space-y-3">
       <ReceiptPrinter printKey={printKey}>
-        <header className="thermal-header"><span className="thermal-mark" aria-hidden="true" /><h3>PATUNGAN</h3><p>Makan malam</p><p>12 Okt 2026 · 19.30</p><div className="thermal-divider thermal-divider-double" aria-hidden="true" /></header>
+        <header className="thermal-header"><span className="thermal-mark" aria-hidden="true" /><h3>PATUNGAN</h3><p className="thermal-place">Makan malam</p><div className="thermal-divider thermal-divider-double" aria-hidden="true" /><div className="thermal-meta"><span>Tanggal</span><span>12 Okt 2026 · 19.30</span></div></header>
         {people.map((person) => (
           <section key={person.name} className="thermal-person">
             <h4>{person.name}</h4>
-            <div className="thermal-column-labels"><span>ITEM</span><span>QTY</span><span>JUMLAH</span></div>
-            <div className="thermal-item"><span title={person.item}>{person.item}</span><span>1</span><span>{amount(person.subtotal)}</span></div>
+            <div className="thermal-column-labels"><span>Item</span><span>Qty</span><span>Jumlah</span></div>
+            <div className="thermal-item"><span title={person.item}>{person.item.startsWith("1/2 ") ? <><span className="thermal-fraction">1/2 </span>{person.item.slice(4)}</> : person.item}</span><span className="thermal-qty">1</span><span>{amount(person.subtotal)}</span></div>
+            <div className="thermal-divider thermal-divider-tight" aria-hidden="true" />
             <div className="thermal-breakdown">
-              <div className="thermal-line"><span>SUBTOTAL</span><i /><span>{amount(person.subtotal)}</span></div>
-              <div className="thermal-line"><span>SERVICE 5%</span><i /><span>{amount(person.subtotal * 0.05)}</span></div>
-              <div className="thermal-line"><span>PB1 10%</span><i /><span>{amount(person.subtotal * 0.1)}</span></div>
-              <p className="thermal-note">BELUM TERMASUK PAJAK — DITAMBAHKAN DI ATAS HARGA MENU</p>
+              <div className="thermal-line thermal-secondary"><span>Subtotal</span><i /><span>{amount(person.subtotal)}</span></div>
+              <div className="thermal-line thermal-secondary"><span>Service 5%</span><i /><span>{amount(person.subtotal * 0.05)}</span></div>
+              <div className="thermal-line thermal-secondary"><span>PB1 10%</span><i /><span>{amount(person.subtotal * 0.1)}</span></div>
+              <p className="thermal-note">Belum termasuk pajak — ditambahkan di atas harga menu</p>
             </div>
-            <div className="thermal-line thermal-total"><span>TOTAL</span><i /><span>{amount(person.subtotal * 1.15)}</span></div>
-            <div className="thermal-divider" aria-hidden="true" />
+            <div className="thermal-line thermal-total"><span>Total</span><i /><span className="thermal-person-amount">{amount(person.subtotal * 1.15)}</span></div>
           </section>
         ))}
         <footer className="thermal-footer">
-          <div className="thermal-line thermal-total"><span>GRAND TOTAL</span><i /><span>{amount(149500)}</span></div>
-          <div className="thermal-line"><span>DIBAYAR OLEH</span><i /><span>EVAN</span></div>
+          <div className="thermal-divider" aria-hidden="true" />
+          <div className="thermal-line thermal-grand-total"><span>Grand total</span><i /><span className="thermal-amount">{amount(149500)}</span></div>
+          <div className="thermal-meta"><span>Dibayar oleh</span><span className="thermal-payer">Evan</span></div>
           <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
-          <p className="thermal-receipt-id">#DEMO-012</p>
-          <p className="thermal-thanks">TERIMA KASIH<br />SAMPAI MAKAN BERIKUTNYA.</p>
+          <div className="thermal-meta"><span>Struk</span><span className="thermal-receipt-id">#DEMO-012</span></div>
+          <p className="thermal-thanks">Terima kasih<br />Sampai makan berikutnya.</p>
         </footer>
       </ReceiptPrinter>
       <Button type="button" onClick={() => setPrintKey((key) => key + 1)} className="min-h-11 w-full text-[13px] text-[var(--primary)]">Cetak lagi</Button>

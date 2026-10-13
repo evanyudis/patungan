@@ -544,7 +544,7 @@ export function PatunganApp() {
         </div>
 
         {step > 0 && !viewer ? <div ref={bottomBar} data-parked={photoOpen} data-hold={step === 6 && printing} inert={photoOpen || (step === 6 && printing)} className="app-bottom-bar safe-bottom-bar fixed z-[var(--z-cta)] mx-auto w-full max-w-[408px] bg-background">
-          {shareError ? <p role="alert" className="mb-2 rounded-xl bg-white p-3 text-[13px] text-destructive">{shareError}</p> : null}
+          {shareError ? <p role="alert" className="mb-2 rounded-xl bg-card p-3 text-[13px] text-destructive">{shareError}</p> : null}
           {step === 1 ? <ItemTotals state={state} onPatch={(patch) => setState((current) => ({ ...current, ...patch }))} /> : null}
           {step === 3 || step === 4 ? <p className="flex items-center justify-center gap-2 py-1.5 text-[13px] tabular-nums">Total <span className="text-[17px]">{currency.format(result.roundedTotal)}</span> · {state.people.length} orang</p> : null}
           <Button size="lg" ref={cta} type="button" onClick={nextStep} disabled={Boolean(invalidReason)} aria-label={ctaLabel} className="relative h-11 w-full rounded-2xl px-5 text-[17px] font-semibold">

@@ -67,12 +67,13 @@ function ReceiptHeader() {
   const { state } = useReceipt();
   const printed = state.printedAt ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(state.printedAt)) : "";
   const place = state.merchant || state.eventName;
+  const when = state.date || printed;
   return <header className="thermal-header">
     <span className="thermal-mark" aria-hidden="true" />
     <h1 data-step-heading tabIndex={-1}>PATUNGAN</h1>
-    {place ? <p>{place}</p> : null}
-    <p>{state.date || printed}</p>
+    {place ? <p className="thermal-place">{place}</p> : null}
     <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
+    {when ? <div className="thermal-meta"><span>Tanggal</span><span>{when}</span></div> : null}
   </header>;
 }
 
@@ -87,6 +88,7 @@ function ReceiptSummary() {
       <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
     </ReceiptLine>)}
     <p className="thermal-note">{status}</p>
+    <div className="thermal-divider" aria-hidden="true" />
     <GrandTotal value={result.roundedTotal} />
   </section>;
 }
@@ -94,6 +96,7 @@ function ReceiptSummary() {
 function ReceiptDetails() {
   const { result, expanded, onOpenChange, allOpen, toggleAll } = useReceipt();
   return <section className="thermal-details" aria-label="Rincian per orang">
+    <div className="thermal-divider" aria-hidden="true" />
     {result.shares.length ? <Button variant="link" className="thermal-details-toggle" onClick={toggleAll} aria-expanded={allOpen}>
       {allOpen ? "Tutup rincian" : "Lihat rincian"}
     </Button> : null}
@@ -106,7 +109,7 @@ function ReceiptDetails() {
 function ReceiptPersonDetail({ share }: { share: PersonShare }) {
   const { state } = useReceipt();
   return <AccordionItem value={share.id} className="thermal-person">
-    <AccordionTrigger className="thermal-line thermal-trigger">
+    <AccordionTrigger className="thermal-line thermal-trigger thermal-total">
       <span className="thermal-person-name" title={share.name}>{share.name}</span><i aria-hidden="true" />
       <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
     </AccordionTrigger>
@@ -114,14 +117,15 @@ function ReceiptPersonDetail({ share }: { share: PersonShare }) {
       <p className="thermal-full-name">{share.name}</p>
       <div className="thermal-column-labels"><span>Item</span><span>Qty</span><span>Jumlah</span></div>
       {share.lines.map((line) => <div key={line.id} className="thermal-item">
-        <span title={line.label}>{line.divisor > 1 ? `1/${line.divisor} ` : ""}{line.label}</span>
-        <span>{line.quantity}</span><span>{currency.format(line.amount)}</span>
+        <span title={line.label}>{line.divisor > 1 ? <span className="thermal-fraction">1/{line.divisor} </span> : null}{line.label}</span>
+        <span className="thermal-qty">{line.quantity}</span><span>{currency.format(line.amount)}</span>
       </div>)}
+      <div className="thermal-divider thermal-divider-tight" aria-hidden="true" />
       <div className="thermal-breakdown">
-        {share.discount > 0 ? <ReceiptLine label="Diskon"><span>-{currency.format(Math.round(share.discount))}</span></ReceiptLine> : null}
-        <ReceiptLine label="Subtotal"><span>{currency.format(share.discount > 0 ? share.subtotal - share.discount : share.subtotal)}</span></ReceiptLine>
-        {state.servicePct > 0 ? <ReceiptLine label={`Service ${state.servicePct}%`}><span>{currency.format(share.service)}</span></ReceiptLine> : null}
-        {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%`}><span>{currency.format(share.tax)}</span></ReceiptLine> : null}
+        {share.discount > 0 ? <ReceiptLine label="Diskon" tone="secondary"><span>-{currency.format(Math.round(share.discount))}</span></ReceiptLine> : null}
+        <ReceiptLine label="Subtotal" tone="secondary"><span>{currency.format(share.discount > 0 ? share.subtotal - share.discount : share.subtotal)}</span></ReceiptLine>
+        {state.servicePct > 0 ? <ReceiptLine label={`Service ${state.servicePct}%`} tone="secondary"><span>{currency.format(share.service)}</span></ReceiptLine> : null}
+        {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%`} tone="secondary"><span>{currency.format(share.tax)}</span></ReceiptLine> : null}
       </div>
     </AccordionContent>
   </AccordionItem>;
@@ -138,23 +142,24 @@ function ReceiptFooter() {
   const { state, result, href } = useReceipt();
   const destinations = state.destinations ?? [];
   return <footer className="thermal-footer">
-    {result.payer ? <ReceiptLine label="Dibayar oleh"><span className="thermal-payer" title={result.payer.name}>{result.payer.name}</span></ReceiptLine> : null}
+    <div className="thermal-divider" aria-hidden="true" />
+    {result.payer ? <div className="thermal-meta"><span>Dibayar oleh</span><span className="thermal-payer" title={result.payer.name}>{result.payer.name}</span></div> : null}
     {destinations.length ? <div className="thermal-transfer">
       <p>Transfer ke</p>
       {destinations.map((destination) => <DestinationLine key={destination.id} destination={destination} copy={Boolean(href)} />)}
     </div> : null}
     {href ? <a className="thermal-digital-link" href={href}>Buka struk digital</a> : null}
     <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
-    <p className="thermal-receipt-id">#{state.receiptId}</p>
+    <div className="thermal-meta"><span>Struk</span><span className="thermal-receipt-id">#{state.receiptId}</span></div>
     <p className="thermal-thanks">Terima kasih<br />Sampai makan berikutnya.</p>
   </footer>;
 }
 
 function DestinationLine({ destination, copy }: { destination: Destination; copy: boolean }) {
   return <div className="thermal-destination">
-    <p>{destinationLabel(destination.method)}</p>
-    <p>{groupAccount(destination)}</p>
-    {destination.holder ? <p>a.n. {destination.holder}</p> : null}
+    <p className="thermal-destination-method">{destinationLabel(destination.method)}</p>
+    <p className="thermal-destination-account">{groupAccount(destination)}</p>
+    {destination.holder ? <p className="thermal-destination-holder">a.n. {destination.holder}</p> : null}
     {copy ? <button type="button" className="thermal-copy" onClick={() => copyAccount(rekeningDigits(destination.account))}>Salin</button> : null}
   </div>;
 }
@@ -178,8 +183,9 @@ function GrandTotal({ value }: { value: number }) {
   </motion.div>;
 }
 
-function ReceiptLine({ label, children, feed, dot }: { label: string; children: ReactNode; feed?: "person"; dot?: string }) {
-  return <div className="thermal-line" data-feed={feed}>
+function ReceiptLine({ label, children, feed, dot, tone = "primary" }: { label: string; children: ReactNode; feed?: "person"; dot?: string; tone?: "primary" | "secondary" }) {
+  const role = feed === "person" ? " thermal-total" : tone === "secondary" ? " thermal-secondary" : "";
+  return <div className={`thermal-line${role}`} data-feed={feed}>
     <span title={label}>{feed === "person" && dot ? <span className="thermal-avatar" style={{ background: dot }} aria-hidden="true" /> : null}{label}</span>
     <i aria-hidden="true" />{children}
   </div>;
