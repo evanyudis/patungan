@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { RollingNumber } from "@/components/craft/rolling-number";
 import { avatarPair } from "@/lib/avatar";
 import { currency, type PersonShare, type SplitResult, type SplitState } from "@/lib/split";
-import { groupAccount, isWallet, normalizePhone, payMethod, rekeningDigits, type Destination } from "@/lib/transfer";
+import { destinationLabel, groupAccount, rekeningDigits, type Destination } from "@/lib/transfer";
 
 type ReceiptContextValue = {
   state: SplitState;
@@ -137,7 +137,6 @@ function ReceiptFooter() {
   const { state, result, href } = useReceipt();
   const destinations = state.destinations ?? [];
   return <footer className="thermal-footer">
-    {state.collectorName ? <ReceiptLine label="Ditagih oleh"><span className="thermal-payer" title={state.collectorName}>{state.collectorName}</span></ReceiptLine> : null}
     {result.payer ? <ReceiptLine label="Dibayar oleh"><span className="thermal-payer" title={result.payer.name}>{result.payer.name}</span></ReceiptLine> : null}
     {destinations.length ? <div className="thermal-transfer">
       <p>Transfer ke</p>
@@ -151,12 +150,11 @@ function ReceiptFooter() {
 }
 
 function DestinationLine({ destination, copy }: { destination: Destination; copy: boolean }) {
-  const method = payMethod(destination.method);
   return <div className="thermal-destination">
-    <p>{method.name}</p>
+    <p>{destinationLabel(destination.method)}</p>
     <p>{groupAccount(destination)}</p>
     {destination.holder ? <p>a.n. {destination.holder}</p> : null}
-    {copy ? <button type="button" className="thermal-copy" onClick={() => copyAccount(isWallet(destination.method) ? normalizePhone(destination.account) : rekeningDigits(destination.account))}>Salin</button> : null}
+    {copy ? <button type="button" className="thermal-copy" onClick={() => copyAccount(rekeningDigits(destination.account))}>Salin</button> : null}
   </div>;
 }
 

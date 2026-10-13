@@ -40,8 +40,8 @@ test("receipt puts the group summary before collapsed details and names the real
       ],
     };
     const shared = renderToStaticMarkup(createElement(PrintedReceipt, { state: withTransfer, result: calculateSplit(withTransfer), href: "https://patungan.test/?s=bill&step=6" }));
-    assert(shared.includes("Ditagih oleh"));
-    assert(shared.includes("Raka"));
+    assert(!shared.includes("Ditagih oleh"));
+    assert(!shared.includes("Penagih"));
     assert(shared.includes("Transfer ke"));
     assert(shared.includes("123 456 7890"));
     assert(shared.includes("a.n. Raka Putra"));

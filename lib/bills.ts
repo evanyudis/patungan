@@ -11,12 +11,12 @@ export type BillRecord = {
   state: SplitState;
 };
 
-export const flowVersion = 2;
+export const flowVersion = 3;
 
 export const billsKey = "patungan:bills";
 export const legacyBillKey = "patungan:last-state";
 
-export const stepLabel = ["Mulai", "Penagih", "Menu", "Teman", "Bagi", "Biaya", "Struk"];
+export const stepLabel = ["Mulai", "Menu", "Teman", "Bagi", "Biaya", "Transfer ke", "Struk"];
 
 export function hasBillContent(state: SplitState) {
   return Boolean(
@@ -57,9 +57,13 @@ export function recentBills(bills: BillRecord[]) {
   return bills.filter((bill) => bill.id !== ongoing?.id && hasBillContent(bill.state)).slice(0, 5);
 }
 
+const fromFlow2 = [0, 5, 1, 2, 3, 4, 6] as const;
+
 export function migrateBill(record: BillRecord): BillRecord {
   if (record.flow === flowVersion) return record;
-  return { ...record, flow: flowVersion, step: record.step <= 0 ? 0 : Math.min(6, record.step + 1) };
+  const shifted = record.flow === 2 ? record.step : record.step <= 0 ? 0 : Math.min(6, record.step + 1);
+  const step = shifted >= 0 && shifted <= 6 ? fromFlow2[shifted] : shifted;
+  return { ...record, flow: flowVersion, step };
 }
 
 export function loadBills(raw: string | null, legacy: SplitState | null): BillRecord[] {
@@ -74,7 +78,7 @@ export function loadBills(raw: string | null, legacy: SplitState | null): BillRe
     bills = [{
       id: "legacy",
       status: billStatus(legacy),
-      step: legacy.printedAt ? 6 : 2,
+      step: legacy.printedAt ? 6 : 1,
       flow: flowVersion,
       updatedAt: legacy.printedAt || "1970-01-01T00:00:00.000Z",
       state: legacy,

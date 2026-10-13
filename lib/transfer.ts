@@ -4,7 +4,7 @@ export type PayMethod =
 
 export type Destination = {
   id: string;
-  method: PayMethod;
+  method: string;
   account: string;
   holder?: string;
 };
@@ -34,51 +34,39 @@ export const payMethods: { id: PayMethod; name: string; mark: string; kind: "ban
   { id: "shopeepay", name: "ShopeePay", mark: "SP", kind: "wallet", bg: "#ee4d2d", ink: "#fff" },
 ];
 
-const methodIds = new Set(payMethods.map((method) => method.id));
-
-export function isPayMethod(value: string): value is PayMethod {
-  return methodIds.has(value as PayMethod);
+function methodKey(value: string) {
+  return value.trim().toLowerCase().replace(/[\s._-]+/g, "");
 }
 
-export function payMethod(id: PayMethod) {
-  return payMethods.find((method) => method.id === id) ?? payMethods[0];
+export function knownMethod(value: string) {
+  const key = methodKey(value);
+  return payMethods.find((method) => methodKey(method.id) === key || methodKey(method.name) === key);
 }
 
-export function isWallet(method: PayMethod) {
-  return payMethod(method).kind === "wallet";
+export function destinationLabel(method: string) {
+  return knownMethod(method)?.name ?? method.trim();
 }
 
-export function normalizePhone(input: string) {
-  let digits = input.replace(/[^\d+]/g, "");
-  if (digits.startsWith("+")) digits = digits.slice(1);
-  if (digits.startsWith("62")) digits = `0${digits.slice(2)}`;
-  else if (digits.startsWith("8")) digits = `0${digits}`;
-  return digits.replace(/\D/g, "");
-}
-
-export function phoneError(input: string) {
-  const digits = normalizePhone(input);
-  if (!digits) return "Isi nomor HP";
-  if (!/^08\d{8,11}$/.test(digits)) return "Nomor HP harus 10–13 digit dan diawali 08";
-  return "";
+export function isWalletMethod(method: string) {
+  return knownMethod(method)?.kind === "wallet";
 }
 
 export function rekeningDigits(input: string) {
   return input.replace(/\D/g, "");
 }
 
-export function rekeningError(method: PayMethod, input: string) {
-  const digits = rekeningDigits(input);
-  const name = payMethod(method).name;
-  if (!digits) return "Isi nomor rekening";
-  const exact = bankLength[method];
-  if (exact && digits.length !== exact) return `Nomor ${name} ${exact} digit`;
-  if (!exact && (digits.length < 8 || digits.length > 16)) return "Nomor rekening 8–16 digit";
-  return "";
-}
-
 export function destinationError(destination: Destination) {
-  return isWallet(destination.method) ? phoneError(destination.account) : rekeningError(destination.method, destination.account);
+  const label = destination.method.trim();
+  const digits = rekeningDigits(destination.account);
+  if (!label) return "Isi nama bank";
+  if (!digits) return "Isi nomor";
+  const known = knownMethod(label);
+  if (known?.kind === "wallet" && (digits.length < 10 || digits.length > 13)) return "Nomor HP 10–13 digit";
+  const exact = known ? bankLength[known.id] : undefined;
+  if (exact && digits.length !== exact) return `Nomor ${known?.name} ${exact} digit`;
+  if (known?.id === "other-bank" && (digits.length < 8 || digits.length > 16)) return "Nomor rekening 8–16 digit";
+  if (!known && digits.length > 20) return "Nomor terlalu panjang";
+  return "";
 }
 
 export function groupDigits(digits: string, size: 3 | 4) {
@@ -100,15 +88,15 @@ export function groupDigits(digits: string, size: 3 | 4) {
 }
 
 export function groupAccount(destination: Destination) {
-  const digits = isWallet(destination.method) ? normalizePhone(destination.account) : rekeningDigits(destination.account);
-  return groupDigits(digits, isWallet(destination.method) ? 4 : 3);
+  const digits = rekeningDigits(destination.account);
+  return groupDigits(digits, isWalletMethod(destination.method) ? 4 : 3);
 }
 
 export function commitDestination(destination: Destination): Destination {
-  const wallet = isWallet(destination.method);
-  const account = wallet ? normalizePhone(destination.account) : rekeningDigits(destination.account);
-  const holder = wallet ? "" : destination.holder?.trim() ?? "";
-  return { id: destination.id, method: destination.method, account, ...(holder ? { holder } : {}) };
+  const method = destination.method.trim();
+  const account = rekeningDigits(destination.account);
+  const holder = destination.holder?.trim() ?? "";
+  return { id: destination.id, method, account, ...(holder ? { holder } : {}) };
 }
 
 export function readDestinations(value: unknown): Destination[] | undefined {
@@ -116,12 +104,11 @@ export function readDestinations(value: unknown): Destination[] | undefined {
   const list = value.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
     const record = entry as { id?: unknown; method?: unknown; account?: unknown; holder?: unknown };
-    const method = String(record.method ?? "");
-    if (!isPayMethod(method)) return [];
-    const account = String(record.account ?? "");
-    if (!(isWallet(method) ? normalizePhone(account) : rekeningDigits(account))) return [];
+    const method = String(record.method ?? "").trim();
+    const account = rekeningDigits(String(record.account ?? ""));
+    if (!method || !account) return [];
     return [commitDestination({
-      id: String(record.id || `tujuan-${rekeningDigits(account).slice(-4) || "baru"}`),
+      id: String(record.id || `rekening-${account.slice(-4)}`),
       method,
       account,
       holder: typeof record.holder === "string" ? record.holder : undefined,

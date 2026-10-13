@@ -7,7 +7,7 @@ import type { StepIndex } from "@/lib/flow";
 import { calculateSplit, type SplitState } from "@/lib/split";
 import { PrintedReceipt } from "./printed-receipt";
 
-export function ReceiptStep({ state, result, href, duration, origin, fontStatus, onRetryFont, onPrintingChange, finishRef, goTo }: {
+export function ReceiptStep({ state, result, href, duration, origin, fontStatus, onRetryFont, onPrintingChange, finishRef, goTo, editable = true }: {
   state: SplitState;
   result: ReturnType<typeof calculateSplit>;
   href: string;
@@ -18,16 +18,17 @@ export function ReceiptStep({ state, result, href, duration, origin, fontStatus,
   onPrintingChange: (printing: boolean) => void;
   finishRef: RefObject<(() => void) | null>;
   goTo: (step: StepIndex) => void;
+  editable?: boolean;
 }) {
   return <div className="receipt-step space-y-3" style={fontStatus === "error" ? { "--font-receipt": '"Courier New"' } as CSSProperties : undefined}>
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Struk</h1>
     {fontStatus === "error" ? <div role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground"><span>Font struk belum termuat</span><Button variant="link" type="button" onClick={onRetryFont}>Coba lagi</Button></div> : null}
     <ReceiptPrinter layout="document" origin={origin} duration={duration} ready={fontStatus !== "loading"} onPrintingChange={onPrintingChange} finishRef={finishRef}><PrintedReceipt state={state} result={result} href={href} /></ReceiptPrinter>
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="ghost" onClick={() => goTo(1)}>Ubah penagih</Button>
-      <Button type="button" variant="ghost" onClick={() => goTo(2)}>Ubah item</Button>
-      <Button type="button" variant="ghost" onClick={() => goTo(3)}>Ubah teman</Button>
-      <Button type="button" variant="ghost" onClick={() => goTo(5)}>Ubah biaya</Button>
-    </div>
+    {editable ? <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="ghost" onClick={() => goTo(1)}>Ubah item</Button>
+      <Button type="button" variant="ghost" onClick={() => goTo(2)}>Ubah teman</Button>
+      <Button type="button" variant="ghost" onClick={() => goTo(5)}>Ubah transfer</Button>
+      <Button type="button" variant="ghost" onClick={() => goTo(4)}>Ubah biaya</Button>
+    </div> : null}
   </div>;
 }

@@ -148,7 +148,7 @@ export function calculateSplit(state: SplitState): SplitResult {
 
 export function encodeState(state: SplitState) {
   const bytes = new TextEncoder().encode(JSON.stringify(state));
-  return `v5.${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
+  return `v6.${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
     .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
 }
 
@@ -160,7 +160,7 @@ export function assignEveryone(state: SplitState): SplitState {
 export function decodeState(value: string | null): SplitState | null {
   if (!value) return null;
   try {
-    const versioned = value.startsWith("v5.") || value.startsWith("v4.") || value.startsWith("v3.");
+    const versioned = value.startsWith("v6.") || value.startsWith("v5.") || value.startsWith("v4.") || value.startsWith("v3.");
     const json = versioned
       ? new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(value.slice(3).replaceAll("-", "+").replaceAll("_", "/")), (char) => char.charCodeAt(0)))
       : decodeURIComponent(value);

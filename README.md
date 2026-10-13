@@ -50,7 +50,7 @@ Production builds register `public/sw.js`. Installation caches all craft pages p
 
 `npm test` covers shared quantities, included/added fees, payer rounding, Unicode URL state, legacy links, undo, copied source, and offline shell installation. `npm run build` checks TypeScript and all routes. Browser checks cover printing, scrolling through the slot, edit/reprint, shared links, and mobile layouts. Keyboard positioning, safe areas, vibration, QR camera scanning, and frame rate still need real-device testing.
 
-Share links are snapshots: edits on another phone stay there until it shares an updated link.
+Share links open a read-only receipt. They do not edit the bill or write into the viewer's saved bills. The creator keeps editing from Tagihan berlangsung on their own phone.
 
 
 ## Receipt details

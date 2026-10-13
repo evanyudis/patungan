@@ -30,7 +30,7 @@ test("an empty draft is not the home card and a legacy blob migrates once", () =
   assert.equal(loaded[0].id, "legacy");
   assert.equal(loaded[0].status, "draft");
   assert.equal(loaded[0].state.merchant, "Warung");
-  assert.equal(loaded[0].step, 2);
+  assert.equal(loaded[0].step, 1);
   assert.equal(loaded[0].flow, flowVersion);
   const printed = loadBills(null, { ...legacy, printedAt: "2026-10-12T00:00:00.000Z" });
   assert.equal(printed[0].step, 6);
@@ -38,14 +38,19 @@ test("an empty draft is not the home card and a legacy blob migrates once", () =
   assert.equal(billStatus({ ...initialState, printedAt: "2026-10-12T00:00:00.000Z" }), "complete");
 });
 
-test("stored bills shift one step once when the penagih step is inserted", () => {
+test("stored bills land on the same screen after transfer moves before the receipt", () => {
   const old = { id: "old", status: "complete", step: 5, updatedAt: "2026-10-01T00:00:00.000Z", state: { ...initialState, merchant: "Lama", printedAt: "2026-10-01T00:00:00.000Z" } };
   const once = migrateBill(old);
   assert.equal(once.step, 6);
   assert.equal(once.flow, flowVersion);
   assert.equal(migrateBill(once).step, 6);
-  assert.equal(migrateBill({ ...old, status: "draft", step: 1 }).step, 2);
+  assert.equal(migrateBill({ ...old, status: "draft", step: 1 }).step, 1);
   assert.equal(migrateBill({ ...old, step: 0 }).step, 0);
+  const flow2 = { ...old, flow: 2, status: "draft", step: 1 };
+  assert.equal(migrateBill(flow2).step, 5);
+  assert.equal(migrateBill(migrateBill(flow2)).step, 5);
+  assert.equal(migrateBill({ ...flow2, step: 2 }).step, 1);
+  assert.equal(migrateBill({ ...flow2, step: 6, status: "complete" }).step, 6);
   const loaded = loadBills(JSON.stringify([old]), null);
   assert.equal(loaded[0].step, 6);
   assert.equal(loadBills(JSON.stringify(loaded), null)[0].step, 6);
