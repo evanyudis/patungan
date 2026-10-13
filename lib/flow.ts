@@ -1,8 +1,8 @@
-import type { SplitState } from "./split";
+import { assignmentGap, type SplitState } from "#split";
 import { destinationError } from "#transfer";
 
 export type StepIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
-export type CodecVersion = "legacy" | "v3" | "v4" | "v5" | "v6";
+export type CodecVersion = "legacy" | "v3" | "v4" | "v5" | "v6" | "v7";
 
 function badQuantity(state: SplitState) {
   return state.items.some((item) => item.amount > 0 && (!Number.isSafeInteger(item.quantity ?? 1) || (item.quantity ?? 1) < 1));
@@ -13,6 +13,7 @@ export function shouldSkipFees(state: SplitState) {
 }
 
 export function codecOf(encoded: string | null): CodecVersion {
+  if (encoded?.startsWith("v7.")) return "v7";
   if (encoded?.startsWith("v6.")) return "v6";
   if (encoded?.startsWith("v5.")) return "v5";
   if (encoded?.startsWith("v4.")) return "v4";
@@ -26,7 +27,7 @@ export function readStep(value: string | null, codec: CodecVersion): StepIndex |
   if (value === null) return null;
   const step = Number(value);
   if (!Number.isInteger(step) || step < 0) return null;
-  if (codec === "v6") return step <= 6 ? (step as StepIndex) : null;
+  if (codec === "v7" || codec === "v6") return step <= 6 ? (step as StepIndex) : null;
   if (codec === "v5") return step <= 6 ? fromV5[step] : null;
   if (codec === "v4") {
     if (step === 0) return 0;
@@ -62,6 +63,12 @@ export function getInvalidReason(state: SplitState, step: StepIndex) {
       if (badQuantity(state)) return "Jumlah minimal 1";
       const unassigned = state.items.filter((item) => item.amount > 0 && item.people.length === 0).length;
       if (unassigned > 0) return `${unassigned} item belum ada orangnya`;
+      const uneven = state.items.find((item) => assignmentGap(item) !== 0);
+      if (uneven) {
+        const gap = assignmentGap(uneven);
+        const label = uneven.label.trim() || "Item";
+        return gap > 0 ? `${label}: ${gap} belum dibagi` : `${label}: ${-gap} kelebihan`;
+      }
       if (!state.items.some((item) => item.amount > 0)) return "Tambah minimal 1 item";
     }
   }

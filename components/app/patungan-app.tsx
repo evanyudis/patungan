@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, ChevronLeft, Percent, Plus, Trash2, Wallet, X } from "lucide-react";
+import { Check, ChevronLeft, Minus, Percent, Plus, Trash2, Wallet, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, useMotionValue, useReducedMotion, type MotionValue, type Variants } from "motion/react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { billStatus, billsKey, flowVersion, hasBillContent, legacyBillKey, loadBills, ongoingBill, recentBills, stepLabel, upsertBill, type BillRecord } from "@/lib/bills";
@@ -30,7 +30,7 @@ import { getInvalidReason, nextDestination, previousStep, type StepIndex } from 
 import type { ParsedReceipt } from "@/lib/ocr/parse";
 import { receiptFont } from "@/lib/receipt-font";
 import { waitForReceiptFont } from "@/lib/receipt-font-gate";
-import { assignEveryone, calculateSplit, createId, currency, decodeState, encodeState, initialState, restorePerson, type BillItem, type Person, type SplitState } from "@/lib/split";
+import { assignEveryone, assignItemEveryone, calculateSplit, createId, currency, decodeState, encodeState, initialState, itemHolders, personSubtotal, personUnits, releasePerson, restorePerson, setPersonUnits, togglePerson, type BillItem, type Person, type SplitState } from "@/lib/split";
 import { commitDestination, destinationError, lastDestinationsKey } from "@/lib/transfer";
 
 const ReceiptStep = dynamic(() => import("./receipt-step").then((mod) => mod.ReceiptStep), { ssr: false });
@@ -43,7 +43,7 @@ function buzz() {
 }
 
 type OcrStatus = { status: "idle" | "reading" | "failed" | "offline" | "done"; progress: number };
-type Flight = { id: string; personId: string; itemId: string; phase: "from" | "to"; top: number; left: number };
+type SavedAssignment = { people: string[]; units?: Record<string, number> };
 
 function detectedChip(name: string, pct: number) {
   return pct > 0 ? `${name} ${pct}% terdeteksi` : `${name} terdeteksi`;
@@ -75,9 +75,7 @@ export function PatunganApp() {
   const [ocr, setOcr] = useState<OcrStatus>({ status: "idle", progress: 0 });
   const [warnings, setWarnings] = useState<string[]>([]);
   const [photoOpen, setPhotoOpen] = useState(false);
-  const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [even, setEven] = useState(false);
-  const [flights, setFlights] = useState<Flight[]>([]);
   const photoUrlRef = useRef("");
   const [viewer, setViewer] = useState(false);
   const viewerRef = useRef(false);
@@ -90,7 +88,7 @@ export function PatunganApp() {
   const ocrProgress = useMotionValue(0);
   const workerRef = useRef<{ terminate: () => Promise<unknown> } | null>(null);
   const cancelled = useRef(false);
-  const evenSnapshot = useRef<Map<string, string[]>>(new Map());
+  const evenSnapshot = useRef<Map<string, SavedAssignment>>(new Map());
   const reduceMotion = useReducedMotion();
   const result = useMemo(() => calculateSplit(state), [state]);
   const shareHref = useMemo(() => {
@@ -300,7 +298,7 @@ export function PatunganApp() {
         ...current,
         people,
         payerId: current.payerId === id ? people[0]?.id ?? "" : current.payerId,
-        items: current.items.map((item) => ({ ...item, people: item.people.filter((personId) => personId !== id) })),
+        items: current.items.map((item) => releasePerson(item, id)),
       };
     });
     buzz();
@@ -428,40 +426,41 @@ export function PatunganApp() {
 
   function toggleEven(on: boolean) {
     if (on) {
-      evenSnapshot.current = new Map(state.items.map((item) => [item.id, [...item.people]]));
+      evenSnapshot.current = new Map(state.items.map((item) => [item.id, { people: [...item.people], units: item.units ? { ...item.units } : undefined }]));
       setState((current) => assignEveryone(current));
-      setSelectedItems([]);
     } else {
       setState((current) => ({
         ...current,
-        items: current.items.map((item) => ({ ...item, people: evenSnapshot.current.get(item.id) ?? item.people })),
+        items: current.items.map((item) => {
+          const saved = evenSnapshot.current.get(item.id);
+          if (!saved) return item;
+          return saved.units ? { ...item, people: saved.people, units: saved.units } : { ...item, people: saved.people, units: undefined };
+        }),
       }));
     }
     setEven(on);
   }
 
-  function toggleAssignee(personId: string, rect?: DOMRect) {
-    if (even || !selectedItems.length) return;
-    const adding = selectedItems.some((itemId) => {
-      const item = state.items.find((entry) => entry.id === itemId);
-      return item && !item.people.includes(personId);
-    });
-    if (adding && rect && !reduceMotion && selectedItems.length <= 6) {
-      const nextFlights = selectedItems.map((itemId) => ({ id: `${personId}-${itemId}`, personId, itemId, phase: "from" as const, top: rect.top, left: rect.left }));
-      setFlights(nextFlights);
-      requestAnimationFrame(() => setFlights((current) => current.map((flight) => ({ ...flight, phase: "to" }))));
-      window.setTimeout(() => setFlights([]), 420);
-    }
+  const toggleItemPerson = useCallback((itemId: string, personId: string) => {
     setState((current) => ({
       ...current,
-      items: current.items.map((item) => {
-        if (!selectedItems.includes(item.id)) return item;
-        const has = item.people.includes(personId);
-        if (adding) return has ? item : { ...item, people: [...item.people, personId] };
-        return { ...item, people: item.people.filter((id) => id !== personId) };
-      }),
+      items: current.items.map((item) => item.id === itemId ? togglePerson(item, personId) : item),
     }));
-  }
+  }, []);
+
+  const setItemUnits = useCallback((itemId: string, personId: string, count: number) => {
+    setState((current) => ({
+      ...current,
+      items: current.items.map((item) => item.id === itemId ? setPersonUnits(item, personId, count) : item),
+    }));
+  }, []);
+
+  const assignItem = useCallback((itemId: string) => {
+    setState((current) => ({
+      ...current,
+      items: current.items.map((item) => item.id === itemId ? assignItemEveryone(item, current.people.map((person) => person.id)) : item),
+    }));
+  }, []);
 
   async function copyLink() {
     setShareError("");
@@ -504,7 +503,7 @@ export function PatunganApp() {
               {step === 0 ? <StartStep ongoing={ongoingBill(bills)} recent={recentBills(bills)} onPhoto={(file) => void onPhoto(file)} onManual={startManual} onOpen={openBill} /> : null}
               {step === 1 ? <ItemsStep state={state} setState={setState} ocr={ocr} progress={ocrProgress} warnings={warnings} photoUrl={photoUrl} onPhoto={(file) => void onPhoto(file)} onCancel={cancelScan} onManual={startManual} onOpenPhoto={() => setPhotoOpen(true)} setItems={setItems} onRemove={removeRow} /> : null}
               {step === 2 ? <PeopleStep state={state} personName={personName} setPersonName={setPersonName} addPerson={addPerson} removePerson={removePerson} setPayer={(payerId) => { buzz(); setState((current) => ({ ...current, payerId })); }} reduced={Boolean(reduceMotion)} /> : null}
-              {step === 3 ? <AssignStep state={state} selected={selectedItems} setSelected={setSelectedItems} even={even} onEven={toggleEven} onAvatar={toggleAssignee} onAll={(itemId) => setState((current) => ({ ...current, items: current.items.map((item) => item.id === itemId ? { ...item, people: current.people.map((person) => person.id) } : item) }))} flights={flights} reduced={Boolean(reduceMotion)} /> : null}
+              {step === 3 ? <AssignStep state={state} even={even} onEven={toggleEven} onToggle={toggleItemPerson} onUnits={setItemUnits} onAll={assignItem} reduced={Boolean(reduceMotion)} /> : null}
               {step === 4 ? <FeesStep state={state} setState={setState} /> : null}
               {step === 5 ? <TransferStep state={state} review={review} onPatch={(patch) => setState((current) => ({ ...current, ...patch }))} onSkip={skipTransfer} /> : null}
               {step === 6 ? <ReceiptStep state={state} result={result} href={shareHref} duration={printDuration} origin={printOrigin} fontStatus={fontStatus} onRetryFont={loadReceiptFont} onPrintingChange={setPrinting} finishRef={finishPrint} goTo={goTo} editable={!viewer} /> : null}
@@ -657,63 +656,83 @@ function PeopleStep({ state, personName, setPersonName, addPerson, removePerson,
   </div>;
 }
 
-function AssignStep({ state, selected, setSelected, even, onEven, onAvatar, onAll, flights, reduced }: {
-  state: SplitState; selected: string[]; setSelected: React.Dispatch<React.SetStateAction<string[]>>; even: boolean; onEven: (on: boolean) => void;
-  onAvatar: (personId: string, rect?: DOMRect) => void; onAll: (itemId: string) => void; flights: Flight[]; reduced: boolean;
+const popEase = [0.23, 1, 0.32, 1] as const;
+
+function AssignStep({ state, even, onEven, onToggle, onUnits, onAll, reduced }: {
+  state: SplitState; even: boolean; onEven: (on: boolean) => void; reduced: boolean;
+  onToggle: (itemId: string, personId: string) => void; onUnits: (itemId: string, personId: string, count: number) => void; onAll: (itemId: string) => void;
 }) {
-  const suppress = useRef(false);
+  const [activeId, setActiveId] = useState(state.people[0]?.id ?? "");
+  useEffect(() => {
+    if (!state.people.some((person) => person.id === activeId)) setActiveId(state.people[0]?.id ?? "");
+  }, [state.people, activeId]);
+  const active = state.people.find((person) => person.id === activeId) ?? state.people[0];
+  const subtotals = useMemo(() => new Map(state.people.map((person) => [person.id, personSubtotal(state, person.id)])), [state]);
+  const rows = useMemo(() => state.items.filter((item) => item.amount > 0 || item.label), [state.items]);
   return <div className="space-y-4">
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Siapa makan apa</h1>
     <div className="sticky top-[var(--header-height,80px)] z-[6] -mx-1 bg-background px-1 pb-3 pt-1">
       <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto">
-          {state.people.map((person) => <button key={person.id} type="button" disabled={even} aria-label={`Bagi ke ${person.name}`} onClick={(event) => onAvatar(person.id, event.currentTarget.getBoundingClientRect())} className="w-12 shrink-0 text-center disabled:opacity-50">
-            <PersonFace name={person.name} className="mx-auto size-12" />
-            <span className="mt-1 block truncate text-[13px]">{person.name}</span>
-          </button>)}
+        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+          {state.people.map((person) => {
+            const selected = person.id === active?.id;
+            const subtotal = subtotals.get(person.id) ?? 0;
+            return <button key={person.id} type="button" aria-pressed={selected} aria-label={`${person.name}, ${currency.format(subtotal)}`} data-person={person.id} onClick={() => setActiveId(person.id)} className={`w-[4.75rem] shrink-0 rounded-2xl px-1 py-2 text-center ${selected ? "bg-foreground text-background" : "bg-transparent text-foreground"}`}>
+              <PersonFace name={person.name} className="mx-auto size-12" />
+              <span className="mt-1 block truncate text-[13px] font-semibold">{person.name}</span>
+              <span className="block truncate text-[12px] tabular-nums">{currency.format(subtotal)}</span>
+            </button>;
+          })}
         </div>
         <Toggle pressed={even} onPressedChange={onEven} aria-label="Bagi Rata" className="shrink-0"><Percent aria-hidden="true" /> Bagi Rata</Toggle>
       </div>
+      {active ? <p className="mt-3 text-[15px]">Subtotal {active.name} <span className="font-semibold tabular-nums">{currency.format(subtotals.get(active.id) ?? 0)}</span></p> : null}
       {even ? <p className="mt-2 text-[13px] text-muted-foreground">Matikan Bagi Rata untuk atur per item</p> : null}
     </div>
-    {state.items.filter((item) => item.amount > 0 || item.label).map((item) => {
-      const on = selected.includes(item.id);
-      const qty = item.quantity ?? 1;
-      const shared = item.people.length > 1 ? Math.floor(item.amount * qty / item.people.length) : 0;
-      const everyone = state.people.length > 1 && state.people.every((person) => item.people.includes(person.id));
-      return <div key={item.id} className={`border-b border-[rgba(0,0,0,.08)] ${on ? "bg-accent" : ""}`}>
-        <div className="flex items-center gap-2">
-          <button type="button" aria-pressed={on} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-3 text-left transition-transform duration-150 active:scale-[0.97]" onClick={() => { if (suppress.current) { suppress.current = false; return; } setSelected((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]); }}
-            onPointerDown={() => { const timer = window.setTimeout(() => { suppress.current = true; setSelected([item.id]); }, 450); const clear = () => window.clearTimeout(timer); window.addEventListener("pointerup", clear, { once: true }); window.addEventListener("pointercancel", clear, { once: true }); }}>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[17px]">{item.label || "Item"}</span>
-              <span className="block text-[13px] tabular-nums text-muted-foreground">{currency.format(item.amount)} × {qty} = {currency.format(item.amount * qty)}</span>
-              <span className="mt-2 flex items-center gap-2">{even || everyone ? <span className="text-[13px]">Semua</span> : <AvatarStack people={state.people.filter((person) => item.people.includes(person.id))} flights={flights.filter((flight) => flight.itemId === item.id && flight.phase === "to")} />}{shared > 0 && !even && !everyone ? <span className="text-[13px] tabular-nums">{currency.format(shared)}/orang</span> : null}</span>
-            </span>
-            {on ? <Check className="size-5 text-primary" aria-hidden="true" /> : null}
-          </button>
-          <button type="button" className="min-h-11 shrink-0 px-2 text-[13px] text-primary disabled:opacity-40" disabled={even || state.people.length < 2} onClick={() => onAll(item.id)}>Semua</button>
-        </div>
-      </div>;
-    })}
-    {flights.filter((flight) => flight.phase === "from").map((flight) => {
-      const person = state.people.find((entry) => entry.id === flight.personId);
-      if (!person || reduced) return null;
-      const pair = avatarPair(person.name);
-      return <motion.span key={flight.id} layoutId={flight.id} className="pointer-events-none fixed z-[var(--z-toast)] flex size-5 items-center justify-center rounded-full text-[10px] font-semibold" style={{ top: flight.top, left: flight.left, background: pair.bg, color: pair.ink }} transition={{ type: "spring", duration: 0.35, bounce: reduced ? 0 : 0.12 }}>{initials(person.name)}</motion.span>;
-    })}
+    {rows.map((item) => <AssignRow key={item.id} item={item} people={state.people} active={active} even={even} reduced={reduced} onToggle={onToggle} onUnits={onUnits} onAll={onAll} />)}
   </div>;
 }
 
-function AvatarStack({ people, flights }: { people: Person[]; flights: Flight[] }) {
+const AssignRow = memo(function AssignRow({ item, people, active, even, reduced, onToggle, onUnits, onAll }: {
+  item: BillItem; people: Person[]; active?: Person; even: boolean; reduced: boolean;
+  onToggle: (itemId: string, personId: string) => void; onUnits: (itemId: string, personId: string, count: number) => void; onAll: (itemId: string) => void;
+}) {
+  const qty = item.quantity ?? 1;
+  const holderIds = itemHolders(item);
+  const holders = people.filter((person) => holderIds.includes(person.id));
+  const count = active ? personUnits(item, active.id) : 0;
+  const assigned = holderIds.reduce((sum, id) => sum + personUnits(item, id), 0);
+  const on = count > 0;
+  return <div className={`border-b border-[rgba(0,0,0,.08)] ${on ? "bg-accent" : ""}`}>
+    <div className="flex items-center gap-2">
+      <button type="button" aria-pressed={on} disabled={even || !active} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-3 text-left disabled:opacity-60" onClick={() => { if (active) onToggle(item.id, active.id); }}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px]">{item.label || "Item"}</span>
+          <span className="block text-[13px] tabular-nums text-muted-foreground">{currency.format(item.amount)} × {qty} = {currency.format(item.amount * qty)}</span>
+          <span className="mt-2 flex items-center gap-2">{even ? <span className="text-[13px]">Semua</span> : <AvatarStack people={holders} reduced={reduced} />}</span>
+        </span>
+        <span className="grid size-6 shrink-0 place-items-center rounded-md border-2 border-current" aria-hidden="true">
+          {on ? <motion.span initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: reduced ? 0 : 0.15, ease: popEase }}><Check className="size-4" /></motion.span> : null}
+        </span>
+      </button>
+      <button type="button" className="min-h-11 shrink-0 px-2 text-[13px] text-primary disabled:opacity-40" disabled={even || people.length < 2} onClick={() => onAll(item.id)}>Semua</button>
+    </div>
+    {qty > 1 && active ? <div className="flex items-center gap-2 pb-3 pl-1">
+      <button type="button" className="grid size-11 place-items-center rounded-full border border-border disabled:opacity-40" aria-label={`Kurangi ${item.label || "item"} untuk ${active.name}`} disabled={even || count <= 0} onClick={() => onUnits(item.id, active.id, count - 1)}><Minus className="size-4" aria-hidden="true" /></button>
+      <span className="w-6 text-center text-[17px] tabular-nums">{count}</span>
+      <button type="button" className="grid size-11 place-items-center rounded-full border border-border disabled:opacity-40" aria-label={`Tambah ${item.label || "item"} untuk ${active.name}`} disabled={even || assigned >= qty} onClick={() => onUnits(item.id, active.id, count + 1)}><Plus className="size-4" aria-hidden="true" /></button>
+    </div> : null}
+  </div>;
+});
+
+function AvatarStack({ people, reduced }: { people: Person[]; reduced: boolean }) {
   const shown = people.slice(0, 4);
   return <span className="flex items-center">
-    {shown.map((person) => <PersonFace key={person.id} name={person.name} className="size-5 text-[10px] ring-2 ring-background" />)}
-    {flights.map((flight) => {
-      const person = people.find((entry) => entry.id === flight.personId) ?? { id: flight.personId, name: "" };
-      const pair = avatarPair(person.name);
-      return <motion.span key={flight.id} layoutId={flight.id} className="flex size-5 items-center justify-center rounded-full text-[10px] font-semibold ring-2 ring-background" style={{ background: pair.bg, color: pair.ink }}>{initials(person.name)}</motion.span>;
-    })}
+    <AnimatePresence initial={false}>
+      {shown.map((person) => <motion.span key={person.id} className="inline-flex" layout={reduced ? false : "position"} initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.1 } }} transition={reduced ? { duration: 0 } : { duration: 0.15, ease: popEase, layout: { type: "spring", duration: 0.25, bounce: 0 } }}>
+        <PersonFace name={person.name} className="size-5 text-[10px] ring-2 ring-background" />
+      </motion.span>)}
+    </AnimatePresence>
     {people.length > 4 ? <span className="ml-1 text-[13px] tabular-nums">+{people.length - 4}</span> : null}
   </span>;
 }

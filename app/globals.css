@@ -86,6 +86,10 @@ html:not([data-modality="keyboard"]) :is(a, button, input, textarea, select, [ro
 html[data-keyboard="open"] .app-bottom-bar { visibility: hidden; }
 html[data-keyboard="open"] .patungan-shell { padding-bottom: calc(16px + env(safe-area-inset-bottom,0px) + var(--kb, 0px)); }
 html[data-keyboard="open"] [data-row] { scroll-margin-bottom: calc(var(--kb, 0px) + 16px); }
+@media (hover: hover) and (pointer: fine) {
+  html[data-keyboard="open"] .app-bottom-bar { visibility: visible; }
+  html[data-keyboard="open"] .patungan-shell { padding-bottom: calc(var(--cta-height, 110px) + 24px + env(safe-area-inset-bottom, 0px)); }
+}
 .app-header { background: color-mix(in oklch, var(--background) 88%, transparent); backdrop-filter: blur(12px); }
 [data-row] { scroll-margin-bottom: calc(var(--cta-height, 96px) + var(--kb, 0px) + 16px); touch-action: pan-y; }
 html:not([data-modality="keyboard"]) [data-row]:focus-within { background: color-mix(in oklch, var(--accent) 65%, transparent); }

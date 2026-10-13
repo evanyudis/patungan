@@ -11,6 +11,8 @@ export type BillItem = {
   amount: number;
   quantity?: number;
   people: string[];
+  /** Whole units per person. Only used when quantity is greater than 1. */
+  units?: Record<string, number>;
   discount?: number;
   confidence?: number;
 };
@@ -105,12 +107,33 @@ export function calculateSplit(state: SplitState): SplitResult {
 
   if (mode === "perItem" && state.items.length) {
     for (const item of state.items) {
+      const quantity = itemQuantity(item);
+      const unit = cleanAmount(item.amount);
+      if (quantity > 1) {
+        const shares = unitAssignments(item, weights);
+        if (!shares.length) {
+          if (item.people.length || item.units) continue;
+          const receivers = people.map((person) => person.id);
+          const amount = unit * quantity / receivers.length;
+          for (const id of receivers) {
+            weights.set(id, (weights.get(id) ?? 0) + amount);
+            if (amount > 0) lines.get(id)!.push({ id: item.id, label: item.label || "Pesanan", quantity, divisor: receivers.length, amount });
+          }
+          continue;
+        }
+        for (const [id, count] of shares) {
+          const amount = unit * count;
+          weights.set(id, (weights.get(id) ?? 0) + amount);
+          if (amount > 0) lines.get(id)!.push({ id: item.id, label: item.label || "Pesanan", quantity: count, divisor: 1, amount });
+        }
+        continue;
+      }
       const assigned = [...new Set(item.people.filter((id) => weights.has(id)))];
       const receivers = assigned.length ? assigned : people.map((person) => person.id);
-      const amount = cleanAmount(item.amount) * itemQuantity(item) / receivers.length;
+      const amount = unit * quantity / receivers.length;
       for (const id of receivers) {
         weights.set(id, (weights.get(id) ?? 0) + amount);
-        if (amount > 0) lines.get(id)!.push({ id: item.id, label: item.label || "Pesanan", quantity: itemQuantity(item), divisor: receivers.length, amount });
+        if (amount > 0) lines.get(id)!.push({ id: item.id, label: item.label || "Pesanan", quantity, divisor: receivers.length, amount });
       }
     }
   } else {
@@ -148,19 +171,95 @@ export function calculateSplit(state: SplitState): SplitResult {
 
 export function encodeState(state: SplitState) {
   const bytes = new TextEncoder().encode(JSON.stringify(state));
-  return `v6.${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
+  return `v7.${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
     .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
+}
+
+/** Whole units split as evenly as possible. Extra units go to the earliest people, one each. */
+export function evenUnits(order: string[], quantity: number): Record<string, number> {
+  const unique = order.filter((id, index) => id && order.indexOf(id) === index);
+  const units: Record<string, number> = {};
+  if (!unique.length || !Number.isSafeInteger(quantity) || quantity < 1) return units;
+  const base = Math.floor(quantity / unique.length);
+  const extra = quantity % unique.length;
+  unique.forEach((id, index) => {
+    const count = base + (index < extra ? 1 : 0);
+    if (count > 0) units[id] = count;
+  });
+  return units;
+}
+
+export function assignItemEveryone(item: BillItem, ids: string[]): BillItem {
+  const quantity = itemQuantity(item);
+  if (quantity <= 1) return clearUnits(item, [...ids]);
+  const units = evenUnits(ids, quantity);
+  return { ...item, people: ids.filter((id) => units[id]), units };
+}
+
+export function togglePerson(item: BillItem, personId: string): BillItem {
+  const quantity = itemQuantity(item);
+  if (quantity <= 1) {
+    const has = item.people.includes(personId);
+    return clearUnits(item, has ? item.people.filter((id) => id !== personId) : [...item.people, personId]);
+  }
+  const holding = unitCount(item, personId) > 0;
+  const order = holding ? item.people.filter((id) => id !== personId) : [...item.people.filter((id) => id !== personId), personId];
+  if (!order.length) return clearUnits(item, []);
+  const units = evenUnits(order, quantity);
+  return { ...item, people: order.filter((id) => units[id]), units };
+}
+
+export function setPersonUnits(item: BillItem, personId: string, count: number): BillItem {
+  const quantity = itemQuantity(item);
+  if (quantity <= 1) return item;
+  const next = Math.max(0, Math.min(quantity, Math.floor(Number(count)) || 0));
+  const base = { ...(item.units ?? evenUnits(item.people, quantity)) };
+  if (next <= 0) delete base[personId];
+  else base[personId] = next;
+  const people = item.people.filter((id) => id !== personId || next > 0);
+  if (next > 0 && !people.includes(personId)) people.push(personId);
+  const units: Record<string, number> = {};
+  for (const id of people) if ((base[id] ?? 0) > 0) units[id] = base[id];
+  const kept = people.filter((id) => units[id]);
+  return Object.keys(units).length ? { ...item, people: kept, units } : clearUnits(item, kept);
+}
+
+export function releasePerson(item: BillItem, personId: string): BillItem {
+  if (!item.people.includes(personId) && !item.units?.[personId]) return item;
+  const people = item.people.filter((id) => id !== personId);
+  const quantity = itemQuantity(item);
+  if (quantity <= 1 || !people.length) return clearUnits(item, people);
+  const units = evenUnits(people, quantity);
+  return { ...item, people: people.filter((id) => units[id]), units };
+}
+
+/** Positive when assigned units are short of quantity, negative when they run over. */
+export function assignmentGap(item: BillItem): number {
+  const quantity = itemQuantity(item);
+  if (!(item.amount > 0) || quantity <= 1 || !item.people.length) return 0;
+  return quantity - countedUnits(item, quantity);
+}
+
+export function personSubtotal(state: SplitState, personId: string): number {
+  return state.items.reduce((sum, item) => {
+    const quantity = itemQuantity(item);
+    const unit = cleanAmount(item.amount);
+    if (quantity > 1) return sum + unit * unitCount(item, personId);
+    const receivers = [...new Set(item.people)];
+    if (!receivers.includes(personId) || !receivers.length) return sum;
+    return sum + (unit * quantity) / receivers.length;
+  }, 0);
 }
 
 export function assignEveryone(state: SplitState): SplitState {
   const ids = state.people.map((person) => person.id);
-  return { ...state, items: state.items.map((item) => ({ ...item, people: [...ids] })) };
+  return { ...state, items: state.items.map((item) => assignItemEveryone(item, ids)) };
 }
 
 export function decodeState(value: string | null): SplitState | null {
   if (!value) return null;
   try {
-    const versioned = value.startsWith("v6.") || value.startsWith("v5.") || value.startsWith("v4.") || value.startsWith("v3.");
+    const versioned = /^v[3-7]\./.test(value);
     const json = versioned
       ? new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(value.slice(3).replaceAll("-", "+").replaceAll("_", "/")), (char) => char.charCodeAt(0)))
       : decodeURIComponent(value);
@@ -203,7 +302,7 @@ export function decodeState(value: string | null): SplitState | null {
             ...(item?.quantity !== undefined ? { quantity: itemQuantity(item) } : {}),
             ...(cleanAmount(item?.discount) ? { discount: cleanAmount(item.discount) } : {}),
             ...(item?.confidence !== undefined && Number.isFinite(Number(item.confidence)) ? { confidence: Number(item.confidence) } : {}),
-            people: Array.isArray(item?.people) ? [...new Set(item.people.map(String))] : [],
+            ...assignedPeople(item),
           }))
         : [],
     };
@@ -231,12 +330,78 @@ export function restorePerson(current: SplitState, previous: SplitState, person:
     people,
     payerId: previous.payerId === person.id && current.payerId === previous.people.find((entry) => entry.id !== person.id)?.id
       ? person.id : current.payerId || person.id,
-    items: current.items.map((item) => previous.items.find((entry) => entry.id === item.id)?.people.includes(person.id)
-      ? { ...item, people: [...item.people, person.id] } : item),
+    items: current.items.map((item) => {
+      const before = previous.items.find((entry) => entry.id === item.id);
+      if (!before?.people.includes(person.id) || item.people.includes(person.id)) return item;
+      if (itemQuantity(item) <= 1) return { ...item, people: [...item.people, person.id] };
+      const count = before.units?.[person.id] ?? evenUnits(before.people, itemQuantity(item))[person.id] ?? 0;
+      if (count <= 0) return item;
+      return { ...item, people: [...item.people, person.id], units: { ...(item.units ?? {}), [person.id]: count } };
+    }),
   };
+}
+
+export function personUnits(item: BillItem, personId: string) {
+  return unitCount(item, personId);
+}
+
+export function itemHolders(item: BillItem) {
+  return item.people.filter((id) => unitCount(item, id) > 0);
+}
+
+function clearUnits(item: BillItem, people: string[]): BillItem {
+  const next = { ...item, people };
+  delete next.units;
+  return next;
 }
 
 function itemQuantity(item: { quantity?: unknown }) {
   const quantity = Number(item?.quantity ?? 1);
   return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1;
+}
+
+function assignedPeople(item: Partial<BillItem> | undefined): Pick<BillItem, "people" | "units"> {
+  const units = readUnits(item?.units);
+  let people = Array.isArray(item?.people) ? [...new Set(item.people.map(String))] : [];
+  if (!units) return { people };
+  for (const id of Object.keys(units)) if (!people.includes(id)) people.push(id);
+  people = people.filter((id) => units[id]);
+  return { people, units };
+}
+
+function readUnits(value: unknown): Record<string, number> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const units: Record<string, number> = {};
+  for (const [id, count] of Object.entries(value as Record<string, unknown>)) {
+    const number = Number(count);
+    if (id && Number.isSafeInteger(number) && number > 0) units[id] = number;
+  }
+  return Object.keys(units).length ? units : undefined;
+}
+
+function unitAssignments(item: BillItem, known: Map<string, number>): Array<[string, number]> {
+  const quantity = itemQuantity(item);
+  const people = item.people.filter((id) => known.has(id));
+  const source = item.units ?? (people.length ? evenUnits(people, quantity) : null);
+  if (!source) return [];
+  const order = people.filter((id) => (source[id] ?? 0) > 0);
+  for (const id of Object.keys(source)) if (known.has(id) && source[id] > 0 && !order.includes(id)) order.push(id);
+  return order.map((id) => [id, source[id]]);
+}
+
+function countedUnits(item: BillItem, quantity: number) {
+  if (item.units) return item.people.reduce((sum, id) => sum + (positiveInt(item.units?.[id]) ?? 0), 0);
+  return item.people.length ? quantity : 0;
+}
+
+function unitCount(item: BillItem, personId: string) {
+  const quantity = itemQuantity(item);
+  if (quantity <= 1) return item.people.includes(personId) ? 1 : 0;
+  if (item.units) return positiveInt(item.units[personId]) ?? 0;
+  return evenUnits(item.people, quantity)[personId] ?? 0;
+}
+
+function positiveInt(value: unknown) {
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 ? number : undefined;
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { assignEveryone, calculateSplit, decodeState, encodeState, initialState, restorePerson } from "../lib/split.ts";
+import { assignEveryone, calculateSplit, decodeState, encodeState, initialState, personSubtotal, restorePerson, setPersonUnits, togglePerson } from "../lib/split.ts";
 
 const firstPerson = { id: "a", name: "A" };
 const soloState = { ...initialState, people: [firstPerson], payerId: "a" };
@@ -152,7 +152,8 @@ test("quantities and shared items carry per-person service and tax", () => {
   assert.equal(result.shares[0].subtotal, 50000);
   assert.equal(result.shares[0].service, 2500);
   assert.equal(result.shares[0].tax, 5000);
-  assert.deepEqual(result.shares[0].lines[0], { id: "rice", label: "Nasi goreng", quantity: 2, divisor: 2, amount: 40000 });
+  assert.deepEqual(result.shares[0].lines[0], { id: "rice", label: "Nasi goreng", quantity: 1, divisor: 1, amount: 40000 });
+  assert.deepEqual(result.shares[0].lines[1], { id: "tea", label: "Pitcher es teh", quantity: 1, divisor: 3, amount: 10000 });
 });
 
 test("included fees are itemized without charging them twice", () => {
@@ -188,7 +189,7 @@ test("v3 receipt metadata, included fees, and quantities survive URL sharing", (
 test("v3 share URLs are compact and malformed base64 is rejected", () => {
   const state = { ...initialState, eventName: "Makan bersama keluarga 👪", items: [{ id: "teh", label: "Es teh", amount: 30000, quantity: 3, people: [] }] };
   const encoded = encodeState(state);
-  assert(encoded.startsWith("v6."));
+  assert(encoded.startsWith("v7."));
   assert.deepEqual(decodeState(encoded), state);
   assert(encoded.length < encodeURIComponent(JSON.stringify(state)).length);
   assert.equal(decodeState("v3.%broken"), null);
@@ -273,10 +274,11 @@ test("discount combined with included tax stays inside the menu price", () => {
 test("v3 links still decode after the v4 codec bump", () => {
   const state = { ...initialState, merchant: "Windy's", date: "10/01/2020", discount: 5000, eventName: "Makan" };
   const encoded = encodeState(state);
-  assert.equal(encoded.slice(0, 3), "v6.");
+  assert.equal(encoded.slice(0, 3), "v7.");
   assert.deepEqual(decodeState(`v3.${encoded.slice(3)}`), state);
   assert.deepEqual(decodeState(`v4.${encoded.slice(3)}`), state);
   assert.deepEqual(decodeState(`v5.${encoded.slice(3)}`), state);
+  assert.deepEqual(decodeState(`v6.${encoded.slice(3)}`), state);
   assert.deepEqual(decodeState(encoded), state);
 });
 
@@ -329,4 +331,51 @@ test("legacy Aku entries are ordinary participants and unknown payers fall back 
   const missingPayer = { ...initialState, people: [firstPerson, { id: "undefined", name: "Legacy name" }] };
   delete missingPayer.payerId;
   assert.equal(decodeState(encodeState(missingPayer)).payerId, "a");
+});
+
+test("multi-quantity items split into whole units and a shared single unit stays a fraction", () => {
+  const people = [{ id: "evan", name: "Evan" }, { id: "fara", name: "Fara" }];
+  const even = calculateSplit({
+    ...initialState,
+    payerId: "evan",
+    people,
+    items: [{ id: "tea", label: "ice tea", amount: 12000, quantity: 2, people: ["evan", "fara"] }],
+  });
+  assert.deepEqual(even.shares.map((share) => share.lines[0]), [
+    { id: "tea", label: "ice tea", quantity: 1, divisor: 1, amount: 12000 },
+    { id: "tea", label: "ice tea", quantity: 1, divisor: 1, amount: 12000 },
+  ]);
+  const uneven = calculateSplit({
+    ...initialState,
+    payerId: "evan",
+    people,
+    items: [{ id: "tea", label: "ice tea", amount: 12000, quantity: 3, people: ["evan", "fara"], units: { evan: 2, fara: 1 } }],
+  });
+  assert.deepEqual(uneven.shares.map((share) => [share.lines[0].quantity, share.lines[0].amount]), [[2, 24000], [1, 12000]]);
+  const fraction = calculateSplit({
+    ...initialState,
+    payerId: "evan",
+    people,
+    items: [{ id: "nasi", label: "nasi goreng", amount: 20000, quantity: 1, people: ["evan", "fara"] }],
+  });
+  assert.deepEqual(fraction.shares[0].lines[0], { id: "nasi", label: "nasi goreng", quantity: 1, divisor: 2, amount: 10000 });
+});
+
+test("tapping a person on a multi-quantity item shares units evenly and keeps the extra with the first", () => {
+  const item = { id: "tea", label: "ice tea", amount: 12000, quantity: 3, people: [] };
+  const evan = togglePerson(item, "evan");
+  assert.deepEqual(evan.units, { evan: 3 });
+  const both = togglePerson(evan, "fara");
+  assert.deepEqual(both.people, ["evan", "fara"]);
+  assert.deepEqual(both.units, { evan: 2, fara: 1 });
+  const adjusted = setPersonUnits(both, "evan", 1);
+  assert.deepEqual(adjusted.units, { evan: 1, fara: 1 });
+  assert.equal(personSubtotal({ ...initialState, people: [], items: [adjusted] }, "evan"), 12000);
+  const encoded = encodeState({ ...initialState, payerId: "evan", people: [{ id: "evan", name: "Evan" }, { id: "fara", name: "Fara" }], items: [both] });
+  assert.equal(encoded.startsWith("v7."), true);
+  assert.deepEqual(decodeState(encoded).items[0].units, { evan: 2, fara: 1 });
+  const legacy = { ...initialState, payerId: "evan", people: [{ id: "evan", name: "Evan" }, { id: "fara", name: "Fara" }], items: [{ id: "tea", label: "ice tea", amount: 12000, quantity: 2, people: ["evan", "fara"] }] };
+  const opened = decodeState(`v6.${encodeState(legacy).slice(3)}`);
+  assert.equal(opened.items[0].units, undefined);
+  assert.deepEqual(calculateSplit(opened).shares.map((share) => share.lines[0].quantity), [1, 1]);
 });

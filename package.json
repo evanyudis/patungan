@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#transfer": "./lib/transfer.ts"
+    "#transfer": "./lib/transfer.ts",
+    "#split": "./lib/split.ts"
   },
   "scripts": {
     "prebuild": "node scripts/generate-craft-source.mjs",

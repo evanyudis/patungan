@@ -30,6 +30,7 @@ test("transfer can be skipped and old step numbers still open the same screen", 
   assert.equal(getInvalidReason(initialState, 5), "");
   assert.equal(getInvalidReason({ ...initialState, destinations: [{ id: "bca", method: "BCA", account: "123" }] }, 5), "Nomor BCA 10 digit");
   assert.equal(getInvalidReason({ ...initialState, destinations: [{ id: "bca", method: "BCA", account: "1234567890" }] }, 5), "");
+  assert.equal(readStep("5", "v7"), 5);
   assert.equal(readStep("5", "v6"), 5);
   assert.equal(readStep("1", "v6"), 1);
   assert.equal(readStep("1", "v5"), 5);
@@ -46,4 +47,12 @@ test("transfer can be skipped and old step numbers still open the same screen", 
   assert.equal(previousStep(5), 3);
   assert.equal(previousStep(4), 3);
   assert.equal(previousStep(1), 0);
+});
+
+test("a multi-quantity item must hand out every unit", () => {
+  const people = [{ id: "evan", name: "Evan" }, { id: "fara", name: "Fara" }];
+  const base = { ...initialState, payerId: "evan", people, items: [{ id: "tea", label: "ice tea", amount: 12000, quantity: 2, people: ["evan"], units: { evan: 1 } }] };
+  assert.equal(getInvalidReason(base, 3), "ice tea: 1 belum dibagi");
+  assert.equal(getInvalidReason({ ...base, items: [{ ...base.items[0], people: ["evan", "fara"], units: { evan: 2, fara: 1 } }] }, 3), "ice tea: 1 kelebihan");
+  assert.equal(getInvalidReason({ ...base, items: [{ ...base.items[0], people: ["evan", "fara"], units: { evan: 1, fara: 1 } }] }, 3), "");
 });

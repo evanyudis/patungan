@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { keyboardCoversCta } from "@/lib/keyboard";
 
 export function ViewportFit() {
   useEffect(() => {
@@ -21,13 +22,12 @@ export function ViewportFit() {
       lastHeight = height;
     }
 
-    function fieldFocused() {
-      const active = document.activeElement;
-      return active instanceof HTMLElement && active.matches("input, textarea");
+    function finePointer() {
+      return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     }
 
     function applyKeyboard(bottom: number) {
-      if (fieldFocused() || bottom > 24) root.dataset.keyboard = "open";
+      if (keyboardCoversCta(finePointer(), bottom)) root.dataset.keyboard = "open";
       else delete root.dataset.keyboard;
     }
 
@@ -49,7 +49,6 @@ export function ViewportFit() {
     function onFocusIn(event: FocusEvent) {
       const target = event.target;
       if (!(target instanceof HTMLElement) || !target.matches("input, textarea")) return;
-      root.dataset.keyboard = "open";
       window.requestAnimationFrame(() => revealField());
     }
 
