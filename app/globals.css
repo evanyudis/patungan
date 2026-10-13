@@ -198,9 +198,8 @@ html:not([data-modality="keyboard"]) [data-row]:focus-within { background: color
 .thermal-paper :is(.thermal-item > span:last-child, .thermal-person-amount, .thermal-amount, .thermal-secondary > :last-child) { font-variant-numeric: tabular-nums; }
 
 @media (prefers-color-scheme: dark) {
-  .thermal-paper { --receipt-paper: oklch(0.28 0.012 85); --receipt-ink: oklch(0.94 0.01 95); --receipt-muted: oklch(0.76 0.016 85); }
-  .printer-body { background: #3a3a3a; }
-  .paper-sheet { box-shadow: 0 10px 28px rgba(0, 0, 0, .5); }
+  .paper-window { padding-bottom: 36px; }
+  .paper-sheet { box-shadow: 0 6px 18px rgba(0, 0, 0, .7); }
 }
 
 @media print {
