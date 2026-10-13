@@ -62,20 +62,6 @@
   --z-toast: 30;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: oklch(0.16 0.006 254);
-    --foreground: oklch(0.93 0.006 254);
-    --card: oklch(0.22 0.006 254);
-    --muted: var(--card);
-    --muted-foreground: oklch(0.72 0.012 254);
-    --accent: oklch(0.28 0.008 254);
-    --border: oklch(0.34 0.006 254);
-    --primary-foreground: var(--background);
-  }
-}
-
 * { box-sizing: border-box; border-color: var(--border); }
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; font-synthesis: none; }
 html, body { background: var(--background); color: var(--foreground); font-family: var(--font-inter), Inter, system-ui, sans-serif; overscroll-behavior: none; }
@@ -197,18 +183,13 @@ html:not([data-modality="keyboard"]) [data-row]:focus-within { background: color
 .thermal-trigger > svg { width: 16px; height: 16px; flex: none; align-self: center; color: var(--receipt-muted); }
 .thermal-paper :is(.thermal-item > span:last-child, .thermal-person-amount, .thermal-amount, .thermal-secondary > :last-child) { font-variant-numeric: tabular-nums; }
 
-@media (prefers-color-scheme: dark) {
-  .paper-window { padding-bottom: 36px; }
-  .paper-sheet { box-shadow: 0 6px 18px rgba(0, 0, 0, .7); }
-}
-
 @media print {
   .app-header, .app-bottom-bar, .receipt-step > nav, .printer-body, .printer-screen, .printer-slot, .printer-mouth, .printer-skip, .printer-status, .thermal-details-toggle, .thermal-copy { display: none !important; }
   .patungan-shell { padding: 0; max-width: none; }
   .flow-body { min-height: 0; padding: 0; transform: none !important; }
   .paper-window { overflow: visible; margin-top: 0; }
   .paper-sheet { transform: none !important; box-shadow: none; margin-inline: 0; }
-  .thermal-paper { --receipt-paper: oklch(0.975 0.008 95); --receipt-ink: oklch(0.25 0.008 80); --receipt-muted: oklch(0.46 0.014 75); mask-image: none; background: var(--receipt-paper) !important; color: var(--receipt-ink) !important; transform: none !important; opacity: 1 !important; }
+  .thermal-paper { mask-image: none; transform: none !important; opacity: 1 !important; }
   .thermal-paper * { opacity: 1 !important; }
   .thermal-person { break-inside: avoid; }
 }
