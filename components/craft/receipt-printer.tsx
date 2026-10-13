@@ -258,7 +258,7 @@ export function ReceiptPrinterDemo() {
           <p className="thermal-thanks">Terima kasih<br />Sampai makan berikutnya.</p>
         </footer>
       </ReceiptPrinter>
-      <Button type="button" onClick={() => setPrintKey((key) => key + 1)} className="min-h-11 w-full text-[13px] text-[var(--primary)]">Cetak lagi</Button>
+      <Button type="button" onClick={() => setPrintKey((key) => key + 1)} className="min-h-11 w-full text-[12px] text-[var(--primary)]">Cetak lagi</Button>
     </div>
   );
 }

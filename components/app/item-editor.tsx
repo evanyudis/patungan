@@ -92,7 +92,7 @@ export function ItemEditor({ items, onChange, onRemove }: {
 
   return (
     <form noValidate onSubmit={(event) => event.preventDefault()} onKeyDown={onKeyDown}>
-      {items.length === 0 ? <p className="pb-3 text-[15px] text-muted-foreground">Belum ada menu.</p> : null}
+      {items.length === 0 ? <p className="pb-3 text-[13px] text-muted-foreground">Belum ada menu.</p> : null}
       <ul className="divide-y divide-[rgba(0,0,0,.08)]">
         <AnimatePresence initial={false}>
           {items.map((item) => (
@@ -190,7 +190,7 @@ const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced }: {
       exit={{ opacity: 0, transition: { duration: reduced ? 0.12 : 0.15 } }}
       transition={{ duration: 0.15, ease, layout: { type: "spring", duration: 0.3, bounce: 0 } }}
     >
-      <span className="absolute inset-y-0 right-0 flex w-24 items-center justify-center text-[13px] text-destructive">Hapus</span>
+      <span className="absolute inset-y-0 right-0 flex w-24 items-center justify-center text-[12px] text-destructive">Hapus</span>
       <motion.div
         style={{ x }}
         className="relative w-full bg-background py-2"
@@ -211,7 +211,7 @@ const ItemRow = memo(function ItemRow({ item, commit, onRemove, reduced }: {
             <Input ref={priceRef} id={`harga-${item.id}`} name={`harga-${item.id}`} data-rowid={item.id} data-field="price" inputMode="numeric" pattern="[0-9]*" value={formatRupiah(item.amount)} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" data-1p-ignore="true" data-lpignore="true" onChange={(event) => commit(item.id, { amount: parseRupiah(event.target.value) })} className={`${field} pl-9 text-right tabular-nums ${warn}`} />
           </span>
         </div>
-        {line > 0 ? <p className="mt-1 text-right text-[13px] tabular-nums text-muted-foreground">{currency.format(line)}</p> : null}
+        {line > 0 ? <p className="mt-1 text-right text-[12px] tabular-nums text-muted-foreground">{currency.format(line)}</p> : null}
       </motion.div>
     </motion.li>
   );
@@ -233,18 +233,18 @@ export function ItemTotals({ state, onPatch }: { state: SplitState; onPatch: (pa
       <button type="button" role="button" className="mb-2 flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-muted px-3 py-2 text-left transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.98] active:bg-accent" aria-haspopup="dialog" aria-expanded={open} aria-label={`Pajak, service & diskon, total ${currency.format(result.roundedTotal)}`} onClick={() => setOpen(true)}>
         <ChevronUp className="size-5 shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] text-foreground">Pajak, service & diskon</span>
-          <span className="block truncate text-[13px] tabular-nums text-muted-foreground">{summary}</span>
+          <span className="block text-[13px] text-foreground">Pajak, service & diskon</span>
+          <span className="block truncate text-[12px] tabular-nums text-muted-foreground">{summary}</span>
         </span>
-        <span className="shrink-0 text-[15px] text-foreground">Total <TotalTick value={result.roundedTotal} /></span>
+        <span className="shrink-0 text-[13px] text-foreground">Total <TotalTick value={result.roundedTotal} /></span>
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <SheetTitle className="px-1 pt-4 text-[17px]">Biaya</SheetTitle>
+          <SheetTitle className="px-1 pt-4 text-[15px]">Biaya</SheetTitle>
           <FeeField label="Pajak" pct={state.taxPct} amount={state.taxAmount ?? 0} base={result.base} onPct={(taxPct) => onPatch({ taxPct, taxAmount: 0 })} onAmount={(taxAmount) => onPatch({ taxAmount, taxPct: 0 })} />
           <FeeField label="Service" pct={state.servicePct} amount={state.serviceAmount ?? 0} base={result.base} onPct={(servicePct) => onPatch({ servicePct, serviceAmount: 0 })} onAmount={(serviceAmount) => onPatch({ serviceAmount, servicePct: 0 })} />
           <DiscountField amount={discount} base={result.base} onAmount={(next) => onPatch({ discount: next })} />
-          <Button type="button" className="h-11 w-full text-[17px]" onClick={() => setOpen(false)}>Selesai</Button>
+          <Button type="button" className="h-11 w-full text-[15px]" onClick={() => setOpen(false)}>Selesai</Button>
         </SheetContent>
       </Sheet>
     </>
@@ -266,7 +266,7 @@ function FeeField({ label, pct, amount, base, onPct, onAmount }: {
   }
   return (
     <div className="flex items-center gap-2">
-      <span className="w-16 shrink-0 text-[15px]">{label}</span>
+      <span className="w-16 shrink-0 text-[13px]">{label}</span>
       <Input inputMode={mode === "rp" ? "numeric" : "decimal"} autoComplete="off" autoCorrect="off" spellCheck={false} value={draft ?? committed} aria-label={label} onFocus={() => setDraft(committed)} onBlur={() => setDraft(null)} onChange={(event) => {
         const text = event.target.value;
         setDraft(text);
@@ -290,7 +290,7 @@ function DiscountField({ amount, base, onAmount }: { amount: number; base: numbe
   const committed = mode === "rp" ? (amount ? formatRupiah(amount) : "") : (pct ? String(pct) : "");
   return (
     <div className="flex items-center gap-2">
-      <span className="w-16 shrink-0 text-[15px]">Diskon</span>
+      <span className="w-16 shrink-0 text-[13px]">Diskon</span>
       <Input inputMode={mode === "rp" ? "numeric" : "decimal"} autoComplete="off" autoCorrect="off" spellCheck={false} value={draft ?? committed} aria-label="Diskon" onFocus={() => setDraft(committed)} onBlur={() => setDraft(null)} onChange={(event) => {
         const text = event.target.value;
         setDraft(text);
@@ -309,7 +309,7 @@ function DiscountField({ amount, base, onAmount }: { amount: number; base: numbe
 
 function Segmented({ label, mode, onChoose }: { label: string; mode: "pct" | "rp"; onChoose: (mode: "pct" | "rp") => void }) {
   const button = (value: "pct" | "rp", text: string) => (
-    <button type="button" aria-pressed={mode === value} className={`min-h-11 min-w-11 rounded-md px-3 text-[13px] ${mode === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`} onClick={() => onChoose(value)}>{text}</button>
+    <button type="button" aria-pressed={mode === value} className={`min-h-11 min-w-11 rounded-md px-3 text-[12px] ${mode === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`} onClick={() => onChoose(value)}>{text}</button>
   );
   return <div role="group" aria-label={`${label} satuan`} className="flex shrink-0 rounded-lg bg-muted p-1">{button("pct", "%")}{button("rp", "Rp")}</div>;
 }

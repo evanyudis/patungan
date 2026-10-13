@@ -39,10 +39,10 @@ export function TransferStep({ state, review, onPatch, onSkip }: {
 
   return <div className="space-y-5">
     <div>
-      <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Transfer ke</h1>
-      <p className="mt-2 text-[15px] text-muted-foreground">Rekening atau e-wallet buat narik uang. Boleh dikosongin.</p>
+      <h1 className="text-[25px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Transfer ke</h1>
+      <p className="mt-2 text-[13px] text-muted-foreground">Rekening atau e-wallet buat narik uang. Boleh dikosongin.</p>
     </div>
-    {destinations.length === 0 && suggestion.length ? <button type="button" className="flex min-h-11 w-full items-center rounded-xl border border-border bg-card px-3 text-left text-[15px]" onClick={() => patchDestinations(suggestion.map((destination) => ({ ...commitDestination(destination), id: createId("rekening") })))}>
+    {destinations.length === 0 && suggestion.length ? <button type="button" className="flex min-h-11 w-full items-center rounded-xl border border-border bg-card px-3 text-left text-[13px]" onClick={() => patchDestinations(suggestion.map((destination) => ({ ...commitDestination(destination), id: createId("rekening") })))}>
       <span className="min-w-0 flex-1 truncate">Pakai lagi · {destinationLabel(suggestion[0].method)} {groupAccount(suggestion[0])}</span>
     </button> : null}
     <ul className="space-y-4">
@@ -58,12 +58,12 @@ export function TransferStep({ state, review, onPatch, onSkip }: {
             <Button type="button" size="icon" variant="ghost" className="mt-6" aria-label={`Hapus ${destinationLabel(destination.method) || "rekening"}`} onClick={() => patchDestinations(destinations.filter((item) => item.id !== destination.id))}><Trash2 className="size-5" aria-hidden="true" /></Button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {payMethods.filter((method) => method.id !== "other-bank").map((method) => <button key={method.id} type="button" aria-pressed={selected?.id === method.id} className="inline-flex h-11 items-center rounded-full border border-border px-3 text-[15px] aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => update(destination.id, { method: method.name })}>{method.name}</button>)}
+            {payMethods.filter((method) => method.id !== "other-bank").map((method) => <button key={method.id} type="button" aria-pressed={selected?.id === method.id} className="inline-flex h-11 items-center rounded-full border border-border px-3 text-[13px] aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => update(destination.id, { method: method.name })}>{method.name}</button>)}
           </div>
           <div>
             <Label htmlFor={`nomor-${destination.id}`}>Nomor</Label>
             <Input id={`nomor-${destination.id}`} name={`nomor-${destination.id}`} inputMode="numeric" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" data-1p-ignore="true" data-lpignore="true" aria-invalid={message ? true : undefined} value={groupAccount(destination)} onBlur={() => setTouched((current) => new Set(current).add(destination.id))} onChange={(event) => update(destination.id, { account: rekeningDigits(event.target.value).slice(0, 20) })} className="mt-1" />
-            {message ? <p role="alert" className="mt-1 flex items-center gap-1 text-[13px] text-destructive"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{message}</p> : null}
+            {message ? <p role="alert" className="mt-1 flex items-center gap-1 text-[12px] text-destructive"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{message}</p> : null}
           </div>
           <div>
             <Label htmlFor={`atas-${destination.id}`}>Atas nama</Label>

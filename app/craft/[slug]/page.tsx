@@ -23,7 +23,7 @@ export default async function CraftEntryPage({ params }: { params: Promise<{ slu
         <div>
           <p className="font-numeric text-sm text-[var(--muted-foreground)]">{entry.number} / {entry.date}</p>
           <h1 className="mt-2 text-[34px] font-semibold leading-[40px] text-balance">{entry.title}</h1>
-          <p className="mt-2 max-w-xl text-[17px] leading-6 text-[var(--muted-foreground)] text-pretty">{entry.story}</p>
+          <p className="mt-2 max-w-xl text-[15px] leading-6 text-[var(--muted-foreground)] text-pretty">{entry.story}</p>
         </div>
         <CopySourceButton source={source} />
       </header>
