@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, Minus, Percent, Plus, Trash2, Wallet, X } from "lucide-react";
+import { Check, ChevronLeft, Minus, Percent, Plus, RotateCcw, Trash2, Wallet, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, useMotionValue, useReducedMotion, type MotionValue, type Variants } from "motion/react";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
@@ -13,6 +13,7 @@ import { TransferStep } from "./transfer-step";
 import { OcrMeter } from "./ocr-meter";
 import { PriceInput } from "./price-input";
 import { Toaster } from "@/components/ui/sonner";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,7 @@ export function PatunganApp() {
   const [ocr, setOcr] = useState<OcrStatus>({ status: "idle", progress: 0 });
   const [warnings, setWarnings] = useState<string[]>([]);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const [even, setEven] = useState(false);
   const photoUrlRef = useRef("");
   const [viewer, setViewer] = useState(false);
@@ -269,6 +271,36 @@ export function PatunganApp() {
       }));
     }
     goTo(destination);
+  }
+
+  function discardBill() {
+    const id = billIdRef.current;
+    if (id) writeBills(billsRef.current.filter((bill) => bill.id !== id), null);
+    cancelScan();
+    revokePhoto();
+    evenSnapshot.current = new Map();
+    flushSync(() => {
+      setResetOpen(false);
+      setBillId(null);
+      setState(initialState);
+      setPersonName("");
+      setEven(false);
+      setReview(false);
+      setWarnings([]);
+      setShareError("");
+      setPrinting(false);
+      setPhotoOpen(false);
+    });
+    if (currentStep.current !== 0) goTo(0);
+  }
+
+  function askReset() {
+    if (viewerRef.current) return;
+    if (!hasBillContent(stateRef.current)) {
+      discardBill();
+      return;
+    }
+    setResetOpen(true);
   }
 
   function leaveShare(event: { preventDefault: () => void }) {
@@ -493,7 +525,7 @@ export function PatunganApp() {
                 return <span key={index} className={`rounded-full ${index === step ? "size-2" : "size-1.5"} ${filled ? "bg-primary" : "bg-border"}`} />;
               })}
             </div>
-            <span className="block size-11" aria-hidden="true" />
+            {step === 0 ? <span className="block size-11" aria-hidden="true" /> : <Button variant="ghost" size="icon" type="button" onClick={askReset} aria-label="Mulai ulang" className="active:bg-foreground/[0.06]"><RotateCcw className="size-6" aria-hidden="true" /></Button>}
           </div>}
         </header>
 
@@ -520,6 +552,19 @@ export function PatunganApp() {
           </Button>
         </div> : null}
       </main>
+
+      <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mulai dari awal?</AlertDialogTitle>
+            <AlertDialogDescription>Tagihan ini bakal dihapus.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild><Button variant="outline" className="min-h-11 flex-1">Batal</Button></AlertDialogCancel>
+            <AlertDialogAction asChild><Button variant="destructive" className="min-h-11 flex-1" onClick={discardBill}>Mulai ulang</Button></AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Sheet open={photoOpen} onOpenChange={setPhotoOpen}>
         <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
