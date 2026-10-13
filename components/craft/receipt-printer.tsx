@@ -235,13 +235,12 @@ export function ReceiptPrinterDemo() {
   return (
     <div className="space-y-3">
       <ReceiptPrinter printKey={printKey}>
-        <header className="thermal-header"><span className="thermal-mark" aria-hidden="true" /><h3>PATUNGAN</h3><p className="thermal-place">Makan malam</p><div className="thermal-divider thermal-divider-double" aria-hidden="true" /><div className="thermal-meta"><span>Tanggal</span><span>12 Okt 2026 · 19.30</span></div></header>
+        <header className="thermal-header"><span className="thermal-mark" aria-hidden="true" /><h3>PATUNGAN</h3><p className="thermal-place">Makan malam</p><div className="thermal-meta"><span>Tanggal</span><span>12 Okt 2026 · 19.30</span></div><div className="thermal-divider thermal-divider-double" aria-hidden="true" /></header>
         {people.map((person) => (
           <section key={person.name} className="thermal-person">
             <h4>{person.name}</h4>
             <div className="thermal-column-labels"><span>Item</span><span>Qty</span><span>Jumlah</span></div>
             <div className="thermal-item"><span title={person.item}>{person.item.startsWith("1/2 ") ? <><span className="thermal-fraction">1/2 </span>{person.item.slice(4)}</> : person.item}</span><span className="thermal-qty">1</span><span>{amount(person.subtotal)}</span></div>
-            <div className="thermal-divider thermal-divider-tight" aria-hidden="true" />
             <div className="thermal-breakdown">
               <div className="thermal-line thermal-secondary"><span>Subtotal</span><i /><span>{amount(person.subtotal)}</span></div>
               <div className="thermal-line thermal-secondary"><span>Service 5%</span><i /><span>{amount(person.subtotal * 0.05)}</span></div>
@@ -252,7 +251,6 @@ export function ReceiptPrinterDemo() {
           </section>
         ))}
         <footer className="thermal-footer">
-          <div className="thermal-divider" aria-hidden="true" />
           <div className="thermal-line thermal-grand-total"><span>Grand total</span><i /><span className="thermal-amount">{amount(149500)}</span></div>
           <div className="thermal-meta"><span>Dibayar oleh</span><span className="thermal-payer">Evan</span></div>
           <div className="thermal-divider thermal-divider-double" aria-hidden="true" />

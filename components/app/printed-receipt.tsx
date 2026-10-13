@@ -72,8 +72,8 @@ function ReceiptHeader() {
     <span className="thermal-mark" aria-hidden="true" />
     <h1 data-step-heading tabIndex={-1}>PATUNGAN</h1>
     {place ? <p className="thermal-place">{place}</p> : null}
-    <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
     {when ? <div className="thermal-meta"><span>Tanggal</span><span>{when}</span></div> : null}
+    <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
   </header>;
 }
 
@@ -88,7 +88,6 @@ function ReceiptSummary() {
       <span className="thermal-person-amount">{currency.format(share.rounded)}</span>
     </ReceiptLine>)}
     <p className="thermal-note">{status}</p>
-    <div className="thermal-divider" aria-hidden="true" />
     <GrandTotal value={result.roundedTotal} />
   </section>;
 }
@@ -96,7 +95,6 @@ function ReceiptSummary() {
 function ReceiptDetails() {
   const { result, expanded, onOpenChange, allOpen, toggleAll } = useReceipt();
   return <section className="thermal-details" aria-label="Rincian per orang">
-    <div className="thermal-divider" aria-hidden="true" />
     {result.shares.length ? <Button variant="link" className="thermal-details-toggle" onClick={toggleAll} aria-expanded={allOpen}>
       {allOpen ? "Tutup rincian" : "Lihat rincian"}
     </Button> : null}
@@ -120,7 +118,6 @@ function ReceiptPersonDetail({ share }: { share: PersonShare }) {
         <span title={line.label}>{line.divisor > 1 ? <span className="thermal-fraction">1/{line.divisor} </span> : null}{line.label}</span>
         <span className="thermal-qty">{line.quantity}</span><span>{currency.format(line.amount)}</span>
       </div>)}
-      <div className="thermal-divider thermal-divider-tight" aria-hidden="true" />
       <div className="thermal-breakdown">
         {share.discount > 0 ? <ReceiptLine label="Diskon" tone="secondary"><span>-{currency.format(Math.round(share.discount))}</span></ReceiptLine> : null}
         <ReceiptLine label="Subtotal" tone="secondary"><span>{currency.format(share.discount > 0 ? share.subtotal - share.discount : share.subtotal)}</span></ReceiptLine>
@@ -142,7 +139,6 @@ function ReceiptFooter() {
   const { state, result, href } = useReceipt();
   const destinations = state.destinations ?? [];
   return <footer className="thermal-footer">
-    <div className="thermal-divider" aria-hidden="true" />
     {result.payer ? <div className="thermal-meta"><span>Dibayar oleh</span><span className="thermal-payer" title={result.payer.name}>{result.payer.name}</span></div> : null}
     {destinations.length ? <div className="thermal-transfer">
       <p>Transfer ke</p>
