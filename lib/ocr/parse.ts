@@ -44,6 +44,7 @@ export function parseReceipt(text: string): ParsedReceipt {
   let total: number | undefined;
   let printedSubtotal: number | undefined;
   let seenItem = false;
+  let pendingFee: "tax" | "service" | null = null;
   let pending: { label: string; corrected: boolean } | null = null;
 
   for (const rawLine of text.split(/\r?\n/)) {
@@ -69,6 +70,17 @@ export function parseReceipt(text: string): ParsedReceipt {
       continue;
     }
 
+    if (pendingFee) {
+      const carried = pendingFee;
+      const only = amountOnly(line);
+      pendingFee = null;
+      if (only) {
+        if (carried === "tax") tax = mergeFee(tax, { amount: only });
+        else service = mergeFee(service, { amount: only });
+        continue;
+      }
+    }
+
     const kind = summaryKind(line);
     if (kind === "discount") {
       const amount = amountsIn(line)[0];
@@ -76,11 +88,15 @@ export function parseReceipt(text: string): ParsedReceipt {
       continue;
     }
     if (kind === "service") {
-      service = mergeFee(service, readFee(line));
+      const fee = readFee(line);
+      service = mergeFee(service, fee);
+      pendingFee = fee.amount == null && fee.pct == null ? "service" : null;
       continue;
     }
     if (kind === "tax") {
-      tax = mergeFee(tax, readFee(line));
+      const fee = readFee(line);
+      tax = mergeFee(tax, fee);
+      pendingFee = fee.amount == null && fee.pct == null ? "tax" : null;
       continue;
     }
     if (kind === "subtotal") {
@@ -283,8 +299,15 @@ function headerGarbage(line: string) {
   return words.length >= 4 && short / words.length > 0.45;
 }
 
+function amountOnly(line: string) {
+  if (/[A-Za-z]/.test(line)) return null;
+  const amounts = amountsIn(line).filter((value) => value >= 10);
+  return amounts.length === 1 ? amounts[0] : null;
+}
+
 function stripQtyNoise(line: string) {
-  const match = line.match(/^(?:[A-Za-z]{1,3}\s+){1,3}(\d{1,3})\s+(.+)$/);
+  const cleaned = line.replace(/^[^A-Za-z0-9]+/, "");
+  const match = cleaned.match(/^(?:[A-Za-z]{1,3}\s+){1,3}(\d{1,3})\s+(.+)$/);
   return match ? `${match[1]} ${match[2]}` : null;
 }
 

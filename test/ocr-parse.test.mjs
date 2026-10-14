@@ -145,7 +145,7 @@ Total 580,000`);
   assert.equal(garbagePlace.merchant, undefined);
   assert.equal(garbagePlace.items[0].label, "CHIRASHI SPECIAL SUSHI");
 
-  for (const label of ["Tax1", "Tax 1", "Tax2", "TAX10%", "VAT", "PB 1", "PBJT"]) {
+  for (const label of ["Tax1", "Tax 1", "Tax2", "TAX10%", "VAT", "PB 1", "PBJT", "Tax!", "a Tax!", "Taxl", "Tax|", "TaxI", "Ta x1"]) {
     const fee = parseReceipt(`Nasi goreng 100.000\n${label} 63,130\nTotal 163.130`);
     assert.equal(fee.tax?.amount, 63130, label);
     assert.equal(fee.items.length, 1, label);
@@ -166,4 +166,11 @@ Tax1 63.130
 Total 694.500`);
   assert.equal(printedBasis.items.length, 1);
   assert.deepEqual(printedBasis.warnings, []);
+
+  const splitTax = parseReceipt(`Nasi goreng 100.000
+Tax!
+63,130
+Total 163.130`);
+  assert.equal(splitTax.items.length, 1);
+  assert.equal(splitTax.tax?.amount, 63130);
 });

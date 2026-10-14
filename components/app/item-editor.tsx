@@ -257,8 +257,10 @@ export function ItemTotals({ state, onPatch }: { state: SplitState; onPatch: (pa
 function FeeField({ label, pct, amount, base, onPct, onAmount }: {
   label: string; pct: number; amount: number; base: number; onPct: (value: number) => void; onAmount: (value: number) => void;
 }) {
-  const [mode, setMode] = useState<"pct" | "rp">(amount > 0 && pct === 0 ? "rp" : "pct");
+  const detectedRp = amount > 0 && pct === 0;
+  const [mode, setMode] = useState<"pct" | "rp">(detectedRp ? "rp" : "pct");
   const [draft, setDraft] = useState<string | null>(null);
+  useEffect(() => { if (detectedRp) setMode("rp"); }, [detectedRp]);
   const committed = mode === "rp" ? (amount ? formatRupiah(amount) : "") : (pct ? String(pct) : "");
   function choose(next: "pct" | "rp") {
     if (next === mode) return;
