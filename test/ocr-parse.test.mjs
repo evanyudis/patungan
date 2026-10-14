@@ -102,3 +102,68 @@ Jumlah 50.000`);
   assert.deepEqual(aliases.tax, { amount: 4515 });
   assert.equal(aliases.total, 50000);
 });
+
+test("sushi ippachi header noise stays off the menu and tax1 is pajak", () => {
+  const text = `SUSHI IPPACHI RESTAURANT
+WISMA 46 KOTA BNI GF
+JL. JEND SUDIRMAN KAV.1
+POS: cashier  Cashier: AYU
+Print Cnt:1
+Server: AFRI PAX: 1
+Jan 16, 2023 1:03:13 PM
+TBL S8
+cr ME PAC ID EE TALE ANT
+dl. END SUBURMAN KA 1
+: Jan 16, 2023 1:03:13 P 1
+SIE 1 CHIRASHI SPECIAL SUSHI 580,000
+BE 1 OCHA REFILL 10,000
+Total Item : 2
+Total Qty : 2
+Subtotal 590,000
+Service charge 41,300
+J a 6.310
+Tax1 63,130
+Total 694,500
+Printed Jan 16, 2023 1:16:02 PM
+THANK YOU`;
+  const parsed = parseReceipt(text);
+  assert.equal(parsed.merchant, "SUSHI IPPACHI RESTAURANT");
+  assert.equal(parsed.date, "16/01/2023");
+  assert.deepEqual(parsed.items.map(({ label, qty, unit }) => ({ label, qty, unit })), [
+    { label: "CHIRASHI SPECIAL SUSHI", qty: 1, unit: 580000 },
+    { label: "OCHA REFILL", qty: 1, unit: 10000 },
+  ]);
+  assert.equal(parsed.items.reduce((sum, item) => sum + item.qty * item.unit, 0), 590000);
+  assert.deepEqual(parsed.service, { amount: 41300 });
+  assert.deepEqual(parsed.tax, { amount: 63130 });
+  assert.equal(parsed.total, 694500);
+  assert.deepEqual(parsed.warnings, []);
+
+  const garbagePlace = parseReceipt(`cr ME PAC ID EE TALE ANT
+SIE 1 CHIRASHI SPECIAL SUSHI 580,000
+Total 580,000`);
+  assert.equal(garbagePlace.merchant, undefined);
+  assert.equal(garbagePlace.items[0].label, "CHIRASHI SPECIAL SUSHI");
+
+  for (const label of ["Tax1", "Tax 1", "Tax2", "TAX10%", "VAT", "PB 1", "PBJT"]) {
+    const fee = parseReceipt(`Nasi goreng 100.000\n${label} 63,130\nTotal 163.130`);
+    assert.equal(fee.tax?.amount, 63130, label);
+    assert.equal(fee.items.length, 1, label);
+    assert.equal(fee.items[0].label, "Nasi goreng", label);
+  }
+
+  const indonesian = parseReceipt(`Warung Sederhana
+16 Januari 2023
+Nasi goreng 25.000
+Total 25.000`);
+  assert.equal(indonesian.date, "16/01/2023");
+  assert.equal(indonesian.merchant, "Warung Sederhana");
+
+  const printedBasis = parseReceipt(`Nasi 100.000
+Subtotal 590.000
+Service charge 41.300
+Tax1 63.130
+Total 694.500`);
+  assert.equal(printedBasis.items.length, 1);
+  assert.deepEqual(printedBasis.warnings, []);
+});

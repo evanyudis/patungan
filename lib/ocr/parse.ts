@@ -22,11 +22,13 @@ export type ParsedReceipt = {
 
 const rupiah = new Intl.NumberFormat("id-ID");
 const datePattern = /\b\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4}\b|\b\d{1,2}\s+(?:jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|agu(?:stus)?|sep(?:tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+const monthName = "jan(?:uari|uary)?|feb(?:ruari|ruary)?|mar(?:et|ch)?|apr(?:il)?|mei|may|jun(?:i|e)?|jul(?:i|y)?|agu(?:stus)?|aug(?:ust)?|sep(?:tember)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|des(?:ember)?|dec(?:ember)?";
 const summaryGroups = [
   ["discount", ["diskon", "discount", "disc", "potongan", "promo"]],
-  ["tax", ["pajak", "pb1", "ppn", "tax"]],
+  ["tax", ["pajak", "pbjt", "pb1", "ppn", "vat", "tax"]],
   ["service", ["service", "layanan", "svc", "sc"]],
-  ["skip", ["subtotal", "pembulatan", "rounding", "tunai", "cash", "kembali", "change", "bayar", "qris", "debit", "kartu", "kredit", "credit", "card", "visa", "mastercard"]],
+  ["subtotal", ["subtotal"]],
+  ["skip", ["total item", "total qty", "thank you", "printed", "pembulatan", "rounding", "tunai", "cash", "kembali", "change", "bayar", "qris", "debit", "kartu", "kredit", "credit", "card", "visa", "mastercard"]],
   ["total", ["grand total", "total", "jumlah"]],
 ] as const;
 
@@ -40,20 +42,21 @@ export function parseReceipt(text: string): ParsedReceipt {
   let taxIncluded = false;
   let serviceIncluded = false;
   let total: number | undefined;
+  let printedSubtotal: number | undefined;
+  let seenItem = false;
   let pending: { label: string; corrected: boolean } | null = null;
 
   for (const rawLine of text.split(/\r?\n/)) {
     const normalized = normalizeDigits(rawLine.trim());
-    const line = normalized.text.replace(/\s+/g, " ").trim();
+    let line = normalized.text.replace(/\s+/g, " ").trim();
     if (!line) continue;
     const corrected = normalized.corrected;
 
-    if (datePattern.test(line) && !date) {
-      date = line;
-      const rest = line.replace(datePattern, " ").replace(/\b\d{1,2}:\d{2}\b/g, " ").replace(/[^a-zA-Z'&. ]/g, " ").replace(/\s+/g, " ").trim();
-      if (!merchant && /[a-zA-Z]{2,}/.test(rest)) merchant = rest;
-      continue;
-    }
+    const foundDate = readDate(line);
+    if (foundDate && !date) date = foundDate;
+    if (foundDate) continue;
+    if (/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AP]M)?\b/i.test(line)) continue;
+    if (isHeaderMeta(line)) continue;
 
     if (/sudah\s+termasuk|incl(?:uded)?|termasuk\s+(ppn|pajak|pb1|tax|service|layanan)/i.test(line)) {
       if (/\b(service|svc|layanan)\b/i.test(line)) serviceIncluded = true;
@@ -80,12 +83,20 @@ export function parseReceipt(text: string): ParsedReceipt {
       tax = mergeFee(tax, readFee(line));
       continue;
     }
+    if (kind === "subtotal") {
+      const amount = amountsIn(line).at(-1);
+      if (amount) printedSubtotal = amount;
+      continue;
+    }
     if (kind === "total") {
       const amount = amountsIn(line).at(-1);
       if (amount) total = amount;
       continue;
     }
     if (kind === "skip") continue;
+
+    const stripped = stripQtyNoise(line);
+    if (stripped) line = stripped;
 
     const continuation = line.match(/^(\d{1,3})\s*[@xX×]\s*(?:Rp\s*)?(\d[\d.,]*)(?:\s*(?:=)?\s*(?:Rp\s*)?(\d[\d.,]*))?$/);
     if (continuation) {
@@ -96,7 +107,9 @@ export function parseReceipt(text: string): ParsedReceipt {
         const label = pending?.label;
         const lineCorrected = corrected || Boolean(pending?.corrected);
         if (label) {
+          const before = items.length;
           pushItem(items, label, qty, first, lineCorrected, second);
+          if (items.length > before) seenItem = true;
           pending = null;
         }
       }
@@ -110,21 +123,22 @@ export function parseReceipt(text: string): ParsedReceipt {
       const money = parseMoney(priced[3])!;
       const label = priced[2].replace(/^[-–—]\s*/, "").trim();
       if (label && /[a-zA-Z]/.test(label)) {
-        if (pending && !merchant && !items.length) merchant = pending.label;
         pending = null;
+        const before = items.length;
         if (priced[4]) pushItem(items, label, qtySuffix, money, corrected, null);
         else if (priced[1]) pushItem(items, label, qtyPrefix, money % qtyPrefix === 0 ? money / qtyPrefix : money, corrected, priced[1] && money % qtyPrefix !== 0 ? money : null);
         else pushItem(items, label, 1, money, corrected, null);
+        if (items.length > before) seenItem = true;
         continue;
       }
     }
 
     if (/[a-zA-Z]{2,}/.test(line) && !amountsIn(line).length) {
-      if (pending && !merchant && !items.length) merchant = pending.label;
-      else if (!pending && !merchant && !items.length) {
+      if (!seenItem && !merchant && plausiblePlace(line)) {
         merchant = line;
         continue;
       }
+      if (!seenItem && headerGarbage(line)) continue;
       pending = { label: line, corrected };
       continue;
     }
@@ -132,21 +146,22 @@ export function parseReceipt(text: string): ParsedReceipt {
     const onlyPrice = line.match(/^(?:Rp\s*)?(\d[\d.,]*)$/);
     if (onlyPrice && pending) {
       const money = parseMoney(onlyPrice[1]);
+      const before = items.length;
       if (money) pushItem(items, pending.label, 1, money, corrected || pending.corrected, null);
+      if (items.length > before) seenItem = true;
       pending = null;
     }
   }
 
-  if (pending && !merchant && !items.length) merchant = pending.label;
-
   const itemSum = items.reduce((sum, item) => sum + item.qty * item.unit, 0);
   const net = Math.max(0, itemSum - discount);
-  const serviceFee = service && !serviceIncluded ? service.amount ?? (service.pct != null ? Math.round(net * service.pct / 100) : 0) : 0;
+  const basis = printedSubtotal != null ? Math.max(0, printedSubtotal - discount) : net;
+  const serviceFee = service && !serviceIncluded ? service.amount ?? (service.pct != null ? Math.round(basis * service.pct / 100) : 0) : 0;
   // Perda DKI 1/2024: PB1 is charged on what the guest pays, including service. A printed rupiah amount wins over the rate.
-  const taxFee = tax && !taxIncluded ? tax.amount ?? (tax.pct != null ? Math.round((net + serviceFee) * tax.pct / 100) : 0) : 0;
-  const computed = net + serviceFee + taxFee;
+  const taxFee = tax && !taxIncluded ? tax.amount ?? (tax.pct != null ? Math.round((basis + serviceFee) * tax.pct / 100) : 0) : 0;
+  const computed = basis + serviceFee + taxFee;
   const warnings: string[] = [];
-  if (total != null && total > 0 && itemSum > 0) {
+  if (total != null && total > 0 && (printedSubtotal != null || itemSum > 0)) {
     const diff = Math.abs(computed - total);
     if (diff / total > 0.01) warnings.push(`Total bon beda Rp ${rupiah.format(Math.round(diff))} dari hitungan. Cek lagi ya.`);
   }
@@ -176,7 +191,8 @@ function pushItem(items: ParsedItem[], label: string, qty: number, unit: number,
     }
   }
   const clean = label.replace(/\s+/g, " ").trim();
-  if (!clean || nextUnit <= 0) return;
+  const letters = clean.match(/[A-Za-z]/g)?.length ?? 0;
+  if (!clean || letters < 3 || nextUnit < 100) return;
   items.push({ label: clean, qty: nextQty, unit: nextUnit, confidence: corrected ? 58 : 92 });
 }
 
@@ -221,6 +237,55 @@ function readFee(line: string): ParsedFee {
 
 function mergeFee(current: ParsedFee | undefined, next: ParsedFee): ParsedFee {
   return { ...current, ...next };
+}
+
+function readDate(line: string) {
+  const monthFirst = line.match(new RegExp(`\\b(${monthName})\\s+(\\d{1,2}),?\\s+(\\d{4})\\b`, "i"));
+  if (monthFirst) {
+    const formatted = formatDate(Number(monthFirst[2]), monthFirst[1], Number(monthFirst[3]));
+    if (formatted) return formatted;
+  }
+  const dayFirst = line.match(new RegExp(`\\b(\\d{1,2})\\s+(${monthName})\\s+(\\d{4})\\b`, "i"));
+  if (dayFirst) {
+    const formatted = formatDate(Number(dayFirst[1]), dayFirst[2], Number(dayFirst[3]));
+    if (formatted) return formatted;
+  }
+  if (datePattern.test(line)) return line;
+  return null;
+}
+
+function formatDate(day: number, monthText: string, year: number) {
+  const key = monthText.toLowerCase().slice(0, 3);
+  const months: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+  const month = months[key];
+  if (!month || day < 1 || day > 31 || year < 1900) return null;
+  return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
+}
+
+function isHeaderMeta(line: string) {
+  return /\b(?:pos|cashier|server|pax|tbl|print(?:ed)?|thank(?:\s+you)?|total\s+items?|total\s+qty)\b/i.test(line);
+}
+
+function plausiblePlace(line: string) {
+  if (isHeaderMeta(line) || headerGarbage(line)) return false;
+  const compact = line.replace(/\s/g, "");
+  const letters = line.match(/[A-Za-z]/g)?.length ?? 0;
+  if (letters < 4 || letters / Math.max(compact.length, 1) < 0.7) return false;
+  const words = line.split(/[^A-Za-z]+/).filter(Boolean);
+  return words.some((word) => word.length >= 4);
+}
+
+function headerGarbage(line: string) {
+  const words = line.split(/[^A-Za-z]+/).filter(Boolean);
+  const letters = line.match(/[A-Za-z]/g)?.length ?? 0;
+  if (letters < 3 || !words.length) return true;
+  const short = words.filter((word) => word.length <= 2).length;
+  return words.length >= 4 && short / words.length > 0.45;
+}
+
+function stripQtyNoise(line: string) {
+  const match = line.match(/^(?:[A-Za-z]{1,3}\s+){1,3}(\d{1,3})\s+(.+)$/);
+  return match ? `${match[1]} ${match[2]}` : null;
 }
 
 function foldSummary(value: string) {
