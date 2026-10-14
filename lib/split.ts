@@ -94,13 +94,21 @@ export function calculateSplit(state: SplitState): SplitResult {
     : cleanAmount(state.total);
   const serviceRate = cleanAmount(state.servicePct) / 100;
   const taxRate = cleanAmount(state.taxPct) / 100;
-  const includedMultiplier = 1 + (state.serviceIncluded ? serviceRate : 0) + (state.taxIncluded ? taxRate : 0);
   const discountTotal = Math.min(base, billDiscount(state));
   const discountedBase = base - discountTotal;
-  const netBase = discountedBase / includedMultiplier;
   const taxFixed = cleanAmount(state.taxAmount);
   const serviceFixed = cleanAmount(state.serviceAmount);
-  const grandTotal = discountedBase + (state.serviceIncluded ? 0 : netBase * serviceRate) + (state.taxIncluded ? 0 : netBase * taxRate) + taxFixed + serviceFixed;
+  // Added fees: service on the menu after discount, then PB1 on that plus service. A printed rupiah amount is used as-is.
+  const chargeRates = !state.serviceIncluded && !state.taxIncluded;
+  const includedMultiplier = 1 + (state.serviceIncluded ? serviceRate : 0) + (state.taxIncluded ? taxRate : 0);
+  const netBase = discountedBase / includedMultiplier;
+  const addedService = (food: number, explicitShare: number) => serviceFixed > 0 ? serviceFixed * explicitShare : food * serviceRate;
+  const addedTax = (food: number, service: number, explicitShare: number) => taxFixed > 0 ? taxFixed * explicitShare : (food + service) * taxRate;
+  const billService = chargeRates ? addedService(discountedBase, 1) : 0;
+  const billTax = chargeRates ? addedTax(discountedBase, billService, 1) : 0;
+  const grandTotal = chargeRates
+    ? discountedBase + billService + billTax
+    : discountedBase + (state.serviceIncluded ? 0 : netBase * serviceRate) + (state.taxIncluded ? 0 : netBase * taxRate) + taxFixed + serviceFixed;
   if (!people.length) return { base, grandTotal, roundedTotal: Math.round(grandTotal), remainder: 0, payer: null, shares: [] };
   const weights = new Map(people.map((person) => [person.id, 0]));
   const lines = new Map(people.map((person) => [person.id, [] as ShareLine[]]));
@@ -150,11 +158,14 @@ export function calculateSplit(state: SplitState): SplitResult {
   const shares = people.map((person) => {
     const subtotal = weights.get(person.id) ?? 0;
     const discount = weightSum > 0 ? discountTotal * (subtotal / weightSum) : 0;
-    const net = Math.max(0, subtotal - discount) / includedMultiplier;
     const fixedShare = weightSum > 0 ? (subtotal / weightSum) : 0;
-    const service = net * serviceRate + serviceFixed * fixedShare;
-    const tax = net * taxRate + taxFixed * fixedShare;
-    const raw = Math.max(0, subtotal - discount) + (state.serviceIncluded ? 0 : net * serviceRate) + (state.taxIncluded ? 0 : net * taxRate) + (taxFixed + serviceFixed) * fixedShare;
+    const food = Math.max(0, subtotal - discount);
+    const net = food / includedMultiplier;
+    const service = chargeRates ? addedService(food, fixedShare) : net * serviceRate + serviceFixed * fixedShare;
+    const tax = chargeRates ? addedTax(food, service, fixedShare) : net * taxRate + taxFixed * fixedShare;
+    const raw = chargeRates
+      ? food + service + tax
+      : food + (state.serviceIncluded ? 0 : net * serviceRate) + (state.taxIncluded ? 0 : net * taxRate) + (taxFixed + serviceFixed) * fixedShare;
     const personLines = lines.get(person.id)!;
     return {
       ...person, raw, rounded: Math.floor(raw),

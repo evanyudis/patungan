@@ -227,6 +227,9 @@ export function ItemTotals({ state, onPatch }: { state: SplitState; onPatch: (pa
   const result = useMemo(() => calculateSplit(state), [state]);
   const [open, setOpen] = useState(false);
   const discount = state.discount ?? 0;
+  const food = Math.max(0, result.base - discount);
+  const serviceAdded = state.serviceIncluded ? 0 : ((state.serviceAmount ?? 0) > 0 ? (state.serviceAmount ?? 0) : food * (state.servicePct / 100));
+  const taxBase = state.taxIncluded ? result.base : food + serviceAdded;
   const summary = `${feeBit("Pajak", state.taxPct, state.taxAmount ?? 0)} · ${feeBit("Service", state.servicePct, state.serviceAmount ?? 0)} · ${discount > 0 ? `Diskon ${currency.format(discount)}` : "Diskon —"}`;
   return (
     <>
@@ -241,7 +244,7 @@ export function ItemTotals({ state, onPatch }: { state: SplitState; onPatch: (pa
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <SheetTitle className="px-1 pt-4 text-[17px]">Biaya</SheetTitle>
-          <FeeField label="Pajak" pct={state.taxPct} amount={state.taxAmount ?? 0} base={result.base} onPct={(taxPct) => onPatch({ taxPct, taxAmount: 0 })} onAmount={(taxAmount) => onPatch({ taxAmount, taxPct: 0 })} />
+          <FeeField label="Pajak" pct={state.taxPct} amount={state.taxAmount ?? 0} base={taxBase} onPct={(taxPct) => onPatch({ taxPct, taxAmount: 0 })} onAmount={(taxAmount) => onPatch({ taxAmount, taxPct: 0 })} />
           <FeeField label="Service" pct={state.servicePct} amount={state.serviceAmount ?? 0} base={result.base} onPct={(servicePct) => onPatch({ servicePct, serviceAmount: 0 })} onAmount={(serviceAmount) => onPatch({ serviceAmount, servicePct: 0 })} />
           <DiscountField amount={discount} base={result.base} onAmount={(next) => onPatch({ discount: next })} />
           <Button type="button" className="h-11 w-full text-[17px]" onClick={() => setOpen(false)}>Selesai</Button>

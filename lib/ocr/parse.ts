@@ -22,7 +22,13 @@ export type ParsedReceipt = {
 
 const rupiah = new Intl.NumberFormat("id-ID");
 const datePattern = /\b\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4}\b|\b\d{1,2}\s+(?:jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|agu(?:stus)?|sep(?:tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
-const paymentPattern = /\b(tunai|cash|kembali|change|card|debit|kredit|credit|qris|visa|mastercard)\b/i;
+const summaryGroups = [
+  ["discount", ["diskon", "discount", "disc", "potongan", "promo"]],
+  ["tax", ["pajak", "pb1", "ppn", "tax"]],
+  ["service", ["service", "layanan", "svc", "sc"]],
+  ["skip", ["subtotal", "pembulatan", "rounding", "tunai", "cash", "kembali", "change", "bayar", "qris", "debit", "kartu", "kredit", "credit", "card", "visa", "mastercard"]],
+  ["total", ["grand total", "total", "jumlah"]],
+] as const;
 
 export function parseReceipt(text: string): ParsedReceipt {
   const items: ParsedItem[] = [];
@@ -60,30 +66,26 @@ export function parseReceipt(text: string): ParsedReceipt {
       continue;
     }
 
-    if (paymentPattern.test(line) && !itemCandidate(line)) continue;
-    if (/\bsub\s*total\b/i.test(line)) continue;
-
-    if (/\b(diskon|discount|disc|potongan|promo)\b/i.test(line)) {
+    const kind = summaryKind(line);
+    if (kind === "discount") {
       const amount = amountsIn(line)[0];
       if (amount) discount += amount;
       continue;
     }
-
-    if (/\b(service|svc|layanan)\b/i.test(line)) {
+    if (kind === "service") {
       service = mergeFee(service, readFee(line));
       continue;
     }
-
-    if (/\b(pajak|tax|pb1|ppn)\b/i.test(line)) {
+    if (kind === "tax") {
       tax = mergeFee(tax, readFee(line));
       continue;
     }
-
-    if (/^(grand\s+)?total\b|\bjumlah\b/i.test(line)) {
+    if (kind === "total") {
       const amount = amountsIn(line).at(-1);
       if (amount) total = amount;
       continue;
     }
+    if (kind === "skip") continue;
 
     const continuation = line.match(/^(\d{1,3})\s*[@xX×]\s*(?:Rp\s*)?(\d[\d.,]*)(?:\s*(?:=)?\s*(?:Rp\s*)?(\d[\d.,]*))?$/);
     if (continuation) {
@@ -140,6 +142,7 @@ export function parseReceipt(text: string): ParsedReceipt {
   const itemSum = items.reduce((sum, item) => sum + item.qty * item.unit, 0);
   const net = Math.max(0, itemSum - discount);
   const serviceFee = service && !serviceIncluded ? service.amount ?? (service.pct != null ? Math.round(net * service.pct / 100) : 0) : 0;
+  // Perda DKI 1/2024: PB1 is charged on what the guest pays, including service. A printed rupiah amount wins over the rate.
   const taxFee = tax && !taxIncluded ? tax.amount ?? (tax.pct != null ? Math.round((net + serviceFee) * tax.pct / 100) : 0) : 0;
   const computed = net + serviceFee + taxFee;
   const warnings: string[] = [];
@@ -208,7 +211,8 @@ function amountsIn(line: string) {
 
 function readFee(line: string): ParsedFee {
   const pctMatch = line.match(/(\d+(?:[.,]\d+)?)\s*%/);
-  const amounts = amountsIn(line);
+  // A lone 1 in "PB1" or "P B 1" is the label, not rupiah.
+  const amounts = amountsIn(line).filter((value) => value >= 10);
   return {
     ...(pctMatch ? { pct: Number(pctMatch[1].replace(",", ".")) } : {}),
     ...(amounts.length ? { amount: amounts[amounts.length - 1] } : {}),
@@ -219,6 +223,28 @@ function mergeFee(current: ParsedFee | undefined, next: ParsedFee): ParsedFee {
   return { ...current, ...next };
 }
 
-function itemCandidate(line: string) {
-  return /[a-zA-Z]{3,}/.test(line) && amountsIn(line).length > 0 && !paymentPattern.test(line.split(/\s+/)[0] ?? "");
+function foldSummary(value: string) {
+  return value.toLowerCase().replace(/0/g, "o").replace(/[1|]/g, "i").replace(/l/g, "i").replace(/[^a-z]/g, "");
+}
+
+function summaryLabel(line: string) {
+  const text = line
+    .replace(/\d+(?:[.,]\d+)?\s*%/g, " ")
+    .replace(/(?:rp\s*)?-?\d{1,3}(?:\.\d{3})+(?:,\d+)?/gi, " ")
+    .replace(/(?:rp\s*)?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?/gi, " ")
+    .replace(/(?:rp\s*)?-?\d{4,}/gi, " ");
+  return foldSummary(text);
+}
+
+function summaryKind(line: string): (typeof summaryGroups)[number][0] | null {
+  const folded = summaryLabel(line);
+  if (!folded) return null;
+  for (const [kind, keywords] of summaryGroups) {
+    for (const keyword of keywords) {
+      const key = foldSummary(keyword);
+      if (!key) continue;
+      if (folded === key || (key.length >= 3 && folded.includes(key))) return kind;
+    }
+  }
+  return null;
 }

@@ -427,10 +427,6 @@ export function PatunganApp() {
       setWarnings(parsed.warnings);
       return;
     }
-    const itemSum = parsed.items.reduce((sum, item) => sum + item.qty * item.unit, 0);
-    const net = Math.max(1, itemSum - (parsed.discount ?? 0));
-    const taxPct = parsed.tax?.pct ?? (parsed.tax?.amount ? Math.round((parsed.tax.amount / net) * 1000) / 10 : 0);
-    const servicePct = parsed.service?.pct ?? (parsed.service?.amount ? Math.round((parsed.service.amount / net) * 1000) / 10 : 0);
     setWarnings(parsed.warnings);
     setState((current) => ({
       ...current,
@@ -438,8 +434,10 @@ export function PatunganApp() {
       date: parsed.date ?? current.date,
       eventName: parsed.merchant ?? current.eventName,
       discount: parsed.discount ?? 0,
-      taxPct,
-      servicePct,
+      taxPct: parsed.tax?.pct ?? 0,
+      servicePct: parsed.service?.pct ?? 0,
+      taxAmount: parsed.tax?.amount ?? 0,
+      serviceAmount: parsed.service?.amount ?? 0,
       taxIncluded: Boolean(parsed.taxIncluded),
       serviceIncluded: Boolean(parsed.serviceIncluded),
       taxDetected: Boolean(parsed.tax || parsed.taxIncluded),
@@ -798,8 +796,8 @@ function FeesStep({ state, setState }: { state: SplitState; setState: React.Disp
   return <div className="space-y-5">
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Pajak & service</h1>
     <Card className="py-0 shadow-none"><CardContent className="space-y-4 p-4">
-      <FeeRow label="Pajak / PB1" enabled={state.taxPct > 0 || Boolean(state.taxDetected)} detected={Boolean(state.taxDetected)} value={state.taxPct} included={Boolean(state.taxIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, taxPct: enabled ? current.taxPct || 10 : 0, taxDetected: enabled ? current.taxDetected : false }))} onValue={(taxPct) => setState((current) => ({ ...current, taxPct }))} onIncluded={(taxIncluded) => setState((current) => ({ ...current, taxIncluded }))} />
-      <FeeRow label="Service" enabled={state.servicePct > 0 || Boolean(state.serviceDetected)} detected={Boolean(state.serviceDetected)} value={state.servicePct} included={Boolean(state.serviceIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, servicePct: enabled ? current.servicePct || 5 : 0, serviceDetected: enabled ? current.serviceDetected : false }))} onValue={(servicePct) => setState((current) => ({ ...current, servicePct }))} onIncluded={(serviceIncluded) => setState((current) => ({ ...current, serviceIncluded }))} />
+      <FeeRow label="Pajak / PB1" enabled={state.taxPct > 0 || Boolean(state.taxDetected) || (state.taxAmount ?? 0) > 0} detected={Boolean(state.taxDetected)} value={state.taxPct} included={Boolean(state.taxIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, taxPct: enabled ? current.taxPct || 10 : 0, taxAmount: enabled ? current.taxAmount : 0, taxDetected: enabled ? current.taxDetected : false }))} onValue={(taxPct) => setState((current) => ({ ...current, taxPct, taxAmount: 0 }))} onIncluded={(taxIncluded) => setState((current) => ({ ...current, taxIncluded }))} />
+      <FeeRow label="Service" enabled={state.servicePct > 0 || Boolean(state.serviceDetected) || (state.serviceAmount ?? 0) > 0} detected={Boolean(state.serviceDetected)} value={state.servicePct} included={Boolean(state.serviceIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, servicePct: enabled ? current.servicePct || 5 : 0, serviceAmount: enabled ? current.serviceAmount : 0, serviceDetected: enabled ? current.serviceDetected : false }))} onValue={(servicePct) => setState((current) => ({ ...current, servicePct, serviceAmount: 0 }))} onIncluded={(serviceIncluded) => setState((current) => ({ ...current, serviceIncluded }))} />
       <div><Label htmlFor="fee-discount">Diskon</Label><div className="mt-1"><PriceInput id="fee-discount" aria-label="Diskon" value={state.discount ?? 0} onChange={(discount) => setState((current) => ({ ...current, discount }))} /></div></div>
     </CardContent></Card>
   </div>;

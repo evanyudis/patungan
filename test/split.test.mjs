@@ -147,11 +147,11 @@ test("quantities and shared items carry per-person service and tax", () => {
     { id: "tea", label: "Pitcher es teh", amount: 30000, quantity: 1, people: ["a", "b", "c"] },
   ] });
   assert.equal(result.base, 110000);
-  assert.equal(result.roundedTotal, 126500);
-  assert.deepEqual(result.shares.map((share) => share.rounded), [57500, 57500, 11500]);
+  assert.equal(result.roundedTotal, 127050);
+  assert.deepEqual(result.shares.map((share) => share.rounded), [57750, 57750, 11550]);
   assert.equal(result.shares[0].subtotal, 50000);
   assert.equal(result.shares[0].service, 2500);
-  assert.equal(result.shares[0].tax, 5000);
+  assert.equal(result.shares[0].tax, 5250);
   assert.deepEqual(result.shares[0].lines[0], { id: "rice", label: "Nasi goreng", quantity: 1, divisor: 1, amount: 40000 });
   assert.deepEqual(result.shares[0].lines[1], { id: "tea", label: "Pitcher es teh", quantity: 1, divisor: 3, amount: 10000 });
 });
@@ -173,8 +173,9 @@ test("tax included and service added uses the pre-fee menu base", () => {
 
 test("shared fractional totals reconcile to the payer after fees", () => {
   const result = calculateSplit({ ...initialState, mode: "perItem", servicePct: 5, taxPct: 10, payerId: "b", people: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }], items: [{ id: "i", label: "Es teh", amount: 100, quantity: 1, people: ["a", "b", "c"] }] });
-  assert.deepEqual(result.shares.map((share) => share.rounded), [38, 39, 38]);
-  assert.equal(result.remainder, 1);
+  assert.equal(result.roundedTotal, 116);
+  assert.deepEqual(result.shares.map((share) => share.rounded), [38, 40, 38]);
+  assert.equal(result.remainder, 2);
   assert.equal(result.shares.reduce((sum, share) => sum + share.rounded, 0), result.roundedTotal);
 });
 
@@ -295,6 +296,49 @@ test("bagi rata assigns every item to everyone", () => {
   assert.deepEqual(state.items.map((item) => item.people), [["a", "b"], ["a", "b"]]);
   const result = calculateSplit(state);
   assert.deepEqual(result.shares.map((share) => share.rounded), [15000, 15000]);
+});
+
+test("PB1 is charged on subtotal minus discount plus service", () => {
+  const people = [{ id: "a", name: "A" }];
+  const box = calculateSplit({
+    ...initialState,
+    taxPct: 10,
+    servicePct: 5,
+    payerId: "a",
+    people,
+    items: [{ id: "box", label: "Box", amount: 131000, quantity: 1, people: ["a"] }],
+  });
+  assert.equal(box.roundedTotal, 151305);
+  assert.equal(box.shares[0].service, 6550);
+  assert.equal(box.shares[0].tax, 13755);
+  assert.equal(box.shares[0].rounded, 151305);
+
+  const discounted = calculateSplit({
+    ...initialState,
+    discount: 9000,
+    taxPct: 10,
+    servicePct: 5,
+    payerId: "a",
+    people,
+    items: [{ id: "box", label: "Box", amount: 140000, quantity: 1, people: ["a"] }],
+  });
+  assert.equal(discounted.roundedTotal, 151305);
+  assert.equal(discounted.shares[0].service, 6550);
+  assert.equal(discounted.shares[0].tax, 13755);
+
+  const printed = calculateSplit({
+    ...initialState,
+    taxPct: 10,
+    servicePct: 5,
+    taxAmount: 11000,
+    serviceAmount: 7000,
+    payerId: "a",
+    people,
+    items: [{ id: "sate", label: "Sate", amount: 100000, quantity: 1, people: ["a"] }],
+  });
+  assert.equal(printed.roundedTotal, 118000);
+  assert.equal(printed.shares[0].service, 7000);
+  assert.equal(printed.shares[0].tax, 11000);
 });
 
 test("a rupiah tax splits pro-rata and the remainder stays with the payer", () => {

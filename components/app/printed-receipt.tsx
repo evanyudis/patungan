@@ -80,8 +80,10 @@ function ReceiptHeader() {
 function ReceiptSummary() {
   const { state, result } = useReceipt();
   const colors = identityMap(result.shares);
-  const added = [state.taxPct > 0 && !state.taxIncluded ? `PB1 ${state.taxPct}%` : "",
-    state.servicePct > 0 && !state.serviceIncluded ? `Service ${state.servicePct}%` : ""].filter(Boolean);
+  const added = [
+    !state.taxIncluded && hasFee(state.taxPct, state.taxAmount) ? feeLabel("PB1", state.taxPct) : "",
+    !state.serviceIncluded && hasFee(state.servicePct, state.serviceAmount) ? feeLabel("Service", state.servicePct) : "",
+  ].filter(Boolean);
   const status = added.length ? `+ ${added.join(" · ")}` : state.taxPct > 0 && state.taxIncluded ? "Sudah termasuk pajak" : "Belum termasuk pajak";
   return <section className="thermal-group-summary" aria-label="Ringkasan patungan">
     {result.shares.map((share) => <ReceiptLine key={share.id} label={share.name} feed="person" dot={colors.get(share.id)?.bg}>
@@ -121,8 +123,8 @@ function ReceiptPersonDetail({ share }: { share: PersonShare }) {
       <div className="thermal-breakdown">
         {share.discount > 0 ? <ReceiptLine label="Diskon" tone="secondary"><span>-{currency.format(Math.round(share.discount))}</span></ReceiptLine> : null}
         <ReceiptLine label="Subtotal" tone="secondary"><span>{currency.format(share.discount > 0 ? share.subtotal - share.discount : share.subtotal)}</span></ReceiptLine>
-        {state.servicePct > 0 ? <ReceiptLine label={`Service ${state.servicePct}%`} tone="secondary"><span>{currency.format(share.service)}</span></ReceiptLine> : null}
-        {state.taxPct > 0 ? <ReceiptLine label={`PB1 ${state.taxPct}%`} tone="secondary"><span>{currency.format(share.tax)}</span></ReceiptLine> : null}
+        {hasFee(state.servicePct, state.serviceAmount) ? <ReceiptLine label={feeLabel("Service", state.servicePct)} tone="secondary"><span>{currency.format(share.service)}</span></ReceiptLine> : null}
+        {hasFee(state.taxPct, state.taxAmount) ? <ReceiptLine label={feeLabel("PB1", state.taxPct)} tone="secondary"><span>{currency.format(share.tax)}</span></ReceiptLine> : null}
       </div>
     </AccordionContent>
   </AccordionItem>;
@@ -158,6 +160,14 @@ function DestinationLine({ destination, copy }: { destination: Destination; copy
     {destination.holder ? <p className="thermal-destination-holder">a.n. {destination.holder}</p> : null}
     {copy ? <button type="button" className="thermal-copy" onClick={() => copyAccount(rekeningDigits(destination.account))}>Salin</button> : null}
   </div>;
+}
+
+function hasFee(pct: number, amount: number | undefined) {
+  return pct > 0 || (amount ?? 0) > 0;
+}
+
+function feeLabel(name: string, pct: number) {
+  return pct > 0 ? `${name} ${pct}%` : name;
 }
 
 function GrandTotal({ value }: { value: number }) {
