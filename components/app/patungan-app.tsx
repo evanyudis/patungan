@@ -46,8 +46,10 @@ function buzz() {
 type OcrStatus = { status: "idle" | "reading" | "failed" | "offline" | "done"; progress: number };
 type SavedAssignment = { people: string[]; units?: Record<string, number> };
 
-function detectedChip(name: string, pct: number) {
-  return pct > 0 ? `${name} ${pct}% terdeteksi` : `${name} terdeteksi`;
+function detectedChip(name: string, pct: number, amount = 0) {
+  if (pct > 0) return `${name} ${pct}% terdeteksi`;
+  if (amount > 0) return `${name} ${currency.format(amount)} terdeteksi`;
+  return `${name} terdeteksi`;
 }
 
 export function PatunganApp() {
@@ -427,10 +429,6 @@ export function PatunganApp() {
       setWarnings(parsed.warnings);
       return;
     }
-    const itemSum = parsed.items.reduce((sum, item) => sum + item.qty * item.unit, 0);
-    const net = Math.max(1, itemSum - (parsed.discount ?? 0));
-    const taxPct = parsed.tax?.pct ?? (parsed.tax?.amount ? Math.round((parsed.tax.amount / net) * 1000) / 10 : 0);
-    const servicePct = parsed.service?.pct ?? (parsed.service?.amount ? Math.round((parsed.service.amount / net) * 1000) / 10 : 0);
     setWarnings(parsed.warnings);
     setState((current) => ({
       ...current,
@@ -438,8 +436,10 @@ export function PatunganApp() {
       date: parsed.date ?? current.date,
       eventName: parsed.merchant ?? current.eventName,
       discount: parsed.discount ?? 0,
-      taxPct,
-      servicePct,
+      taxPct: parsed.tax?.pct ?? 0,
+      servicePct: parsed.service?.pct ?? 0,
+      taxAmount: parsed.tax?.amount ?? 0,
+      serviceAmount: parsed.service?.amount ?? 0,
       taxIncluded: Boolean(parsed.taxIncluded),
       serviceIncluded: Boolean(parsed.serviceIncluded),
       taxDetected: Boolean(parsed.tax || parsed.taxIncluded),
@@ -666,7 +666,7 @@ function ItemsStep({ state, setState, ocr, progress, warnings, photoUrl, onPhoto
     </div> : null}
     <input ref={retry} className="sr-only" type="file" accept="image/*" onChange={(event) => { onPhoto(event.target.files?.[0]); event.target.value = ""; }} />
     {warnings.map((warning) => <p role="status" key={warning} className="text-[13px]">{warning}</p>)}
-    {(state.taxDetected || state.serviceDetected) ? <div className="flex gap-2">{state.taxDetected ? <Badge>{detectedChip("Pajak", state.taxPct)}</Badge> : null}{state.serviceDetected ? <Badge variant="secondary">{detectedChip("Service", state.servicePct)}</Badge> : null}</div> : null}
+    {(state.taxDetected || state.serviceDetected) ? <div className="flex gap-2">{state.taxDetected ? <Badge>{detectedChip("Pajak", state.taxPct, state.taxAmount ?? 0)}</Badge> : null}{state.serviceDetected ? <Badge variant="secondary">{detectedChip("Service", state.servicePct, state.serviceAmount ?? 0)}</Badge> : null}</div> : null}
     {ocr.status === "reading" ? null : <>
       <ItemEditor items={state.items} onChange={setItems} onRemove={onRemove} />
     </>}
@@ -798,28 +798,30 @@ function FeesStep({ state, setState }: { state: SplitState; setState: React.Disp
   return <div className="space-y-5">
     <h1 className="text-[28px] font-semibold tracking-[-0.02em]" data-step-heading tabIndex={-1}>Pajak & service</h1>
     <Card className="py-0 shadow-none"><CardContent className="space-y-4 p-4">
-      <FeeRow label="Pajak / PB1" enabled={state.taxPct > 0 || Boolean(state.taxDetected)} detected={Boolean(state.taxDetected)} value={state.taxPct} included={Boolean(state.taxIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, taxPct: enabled ? current.taxPct || 10 : 0, taxDetected: enabled ? current.taxDetected : false }))} onValue={(taxPct) => setState((current) => ({ ...current, taxPct }))} onIncluded={(taxIncluded) => setState((current) => ({ ...current, taxIncluded }))} />
-      <FeeRow label="Service" enabled={state.servicePct > 0 || Boolean(state.serviceDetected)} detected={Boolean(state.serviceDetected)} value={state.servicePct} included={Boolean(state.serviceIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, servicePct: enabled ? current.servicePct || 5 : 0, serviceDetected: enabled ? current.serviceDetected : false }))} onValue={(servicePct) => setState((current) => ({ ...current, servicePct }))} onIncluded={(serviceIncluded) => setState((current) => ({ ...current, serviceIncluded }))} />
+      <FeeRow label="Pajak / PB1" enabled={state.taxPct > 0 || Boolean(state.taxDetected) || (state.taxAmount ?? 0) > 0} detected={Boolean(state.taxDetected)} value={state.taxPct} amount={state.taxAmount ?? 0} included={Boolean(state.taxIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, taxPct: enabled ? current.taxPct || 10 : 0, taxAmount: enabled ? current.taxAmount : 0, taxDetected: enabled ? current.taxDetected : false }))} onValue={(taxPct) => setState((current) => ({ ...current, taxPct, taxAmount: 0 }))} onAmount={(taxAmount) => setState((current) => ({ ...current, taxAmount, taxPct: 0 }))} onIncluded={(taxIncluded) => setState((current) => ({ ...current, taxIncluded }))} />
+      <FeeRow label="Service" enabled={state.servicePct > 0 || Boolean(state.serviceDetected) || (state.serviceAmount ?? 0) > 0} detected={Boolean(state.serviceDetected)} value={state.servicePct} amount={state.serviceAmount ?? 0} included={Boolean(state.serviceIncluded)} onEnabled={(enabled) => setState((current) => ({ ...current, servicePct: enabled ? current.servicePct || 5 : 0, serviceAmount: enabled ? current.serviceAmount : 0, serviceDetected: enabled ? current.serviceDetected : false }))} onValue={(servicePct) => setState((current) => ({ ...current, servicePct, serviceAmount: 0 }))} onAmount={(serviceAmount) => setState((current) => ({ ...current, serviceAmount, servicePct: 0 }))} onIncluded={(serviceIncluded) => setState((current) => ({ ...current, serviceIncluded }))} />
       <div><Label htmlFor="fee-discount">Diskon</Label><div className="mt-1"><PriceInput id="fee-discount" aria-label="Diskon" value={state.discount ?? 0} onChange={(discount) => setState((current) => ({ ...current, discount }))} /></div></div>
     </CardContent></Card>
   </div>;
 }
 
-function FeeRow({ label, enabled, detected, value, included, onEnabled, onValue, onIncluded }: {
-  label: string; enabled: boolean; detected: boolean; value: number; included: boolean; onEnabled: (enabled: boolean) => void; onValue: (value: number) => void; onIncluded: (included: boolean) => void;
+function FeeRow({ label, enabled, detected, value, amount = 0, included, onEnabled, onValue, onAmount, onIncluded }: {
+  label: string; enabled: boolean; detected: boolean; value: number; amount?: number; included: boolean; onEnabled: (enabled: boolean) => void; onValue: (value: number) => void; onAmount: (amount: number) => void; onIncluded: (included: boolean) => void;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(value ? String(value) : "");
+  const chip = label.startsWith("Pajak") ? "Pajak" : label;
+  const rupiah = amount > 0 && value === 0;
   useEffect(() => { if (document.activeElement !== input.current) setDraft(value ? String(value) : ""); }, [value, enabled]);
   return <div className="space-y-3">
     <div className="flex min-h-11 items-center gap-3">
       <Label htmlFor={`${id}-switch`} className="flex-1 text-[17px]">{label}</Label>
-      {detected ? <Badge>{detectedChip(label.startsWith("Pajak") ? "Pajak" : label, value)}</Badge> : null}
+      {detected ? <Badge>{detectedChip(chip, value, amount)}</Badge> : null}
       <Switch id={`${id}-switch`} checked={enabled} onCheckedChange={onEnabled} />
     </div>
     {enabled ? <>
-      <div className="flex items-center justify-between gap-3">
+      {rupiah ? <div><Label htmlFor={`${id}-amount`}>{label}</Label><div className="mt-1"><PriceInput id={`${id}-amount`} aria-label={label} value={amount} onChange={onAmount} /></div></div> : <div className="flex items-center justify-between gap-3">
         <Label htmlFor={`${id}-percent`}>{label} (%)</Label>
         <span className="relative">
           <Input id={`${id}-percent`} ref={input} inputMode="decimal" value={draft} onChange={(event) => {
@@ -831,7 +833,7 @@ function FeeRow({ label, enabled, detected, value, included, onEnabled, onValue,
           }} className="h-11 w-[7ch] pr-7 text-right text-base tabular-nums" />
           <span aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">%</span>
         </span>
-      </div>
+      </div>}
       <ToggleGroup type="single" value={included ? "included" : "added"} onValueChange={(next) => { if (next) onIncluded(next === "included"); }} aria-label={`Cara hitung ${label}`} className="w-full rounded-xl bg-muted p-1">
         <ToggleGroupItem value="added" className="min-h-11 flex-1 text-[13px] data-[state=on]:bg-background">Tambah di atas</ToggleGroupItem>
         <ToggleGroupItem value="included" className="min-h-11 flex-1 text-[13px] data-[state=on]:bg-background">Sudah termasuk</ToggleGroupItem>

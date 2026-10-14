@@ -30,7 +30,7 @@ export async function recognizeReceipt(file: Blob, hooks: RecognizeHooks): Promi
     await worker.terminate();
     throw new DOMException("Dibatalkan", "AbortError");
   }
-  await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK, user_defined_dpi: "300" });
   const result = await worker.recognize(image);
   const parsed = parseReceipt(result.data.text ?? "");
   const lines = result.data.blocks?.flatMap((block) => block.paragraphs?.flatMap((paragraph) => paragraph.lines ?? []) ?? []) ?? [];

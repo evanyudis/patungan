@@ -1,0 +1,12 @@
+{
+  "merchant": "USHI IPPACHI RESTAURANT",
+  "date": "16/01/2023",
+  "items": [
+    { "label": "CHIRASHI SPECIAL SUSHI", "qty": 1, "unit": 580000 },
+    { "label": "OCHA REFILL", "qty": 1, "unit": 10000 }
+  ],
+  "service": { "pct": 7 },
+  "tax": { "pct": 10 },
+  "total": 694500,
+  "warnings": []
+}

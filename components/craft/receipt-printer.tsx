@@ -244,14 +244,14 @@ export function ReceiptPrinterDemo() {
             <div className="thermal-breakdown">
               <div className="thermal-line thermal-secondary"><span>Subtotal</span><i /><span>{amount(person.subtotal)}</span></div>
               <div className="thermal-line thermal-secondary"><span>Service 5%</span><i /><span>{amount(person.subtotal * 0.05)}</span></div>
-              <div className="thermal-line thermal-secondary"><span>PB1 10%</span><i /><span>{amount(person.subtotal * 0.1)}</span></div>
+              <div className="thermal-line thermal-secondary"><span>PB1 10%</span><i /><span>{amount((person.subtotal + person.subtotal * 0.05) * 0.1)}</span></div>
               <p className="thermal-note">Belum termasuk pajak — ditambahkan di atas harga menu</p>
             </div>
-            <div className="thermal-line thermal-total"><span>Total</span><i /><span className="thermal-person-amount">{amount(person.subtotal * 1.15)}</span></div>
+            <div className="thermal-line thermal-total"><span>Total</span><i /><span className="thermal-person-amount">{amount(person.subtotal * 1.05 * 1.1)}</span></div>
           </section>
         ))}
         <footer className="thermal-footer">
-          <div className="thermal-line thermal-grand-total"><span>Grand total</span><i /><span className="thermal-amount">{amount(149500)}</span></div>
+          <div className="thermal-line thermal-grand-total"><span>Grand total</span><i /><span className="thermal-amount">{amount(people.reduce((sum, person) => sum + person.subtotal * 1.05 * 1.1, 0))}</span></div>
           <div className="thermal-meta"><span>Dibayar oleh</span><span className="thermal-payer">Evan</span></div>
           <div className="thermal-divider thermal-divider-double" aria-hidden="true" />
           <div className="thermal-meta"><span>Struk</span><span className="thermal-receipt-id">#DEMO-012</span></div>

@@ -51,5 +51,32 @@ test("receipt puts the group summary before collapsed details and names the real
     assert(local.includes("Transfer ke"));
     assert.equal((local.match(/thermal-copy/g) ?? []).length, 0);
     assert(!local.includes("thermal-qr"));
+
+    const boxState = {
+      ...initialState,
+      taxPct: 10,
+      servicePct: 5,
+      payerId: "a",
+      people: [{ id: "a", name: "A" }],
+      items: [{ id: "box", label: "Box", amount: 131000, quantity: 1, people: ["a"] }],
+    };
+    const box = calculateSplit(boxState);
+    const boxHtml = renderToStaticMarkup(createElement(PrintedReceipt, { state: boxState, result: box, href: "" }));
+    assert.equal(box.roundedTotal, 151305);
+    assert.equal(box.shares[0].service, 6550);
+    assert.equal(box.shares[0].tax, 13755);
+    assert(boxHtml.includes("+ PB1 10% · Service 5%"));
+    assert(boxHtml.includes(currency.format(151305)));
+    assert(boxHtml.includes(`aria-label="${currency.format(151305)}"`));
+
+    const printedState = { ...boxState, serviceAmount: 7000, taxAmount: 11000, items: [{ id: "sate", label: "Sate", amount: 100000, quantity: 1, people: ["a"] }] };
+    const printed = calculateSplit(printedState);
+    const printedHtml = renderToStaticMarkup(createElement(PrintedReceipt, { state: printedState, result: printed, href: "" }));
+    assert.equal(printed.roundedTotal, 118000);
+    assert.equal(printed.shares[0].service, 7000);
+    assert.equal(printed.shares[0].tax, 11000);
+    assert(printedHtml.includes(currency.format(118000)));
+    assert(printedHtml.includes("Service 5%"));
+    assert(printedHtml.includes("PB1 10%"));
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
