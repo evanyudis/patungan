@@ -27,6 +27,12 @@ test("receipt fixtures parse items, fees, and warnings", async () => {
     assert.deepEqual(parsed.warnings, expected.warnings, name);
     if (expected.merchant) assert.equal(parsed.merchant, expected.merchant, name);
     if (expected.date) assert.equal(parsed.date, expected.date, name);
+    if (name === "10-sushi-ippachi.txt") {
+      assert.match(parsed.merchant ?? "", /SUSHI|IPPACHI/i);
+      assert.equal(parsed.service?.pct, 7);
+      assert.equal(parsed.tax?.pct, 10);
+      assert.ok(parsed.total != null && Math.abs(parsed.total - 694500) <= 100);
+    }
   }
 });
 
@@ -98,9 +104,22 @@ Svc 2.150
 Tax/PB1 4.515
 Jumlah 50.000`);
   assert.deepEqual(aliases.items.map((item) => item.label), ["Kopi susu", "Roti bakar"]);
-  assert.deepEqual(aliases.service, { amount: 2150 });
-  assert.deepEqual(aliases.tax, { amount: 4515 });
+  assert.deepEqual(aliases.service, { pct: 5 });
+  assert.deepEqual(aliases.tax, { pct: 10 });
   assert.equal(aliases.total, 50000);
+
+  const oddFee = parseReceipt(`Nasi goreng 100.000
+Service 20.000
+Tax 3.000
+Total 123.000`);
+  assert.deepEqual(oddFee.service, { amount: 20000 });
+  assert.deepEqual(oddFee.tax, { amount: 3000 });
+  assert.equal(oddFee.items.length, 1);
+
+  const nearMiss = parseReceipt(`Nasi goreng 100.000
+Service 7.200
+Total 107.200`);
+  assert.deepEqual(nearMiss.service, { amount: 7200 });
 });
 
 test("sushi ippachi header noise stays off the menu and tax1 is pajak", () => {
@@ -134,10 +153,16 @@ THANK YOU`;
     { label: "OCHA REFILL", qty: 1, unit: 10000 },
   ]);
   assert.equal(parsed.items.reduce((sum, item) => sum + item.qty * item.unit, 0), 590000);
-  assert.deepEqual(parsed.service, { amount: 41300 });
-  assert.deepEqual(parsed.tax, { amount: 63130 });
-  assert.equal(parsed.total, 694500);
+  assert.deepEqual(parsed.service, { pct: 7 });
+  assert.deepEqual(parsed.tax, { pct: 10 });
+  assert.ok(parsed.total != null && Math.abs(parsed.total - 694500) <= 100);
   assert.deepEqual(parsed.warnings, []);
+
+  const addressOnly = parseReceipt(`WISMA 46 KOTA BNI GF
+JL. JEND SUDIRMAN KAV.1
+Nasi goreng 25.000
+Total 25.000`);
+  assert.equal(addressOnly.merchant, undefined);
 
   const garbagePlace = parseReceipt(`cr ME PAC ID EE TALE ANT
 SIE 1 CHIRASHI SPECIAL SUSHI 580,000

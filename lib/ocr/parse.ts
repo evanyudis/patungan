@@ -35,6 +35,7 @@ const summaryGroups = [
 export function parseReceipt(text: string): ParsedReceipt {
   const items: ParsedItem[] = [];
   let merchant: string | undefined;
+  let merchantScore = -1;
   let date: string | undefined;
   let discount = 0;
   let tax: ParsedFee | undefined;
@@ -49,7 +50,7 @@ export function parseReceipt(text: string): ParsedReceipt {
 
   for (const rawLine of text.split(/\r?\n/)) {
     const normalized = normalizeDigits(rawLine.trim());
-    let line = normalized.text.replace(/\s+/g, " ").trim();
+    let line = tightenGroups(normalized.text);
     if (!line) continue;
     const corrected = normalized.corrected;
 
@@ -150,11 +151,17 @@ export function parseReceipt(text: string): ParsedReceipt {
     }
 
     if (/[a-zA-Z]{2,}/.test(line) && !amountsIn(line).length) {
-      if (!seenItem && !merchant && plausiblePlace(line)) {
-        merchant = line;
-        continue;
+      if (!seenItem) {
+        const score = placeScore(line);
+        const venue = hasVenueWord(line);
+        if (score != null && (merchantScore < 0 || (venue && score > merchantScore))) {
+          merchant = line;
+          merchantScore = score;
+          pending = null;
+          continue;
+        }
+        if (headerGarbage(line) || isAddress(line)) continue;
       }
-      if (!seenItem && headerGarbage(line)) continue;
       pending = { label: line, corrected };
       continue;
     }
@@ -171,11 +178,22 @@ export function parseReceipt(text: string): ParsedReceipt {
 
   const itemSum = items.reduce((sum, item) => sum + item.qty * item.unit, 0);
   const net = Math.max(0, itemSum - discount);
-  const basis = printedSubtotal != null ? Math.max(0, printedSubtotal - discount) : net;
-  const serviceFee = service && !serviceIncluded ? service.amount ?? (service.pct != null ? Math.round(basis * service.pct / 100) : 0) : 0;
-  // Perda DKI 1/2024: PB1 is charged on what the guest pays, including service. A printed rupiah amount wins over the rate.
-  const taxFee = tax && !taxIncluded ? tax.amount ?? (tax.pct != null ? Math.round((basis + serviceFee) * tax.pct / 100) : 0) : 0;
-  const computed = basis + serviceFee + taxFee;
+  const explain = (basis: number) => {
+    const snappedService = snapNominal("service", service, basis);
+    const serviceNominal = service?.amount ?? (service?.pct != null ? Math.round(basis * service.pct / 100) : 0);
+    const taxBase = basis + serviceNominal;
+    const snappedTax = snapNominal("tax", tax, taxBase);
+    const serviceFee = snappedService && !serviceIncluded ? snappedService.amount ?? (snappedService.pct != null ? Math.round(basis * snappedService.pct / 100) : 0) : 0;
+    // Perda DKI 1/2024: PB1 is charged on what the guest pays, including service.
+    const taxFee = snappedTax && !taxIncluded ? snappedTax.amount ?? (snappedTax.pct != null ? Math.round(taxBase * snappedTax.pct / 100) : 0) : 0;
+    return { service: snappedService, tax: snappedTax, computed: basis + serviceFee + taxFee };
+  };
+  const fromItems = explain(net);
+  let chosen = printedSubtotal != null ? explain(Math.max(0, printedSubtotal - discount)) : fromItems;
+  if (printedSubtotal != null && total != null && total > 0 && Math.abs(fromItems.computed - total) < Math.abs(chosen.computed - total)) chosen = fromItems;
+  service = chosen.service;
+  tax = chosen.tax;
+  const computed = chosen.computed;
   const warnings: string[] = [];
   if (total != null && total > 0 && (printedSubtotal != null || itemSum > 0)) {
     const diff = Math.abs(computed - total);
@@ -282,13 +300,48 @@ function isHeaderMeta(line: string) {
   return /\b(?:pos|cashier|server|pax|tbl|print(?:ed)?|thank(?:\s+you)?|total\s+items?|total\s+qty)\b/i.test(line);
 }
 
-function plausiblePlace(line: string) {
-  if (isHeaderMeta(line) || headerGarbage(line)) return false;
+const venueWord = /^(?:restaurant|restoran|resto|cafe|kafe|kopi|warung|sushi)$/i;
+
+function hasVenueWord(line: string) {
+  return /\b(?:restaurant|restoran|resto|cafe|kafe|kopi|warung|sushi)\b/i.test(line);
+}
+
+function placeScore(line: string) {
+  if (isHeaderMeta(line) || isAddress(line) || headerGarbage(line)) return null;
   const compact = line.replace(/\s/g, "");
   const letters = line.match(/[A-Za-z]/g)?.length ?? 0;
-  if (letters < 4 || letters / Math.max(compact.length, 1) < 0.7) return false;
-  const words = line.split(/[^A-Za-z]+/).filter(Boolean);
-  return words.some((word) => word.length >= 4);
+  if (letters < 4 || letters / Math.max(compact.length, 1) < 0.7) return null;
+  const words = line.split(/[^A-Za-z]+/).filter((word) => word.length >= 3);
+  if (words.length < 2) return null;
+  const venues = words.filter((word) => venueWord.test(word)).length;
+  return words.length + venues * 3;
+}
+
+function isAddress(line: string) {
+  if (/\b(?:wisma|jln|jalan|kav(?:ling)?|gedung|mall|lantai|blok|npwp|kota)\b/i.test(line)) return true;
+  if (/\b(?:jl|no|lt|rt|rw)\b/i.test(line)) return true;
+  if (/\brt\s*[/.-]\s*rw\b/i.test(line)) return true;
+  if (/\b\d{5}\b/.test(line) || /\b\d{8,}\b/.test(line)) return true;
+  return /\d/.test(line) && !hasVenueWord(line);
+}
+
+function snapNominal(kind: "tax" | "service", fee: ParsedFee | undefined, base: number) {
+  if (!fee || fee.amount == null || fee.pct != null || !(base > 0)) return fee;
+  const raw = (fee.amount / base) * 100;
+  const step = Math.round(raw * 2) / 2;
+  const [low, high] = kind === "service" ? [1, 15] : [5, 12];
+  if (Math.abs(raw - step) <= 0.05 && step >= low && step <= high) return { pct: step };
+  return { amount: fee.amount };
+}
+
+function tightenGroups(line: string) {
+  let current = line.replace(/[\u00a0\u2007\u202f]/g, " ").replace(/\s+/g, " ").trim();
+  let next = current.replace(/(\d)\s*([.,])\s*(\d{3})(?!\d)/g, "$1$2$3");
+  while (next !== current) {
+    current = next;
+    next = current.replace(/(\d)\s*([.,])\s*(\d{3})(?!\d)/g, "$1$2$3");
+  }
+  return current;
 }
 
 function headerGarbage(line: string) {
@@ -308,7 +361,8 @@ function amountOnly(line: string) {
 function stripQtyNoise(line: string) {
   const cleaned = line.replace(/^[^A-Za-z0-9]+/, "");
   const match = cleaned.match(/^(?:[A-Za-z]{1,3}\s+){1,3}(\d{1,3})\s+(.+)$/);
-  return match ? `${match[1]} ${match[2]}` : null;
+  if (match) return `${match[1]} ${match[2]}`;
+  return cleaned !== line ? cleaned : null;
 }
 
 function foldSummary(value: string) {

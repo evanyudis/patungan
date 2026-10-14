@@ -260,7 +260,7 @@ function FeeField({ label, pct, amount, base, onPct, onAmount }: {
   const detectedRp = amount > 0 && pct === 0;
   const [mode, setMode] = useState<"pct" | "rp">(detectedRp ? "rp" : "pct");
   const [draft, setDraft] = useState<string | null>(null);
-  useEffect(() => { if (detectedRp) setMode("rp"); }, [detectedRp]);
+  useEffect(() => { setMode(detectedRp ? "rp" : "pct"); }, [detectedRp]);
   const committed = mode === "rp" ? (amount ? formatRupiah(amount) : "") : (pct ? String(pct) : "");
   function choose(next: "pct" | "rp") {
     if (next === mode) return;
